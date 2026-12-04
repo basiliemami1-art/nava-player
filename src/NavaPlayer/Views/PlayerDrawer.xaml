@@ -1,0 +1,700 @@
+<UserControl x:Class="NavaPlayer.Views.PlayerDrawer"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:l="clr-namespace:NavaPlayer.Services"
+             xmlns:p="clr-namespace:NavaPlayer.Playback"
+             xmlns:c="clr-namespace:NavaPlayer.Controls"
+             FlowDirection="{x:Static l:L.Flow}" Foreground="White">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- tabs -->
+        <Grid Margin="10,10,10,8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <UniformGrid Rows="1">
+                <RadioButton x:Name="TabPlaylist" Style="{StaticResource DrawerTab}" Tag="&#xE8FD;" Content="{l:T 'فهرست', 'Queue'}" GroupName="drawer" IsChecked="True" Checked="OnTab" />
+                <RadioButton x:Name="TabSubs" Style="{StaticResource DrawerTab}" Tag="&#xE7F0;" Content="{l:T 'زیرنویس', 'Subtitles'}" GroupName="drawer" Checked="OnTab" />
+                <RadioButton x:Name="TabAudio" Style="{StaticResource DrawerTab}" Tag="&#xE8D6;" Content="{l:T 'صدا', 'Audio'}" GroupName="drawer" Checked="OnTab" />
+                <RadioButton x:Name="TabVideo" Style="{StaticResource DrawerTab}" Tag="&#xE790;" Content="{l:T 'تصویر', 'Picture'}" GroupName="drawer" Checked="OnTab" />
+                <RadioButton x:Name="TabInfo" Style="{StaticResource DrawerTab}" Tag="&#xE946;" Content="{l:T 'اطلاعات', 'Info'}" GroupName="drawer" Checked="OnTab" />
+            </UniformGrid>
+            <Button Grid.Column="1" Style="{StaticResource OverlayIconButton}" Width="30" Height="30" FontSize="10" Margin="4,0,0,0" Content="&#xE8BB;" Click="OnClose" VerticalAlignment="Top" ToolTip="{l:T 'بستن (Esc)', 'Close (Esc)'}" />
+        </Grid>
+
+        <!-- ============================================ playlist -->
+        <Grid x:Name="PanePlaylist" Grid.Row="1">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+            <Grid Margin="16,2,12,8">
+                <TextBlock VerticalAlignment="Center" Foreground="#B3FFFFFF" FontSize="12">
+                    <Run Text="{Binding Playlist.Count, Mode=OneWay, Converter={x:Static p:FaDigitsConverter.Instance}}" />
+                    <Run Text="{l:T 'مورد', 'items'}" />
+                </TextBlock>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                    <Button Style="{StaticResource OverlayIconButton}" Width="32" Height="32" FontSize="13" Content="&#xE710;" ToolTip="{l:T 'افزودن فایل', 'Add files'}" Click="OnAddFiles" />
+                    <Button Style="{StaticResource OverlayIconButton}" Width="32" Height="32" FontSize="13" Content="&#xE71B;" ToolTip="{l:T 'افزودن لینک', 'Add a link'}" Click="OnAddUrl" />
+                    <Button Style="{StaticResource OverlayIconButton}" Width="32" Height="32" FontSize="13" Content="&#xE712;" ToolTip="{l:T 'بارگذاری، مرتب‌سازی و حذف تکراری‌ها', 'Load, sort and remove duplicates'}" Click="OnQueueTools" />
+                    <Button Style="{StaticResource OverlayIconButton}" Width="32" Height="32" FontSize="13" Content="&#xE74E;" ToolTip="{l:T 'ذخیرهٔ فهرست (M3U)', 'Save the list (M3U)'}" Click="OnSavePlaylist" />
+                    <Button Style="{StaticResource OverlayIconButton}" Width="32" Height="32" FontSize="13" Content="&#xE74D;" ToolTip="{l:T 'پاک کردن فهرست', 'Clear the list'}" Click="OnClearPlaylist" />
+                </StackPanel>
+            </Grid>
+            <ListBox x:Name="PlaylistList" Grid.Row="1" Style="{StaticResource PlainListBox}" ItemsSource="{Binding Playlist}" Margin="8,0,6,12"
+                     KeyDown="OnPlaylistKey">
+                <ListBox.ItemTemplate>
+                    <DataTemplate DataType="{x:Type p:PlaylistItem}">
+                        <Grid Height="52" Background="Transparent" Cursor="Hand" MouseLeftButtonUp="OnItemClick">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="40" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <Grid.ContextMenu>
+                                <ContextMenu>
+                                    <MenuItem Header="{l:T 'پخش', 'Play'}" Click="OnItemPlay" />
+                                    <MenuItem Header="{l:T 'انتقال به بالا', 'Move up'}" Click="OnItemUp" />
+                                    <MenuItem Header="{l:T 'انتقال به پایین', 'Move down'}" Click="OnItemDown" />
+                                    <MenuItem Header="{l:T 'کپی مسیر / لینک', 'Copy path / link'}" Click="OnItemCopy" />
+                                    <MenuItem Header="{l:T 'نمایش در پوشه', 'Show in folder'}" Click="OnItemReveal" />
+                                    <Separator />
+                                    <MenuItem Header="{l:T 'حذف از فهرست', 'Remove from list'}" Click="OnItemRemove" />
+                                </ContextMenu>
+                            </Grid.ContextMenu>
+                            <Grid Width="30" Height="30">
+                                <Border CornerRadius="9" Background="#1FFFFFFF" />
+                                <Border CornerRadius="9" Background="{DynamicResource AccentGradient}" Visibility="{Binding IsCurrent, Converter={StaticResource BoolToVis}}" />
+                                <TextBlock Text="{Binding KindGlyph}" FontFamily="{StaticResource IconFont}" FontSize="13" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="White" />
+                                <TextBlock Text="{Binding ChannelNumber}" FontSize="11.5" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="White" />
+                            </Grid>
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="8,0,6,0">
+                                <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" FontSize="13" Foreground="White" c:Bidi.Auto="Right">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsCurrent}" Value="True">
+                                                    <Setter Property="FontWeight" Value="Bold" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                                <TextBlock Text="{Binding SecondLine}" FontSize="11" Foreground="#80FFFFFF" TextTrimming="CharacterEllipsis" c:Bidi.Auto="Right" />
+                            </StackPanel>
+                            <Button Grid.Column="2" Style="{StaticResource OverlayIconButton}" Width="30" Height="30" FontSize="10" Content="&#xE8BB;" ToolTip="{l:T 'حذف', 'Remove'}" Click="OnItemRemoveButton" Opacity="0.6" />
+                        </Grid>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+            <StackPanel Grid.Row="1" VerticalAlignment="Center" HorizontalAlignment="Center" x:Name="PlaylistEmpty" IsHitTestVisible="False">
+                <TextBlock Text="&#xE8FD;" FontFamily="{StaticResource IconFont}" FontSize="34" Foreground="#40FFFFFF" HorizontalAlignment="Center" />
+                <TextBlock Text="{l:T 'فهرست پخش خالی است', 'The play queue is empty'}" Foreground="#80FFFFFF" Margin="0,10,0,0" HorizontalAlignment="Center" />
+            </StackPanel>
+        </Grid>
+
+        <!-- ============================================ subtitles -->
+        <ScrollViewer x:Name="PaneSubs" Grid.Row="1" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
+            <StackPanel Margin="14,4,14,14">
+                <Border Style="{StaticResource PanelCard}" BorderBrush="{DynamicResource AccentSoft}">
+                    <StackPanel>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <DockPanel>
+                                <Border DockPanel.Dock="Left" Width="30" Height="30" CornerRadius="9" Background="{DynamicResource AccentGradient}">
+                                    <TextBlock Text="{l:T 'فا', 'CC'}" FontWeight="Black" FontSize="13" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="White" Margin="0,0,0,2" />
+                                </Border>
+                                <StackPanel Margin="10,0,0,0" VerticalAlignment="Center">
+                                    <TextBlock Text="{l:T 'زیرنویس فارسی هوشمند', 'Smart subtitles'}" FontWeight="Bold" FontSize="13.5" />
+                                    <TextBlock Text="{l:T 'ترجمهٔ خودکار هر زیرنویسی به فارسی', 'Any subtitle, translated into your language automatically'}" Style="{StaticResource PanelHint}" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </DockPanel>
+                            <CheckBox Grid.Column="1" Margin="10,0,0,0" Style="{StaticResource Switch}" HorizontalAlignment="Right" VerticalAlignment="Center" IsChecked="{Binding PersianOn, Mode=OneWay}" Click="OnPersianSwitch" />
+                        </Grid>
+                        <TextBlock Text="{l:T 'موتور ترجمه', 'Translation engine'}" Style="{StaticResource PanelLabel}" Margin="0,14,0,8" />
+                        <WrapPanel>
+                            <RadioButton Style="{StaticResource PillOption}" GroupName="engine" Tag="instant" Checked="OnEngine"
+                                         IsChecked="{Binding PersianEngine, Mode=OneWay, Converter={StaticResource Eq}, ConverterParameter=instant}">
+                                <TextBlock Text="{l:T '⚡ نمایش فوری', '⚡ Instant'}" />
+                            </RadioButton>
+                            <RadioButton Style="{StaticResource PillOption}" GroupName="engine" Tag="gemini" Checked="OnEngine"
+                                         IsChecked="{Binding PersianEngine, Mode=OneWay, Converter={StaticResource Eq}, ConverterParameter=gemini}">
+                                <TextBlock Text="✦ Gemini" />
+                            </RadioButton>
+                            <RadioButton Style="{StaticResource PillOption}" GroupName="engine" Tag="google" Checked="OnEngine"
+                                         IsChecked="{Binding PersianEngine, Mode=OneWay, Converter={StaticResource Eq}, ConverterParameter=google}">
+                                <TextBlock Text="Google Translate" />
+                            </RadioButton>
+                        </WrapPanel>
+                        <TextBlock x:Name="EngineHint" Style="{StaticResource PanelHint}" Margin="0,2,0,0" />
+                        <TextBlock Style="{StaticResource PanelHint}" Margin="0,4,0,0" Foreground="#B36EE7B7"
+                                   Text="{l:T 'ویدیو اصلاً زیرنویس ندارد؟ همین کلید را روشن کنید تا Gemini از روی گفتارِ خود ویدیو زیرنویس فارسی بسازد.', 'No subtitles at all? Turn this switch on and Gemini makes subtitles from the video\'s own speech.'}" />
+                        <Border x:Name="KeyWarning" Margin="0,10,0,0" Padding="10,8" CornerRadius="10" Background="#33FBBF24" Visibility="Collapsed">
+                            <Grid>
+                                <TextBlock Text="{l:T 'برای Gemini کلید رایگان API لازم است.', 'Gemini needs a free API key.'}" Style="{StaticResource PanelHint}" Foreground="#FFFDE68A" VerticalAlignment="Center" Margin="0,0,90,0" />
+                                <Button Style="{StaticResource PillButton}" Content="{l:T 'وارد کردن کلید', 'Enter key'}" HorizontalAlignment="Right" Margin="0" Click="OnEnterKey" />
+                            </Grid>
+                        </Border>
+                        <Grid Margin="0,12,0,0">
+                            <Border Height="4" CornerRadius="2" Background="#26FFFFFF" />
+                            <Border x:Name="TranslateProgress" Height="4" CornerRadius="2" Background="{DynamicResource AccentGradientH}" HorizontalAlignment="Left" Width="0" FlowDirection="LeftToRight" />
+                        </Grid>
+                        <TextBlock Text="{Binding PersianStatus}" Style="{StaticResource PanelHint}" Margin="0,8,0,0" />
+                        <TextBlock Style="{StaticResource PanelHint}" Visibility="{Binding PersianSource, Converter={StaticResource NullToVis}}">
+                            <Run Text="{l:T 'منبع ترجمه:', 'Translation source:'}" />
+                            <Run Text="{Binding PersianSource, Mode=OneWay}" Foreground="#CCFFFFFF" />
+                        </TextBlock>
+                        <Button Style="{StaticResource PillButton}" HorizontalAlignment="Left" Margin="0,10,0,0" Click="OnSavePersian"
+                                Visibility="{Binding PersianOn, Converter={StaticResource BoolToVis}}" ToolTip="{l:T 'فایل ‎.fa.srt‎ کنار ویدیو، دفعهٔ بعد خودکار نمایش داده می‌شود', 'A subtitle file saved next to the video is shown automatically next time'}">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE74E;" FontFamily="{StaticResource IconFont}" Margin="0,1,6,0" VerticalAlignment="Center" />
+                                <TextBlock Text="{l:T 'ذخیرهٔ زیرنویس فارسی (SRT)', 'Save translated subtitles (SRT)'}" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource PanelCard}">
+                    <StackPanel>
+                        <TextBlock Text="{l:T 'ظاهر زیرنویس فارسی', 'Translated subtitle appearance'}" Style="{StaticResource PanelTitle}" />
+                        <Grid>
+                            <TextBlock Text="{l:T 'اندازهٔ متن', 'Text size'}" Style="{StaticResource PanelLabel}" />
+                            <TextBlock x:Name="FontSizeLabel" HorizontalAlignment="Right" Style="{StaticResource PanelHint}" VerticalAlignment="Center" />
+                        </Grid>
+                        <Slider x:Name="PersianSizeSlider" Style="{StaticResource PanelSlider}" Minimum="16" Maximum="60" ValueChanged="OnPersianSize" />
+                        <Grid Margin="0,6,0,0">
+                            <TextBlock Text="{l:T 'فاصله از پایین', 'Distance from bottom'}" Style="{StaticResource PanelLabel}" />
+                        </Grid>
+                        <Slider x:Name="PersianMarginSlider" Style="{StaticResource PanelSlider}" Minimum="0" Maximum="40" ValueChanged="OnPersianMargin" />
+                        <CheckBox x:Name="BgSwitch" Style="{StaticResource PanelSwitch}" Content="{l:T 'کادر پس‌زمینه', 'Background box'}" Click="OnAppearanceSwitch" />
+                        <CheckBox x:Name="BilingualSwitch" Style="{StaticResource PanelSwitch}" Content="{l:T 'دوزبانه (متن اصلی هم نمایش داده شود)', 'Bilingual (also show the original)'}" Click="OnAppearanceSwitch" />
+                        <TextBlock Text="{l:T 'رنگ متن', 'Text color'}" Style="{StaticResource PanelLabel}" Margin="0,8,0,6" />
+                        <WrapPanel x:Name="FaColorPanel" />
+                        <TextBlock Text="{l:T 'تعداد خط', 'Lines'}" Style="{StaticResource PanelLabel}" Margin="0,8,0,6" />
+                        <WrapPanel>
+                            <RadioButton x:Name="Lines2" Style="{StaticResource PillOption}" GroupName="lines" Content="{l:T 'دو خط', 'Two lines'}" Checked="OnLines" />
+                            <RadioButton x:Name="Lines1" Style="{StaticResource PillOption}" GroupName="lines" Content="{l:T 'یک خط', 'One line'}" Checked="OnLines" />
+                        </WrapPanel>
+                        <Grid Margin="0,6,0,0">
+                            <TextBlock Text="{l:T 'تأخیر زیرنویس فارسی', 'Translated subtitle delay'}" Style="{StaticResource PanelLabel}" />
+                            <TextBlock x:Name="PersianDelayLabel" HorizontalAlignment="Right" Style="{StaticResource PanelHint}" VerticalAlignment="Center" />
+                        </Grid>
+                        <Slider x:Name="PersianDelaySlider" Style="{StaticResource PanelSlider}" Minimum="-5" Maximum="5" SmallChange="0.1" ValueChanged="OnPersianDelay" />
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource PanelCard}">
+                    <StackPanel>
+                        <TextBlock Text="{l:T 'ترک‌های زیرنویس', 'Subtitle tracks'}" Style="{StaticResource PanelTitle}" />
+                        <StackPanel x:Name="SubTrackList" />
+                        <WrapPanel Margin="0,8,0,0">
+                            <Button Style="{StaticResource PillButton}" Click="OnAddSubtitle" Margin="0,0,6,6">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE710;" FontFamily="{StaticResource IconFont}" FontSize="11" Margin="0,2,6,0" />
+                                    <TextBlock Text="{l:T 'افزودن فایل زیرنویس', 'Add subtitle file'}" />
+                                </StackPanel>
+                            </Button>
+                            <Button Style="{StaticResource PillButton}" Click="OnSearchSubtitles" Margin="0,0,6,6" ToolTip="{l:T 'OpenSubtitles و SubDL — Ctrl+Shift+F', 'OpenSubtitles and SubDL — Ctrl+Shift+F'}">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE721;" FontFamily="{StaticResource IconFont}" FontSize="11" Margin="0,2,6,0" />
+                                    <TextBlock Text="{l:T 'جستجوی زیرنویس فارسی در اینترنت', 'Search subtitles online'}" />
+                                </StackPanel>
+                            </Button>
+                            <Button Style="{StaticResource PillButton}" Click="OnSyncSubtitle" Margin="0,0,6,6" ToolTip="{l:T 'زیرنویس انتخاب‌شده را روی گفتار فیلم می‌چیند', 'Lays the selected subtitle onto the film\'s speech'}">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE916;" FontFamily="{StaticResource IconFont}" FontSize="11" Margin="0,2,6,0" />
+                                    <TextBlock Text="{l:T 'هم‌زمان‌سازی با صدا', 'Sync to audio'}" />
+                                </StackPanel>
+                            </Button>
+                            <Button Style="{StaticResource PillButton}" Click="OnEditSubtitle" Margin="0,0,6,6" Content="{l:T 'ویرایش متن و همگام‌سازی دو نقطه‌ای', 'Edit text and two-point sync'}" />
+                            <Button Style="{StaticResource PillButton}" Click="OnSubtitleQuality" Margin="0,0,6,6" Content="{l:T 'بررسی و اصلاح کیفیت', 'Check and fix quality'}"
+                                    ToolTip="{l:T 'سرعت خواندن، طول خط‌ها، هم‌پوشانی و زمان خیلی کوتاه را بررسی و بدون تغییر متن اصلاح می‌کند', 'Checks reading speed, line length, overlaps and very short timings, and fixes them without changing the text'}" />
+                            <Button Style="{StaticResource PillButton}" Click="OnDialogueSearch" Margin="0,0,6,6" Content="{l:T 'جستجو در دیالوگ‌ها', 'Search the dialogue'}" ToolTip="Ctrl+F" />
+                            <Button Style="{StaticResource PillButton}" Click="OnExportBilingual" Margin="0,0,6,6" Content="{l:T 'خروجی دوزبانه / ویدیو با زیرنویس', 'Bilingual export / video with subtitles'}" />
+                            <Button Style="{StaticResource PillButton}" Click="OnVocabulary" Margin="0,0,6,6" Content="{l:T 'فهرست واژه‌های من', 'My word list'}" />
+                        </WrapPanel>
+                        <CheckBox x:Name="SdhSwitch" Style="{StaticResource PanelSwitch}" Content="{l:T 'حذف توضیحات ناشنوایان ([موسیقی]، (آه می‌کشد)، نام گوینده)', 'Remove hearing-impaired notes ([music], (sighs), speaker names)'}" Click="OnSdhSwitch" />
+                        <CheckBox x:Name="LearningSwitch" Style="{StaticResource PanelSwitch}" Content="{l:T 'حالت یادگیری زبان: کلیک روی کلمهٔ انگلیسی برای معنی و تلفظ (W)', 'Language-learning mode: click an English word for its meaning and pronunciation (W)'}" Click="OnLearningSwitch" />
+                        <TextBlock Style="{StaticResource PanelHint}" Text="{Binding OnlineSubState}" Foreground="{DynamicResource Accent2}" TextWrapping="Wrap"
+                                   Visibility="{Binding OnlineSubState, Converter={StaticResource NullToVis}}" />
+                        <Grid Margin="0,8,0,0">
+                            <TextBlock Style="{StaticResource PanelLabel}">
+                                <Run Text="{l:T 'تأخیر زیرنویس:', 'Subtitle delay:'}" />
+                                <Run x:Name="SubDelayRun" />
+                            </TextBlock>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                <Button Style="{StaticResource PillButton}" Content="{l:T '−۰٫۱', '−0.1'}" Click="OnSubDelayMinus" Margin="0,0,4,0" />
+                                <Button Style="{StaticResource PillButton}" Content="{l:T 'صفر', 'Zero'}" Click="OnSubDelayReset" Margin="0,0,4,0" />
+                                <Button Style="{StaticResource PillButton}" Content="{l:T '+۰٫۱', '+0.1'}" Click="OnSubDelayPlus" Margin="0" />
+                            </StackPanel>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- ============================================ audio -->
+        <ScrollViewer x:Name="PaneAudio" Grid.Row="1" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
+            <StackPanel Margin="14,4,14,14">
+                <!-- AI dubbing: the Persian lines spoken by an online neural voice -->
+                <Border Style="{StaticResource PanelCard}" BorderBrush="{DynamicResource AccentSoft}">
+                    <StackPanel>
+                        <Grid>
+                            <StackPanel Orientation="Horizontal">
+                                <Border Width="30" Height="30" CornerRadius="9" Background="{DynamicResource AccentGradient}">
+                                    <TextBlock Text="&#xE720;" FontFamily="{StaticResource IconFont}" FontSize="14" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="White" />
+                                </Border>
+                                <StackPanel Margin="10,0,0,0" VerticalAlignment="Center">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="{l:T 'دوبلهٔ هوشمند فارسی', 'AI voice-over'}" FontWeight="Bold" FontSize="13.5" />
+                                        <Border Background="{DynamicResource AccentGradient}" CornerRadius="5" Padding="5,0,5,1" Margin="6,1,0,0" VerticalAlignment="Center">
+                                            <TextBlock Text="AI" FontSize="9.5" FontWeight="Bold" Foreground="White" />
+                                        </Border>
+                                    </StackPanel>
+                                    <TextBlock Text="{l:T 'زیرنویس فارسی با صدای طبیعی گفته می‌شود', 'Translated subtitles read aloud in a natural voice'}" Style="{StaticResource PanelHint}" />
+                                </StackPanel>
+                            </StackPanel>
+                            <CheckBox Style="{StaticResource Switch}" HorizontalAlignment="Right" VerticalAlignment="Center" IsChecked="{Binding AiDubOn, Mode=OneWay}" Click="OnAiDubSwitch"
+                                      ToolTip="Ctrl+D" />
+                        </Grid>
+                        <TextBlock Text="{l:T 'گوینده', 'Voice'}" Style="{StaticResource PanelLabel}" Margin="0,14,0,8" />
+                        <WrapPanel>
+                            <RadioButton Style="{StaticResource PillOption}" GroupName="dubvoice" Tag="fa-IR-DilaraNeural" Checked="OnDubVoice"
+                                         IsChecked="{Binding AiDubVoice, Mode=OneWay, Converter={StaticResource Eq}, ConverterParameter=fa-IR-DilaraNeural}">
+                                <TextBlock Text="{l:T 'دلارا · زن', 'Female'}" />
+                            </RadioButton>
+                            <RadioButton Style="{StaticResource PillOption}" GroupName="dubvoice" Tag="fa-IR-FaridNeural" Checked="OnDubVoice"
+                                         IsChecked="{Binding AiDubVoice, Mode=OneWay, Converter={StaticResource Eq}, ConverterParameter=fa-IR-FaridNeural}">
+                                <TextBlock Text="{l:T 'فرید · مرد', 'Male'}" />
+                            </RadioButton>
+                        </WrapPanel>
+                        <Grid Margin="0,8,0,0">
+                            <TextBlock Text="{l:T 'صدای خود فیلم هنگام گفتار', 'Film\'s own audio while speaking'}" Style="{StaticResource PanelLabel}" />
+                            <TextBlock x:Name="DubDuckLabel" HorizontalAlignment="Right" Style="{StaticResource PanelHint}" VerticalAlignment="Center" />
+                        </Grid>
+                        <Slider x:Name="DubDuckSlider" Style="{StaticResource PanelSlider}" Minimum="0" Maximum="100" SmallChange="5" ValueChanged="OnDubDuck" />
+                        <Grid>
+                            <TextBlock Text="{l:T 'بلندی صدای گوینده', 'Voice volume'}" Style="{StaticResource PanelLabel}" />
+                            <TextBlock x:Name="DubGainLabel" HorizontalAlignment="Right" Style="{StaticResource PanelHint}" VerticalAlignment="Center" />
+                        </Grid>
+                        <Slider x:Name="DubGainSlider" Style="{StaticResource PanelSlider}" Minimum="30" Maximum="150" SmallChange="5" ValueChanged="OnDubGain" />
+                        <CheckBox Style="{StaticResource PanelSwitch}" Content="{l:T 'زیرنویس فارسی هم روی تصویر بماند', 'Keep the translated subtitles on screen too'}" IsChecked="{Binding AiDubShowText, Mode=OneWay}" Click="OnDubShowText" />
+                        <TextBlock Text="{Binding AiDubStatus}" Style="{StaticResource PanelHint}" Margin="0,6,0,0" Foreground="#CCFFFFFF"
+                                   Visibility="{Binding AiDubStatus, Converter={StaticResource NullToVis}}" />
+                        <TextBlock Style="{StaticResource PanelHint}" Margin="0,6,0,0"
+                                   Text="{l:T 'صدا را سرویس آنلاین Microsoft (همان «بلندخوانی» مرورگر Edge) می‌سازد؛ چیزی روی رایانه نصب یا نگه داشته نمی‌شود. هر خط چند ثانیه زودتر آماده و به اندازهٔ لحظهٔ خودش گفته می‌شود.', 'The voice is made by Microsoft\'s online service (the same as Edge\'s “Read aloud”); nothing is installed or kept on your PC. Each line is prepared a few seconds early and spoken to fit its moment.'}" />
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource PanelCard}">
+                    <StackPanel>
+                        <TextBlock Text="{l:T 'ترک صدا', 'Audio track'}" Style="{StaticResource PanelTitle}" />
+                        <StackPanel x:Name="AudioTrackList" />
+                        <WrapPanel Margin="0,8,0,0">
+                            <Button x:Name="FindDubButton" Style="{StaticResource PillButton}" Click="OnFindDub" Margin="0,0,6,6" IsEnabled="{Binding CanTakeDub}"
+                                    ToolTip="{l:T 'نسخهٔ دوبلهٔ همین فیلم را (لینک مستقیم یا فایل) می‌گیرد، فقط صدایش را جدا و با تصویر هم‌زمان می‌کند (Ctrl+Shift+D)', 'Takes a dubbed copy of this film (a direct link or a file), keeps only its audio and syncs it to the picture (Ctrl+Shift+D)'}">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE721;" FontFamily="{StaticResource IconFont}" FontSize="11" Margin="0,2,6,0" />
+                                    <TextBlock x:Name="FindDubText" Text="{l:T 'هم‌زمان‌سازی دوبله', 'Sync a dub'}" />
+                                </StackPanel>
+                            </Button>
+                            <Button Style="{StaticResource PillButton}" Click="OnAddDub" Margin="0,0,6,6" IsEnabled="{Binding CanTakeDub}"
+                                    ToolTip="{l:T 'فایل صوتی دوبله یا صدای یک نسخهٔ دیگر از همین فیلم (Ctrl+Shift+A) — می‌توانید فایل را روی ویدیو هم بکشید و رها کنید', 'A dub audio file, or the audio of another copy of this film (Ctrl+Shift+A) — you can also drag the file onto the video'}">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE710;" FontFamily="{StaticResource IconFont}" FontSize="11" Margin="0,2,6,0" />
+                                    <TextBlock Text="{l:T 'افزودن فایل دوبله', 'Add dub file'}" />
+                                </StackPanel>
+                            </Button>
+                            <Button Style="{StaticResource PillButton}" Click="OnRemoveDub" Margin="0,0,6,6"
+                                    Visibility="{Binding HasDubs, Converter={StaticResource BoolToVis}}">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE711;" FontFamily="{StaticResource IconFont}" FontSize="10" Margin="0,2,6,0" />
+                                    <TextBlock Text="{l:T 'برداشتن دوبله', 'Remove dub'}" />
+                                </StackPanel>
+                            </Button>
+                        </WrapPanel>
+                        <TextBlock x:Name="DubHint" Style="{StaticResource PanelHint}"
+                                   Text="{l:T 'دوبله جای صدای خود ویدیو را می‌گیرد و دفعهٔ بعد هم خودکار همراه فیلم می‌آید. «هم‌زمان‌سازی دوبله» صدا را خودش با تصویر هم‌زمان می‌کند (حتی اگر نسخهٔ دوبله سانسور یا سرعتش فرق داشته باشد)؛ برای فایلی که با «افزودن فایل دوبله» می‌گذارید، اگر جلو یا عقب بود «تأخیر صدا» را در پایین همین پنل تنظیم کنید.', 'A dub replaces the video\'s own audio and comes back with the film next time. “Sync a dub” lines the audio up with the picture by itself (even when the dubbed copy is censored or runs at another speed); for a file added with “Add dub file”, set “Audio delay” at the bottom of this panel if it runs early or late.'}" />
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource PanelCard}" BorderBrush="{DynamicResource AccentSoft}">
+                    <StackPanel>
+                        <Grid>
+                            <TextBlock Text="{l:T 'وضوح گفتار', 'Dialogue clarity'}" Style="{StaticResource PanelTitle}" />
+                            <Border HorizontalAlignment="Right" VerticalAlignment="Top" Background="#1FFFFFFF" CornerRadius="6" Padding="7,1,7,2" ToolTip="{l:T 'میان‌بر صفحه‌کلید', 'Keyboard shortcut'}"><TextBlock Text="E" FontSize="11" Foreground="#CCFFFFFF" FlowDirection="LeftToRight" /></Border>
+                        </Grid>
+                        <WrapPanel x:Name="DialoguePanel" />
+                        <TextBlock Style="{StaticResource PanelHint}" Text="{Binding DialogueState}" Foreground="{DynamicResource Accent2}" TextWrapping="Wrap"
+                                   Visibility="{Binding DialogueState, Converter={StaticResource NullToVis}}" />
+                        <Grid Margin="0,12,0,0">
+                            <TextBlock Text="{l:T 'بلندی صدا', 'Volume leveling'}" Style="{StaticResource PanelTitle}" />
+                            <Border HorizontalAlignment="Right" VerticalAlignment="Top" Background="#1FFFFFFF" CornerRadius="6" Padding="7,1,7,2" ToolTip="{l:T 'میان‌بر صفحه‌کلید', 'Keyboard shortcut'}"><TextBlock Text="Q" FontSize="11" Foreground="#CCFFFFFF" FlowDirection="LeftToRight" /></Border>
+                        </Grid>
+                        <WrapPanel x:Name="LoudnessPanel" />
+                        <TextBlock Style="{StaticResource PanelHint}" Text="{Binding LoudnessState}" Foreground="{DynamicResource Accent2}" TextWrapping="Wrap"
+                                   Visibility="{Binding LoudnessState, Converter={StaticResource NullToVis}}" />
+                        <TextBlock Text="{l:T 'صدای فراگیر مستقیم (Dolby / DTS)', 'Surround passthrough (Dolby / DTS)'}" Style="{StaticResource PanelTitle}" Margin="0,12,0,0" />
+                        <WrapPanel x:Name="PassthroughPanel" />
+                        <TextBlock Style="{StaticResource PanelHint}" TextWrapping="Wrap"
+                                   Text="{l:T 'برای ساندبار یا رسیور: صدای Dolby و DTS بدون تغییر به دستگاه می‌رود تا خودش آن را باز کند (صدای فراگیر واقعی، و Dolby Atmos اگر در فایل باشد). وقتی کار می‌کند، وضوح گفتار، اکولایزر و بلندی صدای نوا برای آن صدا کنار می‌روند. اگر صدا فقط از بلندگوی خود تلویزیون پخش می‌شود، خاموش بماند.', 'For a soundbar or receiver: Dolby and DTS audio goes to the device unchanged so it decodes it itself (real surround, and Dolby Atmos if the file has it). While it works, Nava\'s dialogue clarity, equalizer and volume leveling step aside for that audio. If the sound only plays from the TV\'s own speakers, leave this off.'}" />
+                        <TextBlock Style="{StaticResource PanelHint}" Text="{Binding PassthroughState}" Foreground="{DynamicResource Accent2}" TextWrapping="Wrap"
+                                   Visibility="{Binding PassthroughState, Converter={StaticResource NullToVis}}" />
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource PanelCard}">
+                    <StackPanel>
+                        <Grid>
+                            <TextBlock Text="{l:T 'اکولایزر ۱۰ باند', '10-band equalizer'}" Style="{StaticResource PanelTitle}" />
+                            <Button Style="{StaticResource PillButton}" Content="{l:T 'صفر کردن', 'Reset'}" HorizontalAlignment="Right" Margin="0" Click="OnEqReset" />
+                        </Grid>
+                        <WrapPanel x:Name="EqPresetPanel" Margin="0,2,0,6" />
+                        <ItemsControl ItemsSource="{Binding EqBands}" FlowDirection="LeftToRight" Margin="0,4,0,0">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <UniformGrid Rows="1" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="{x:Type p:EqBand}">
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding Gain, Converter={x:Static p:SignedFaConverter.Instance}}" FontSize="10" Foreground="#99FFFFFF" HorizontalAlignment="Center" />
+                                        <Slider Style="{StaticResource VSlider}" Height="120" Minimum="-12" Maximum="12" Value="{Binding Gain}" SmallChange="0.5" LargeChange="2" Margin="0,4" />
+                                        <TextBlock Text="{Binding Label}" FontSize="10" Foreground="#CCFFFFFF" HorizontalAlignment="Center" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource PanelCard}">
+                    <StackPanel>
+                        <TextBlock Text="{l:T 'تنظیمات صدا', 'Audio settings'}" Style="{StaticResource PanelTitle}" />
+                        <Grid>
+                            <TextBlock Style="{StaticResource PanelLabel}">
+                                <Run Text="{l:T 'تأخیر صدا:', 'Audio delay:'}" />
+                                <Run x:Name="AudioDelayRun" />
+                            </TextBlock>
+                            <Border HorizontalAlignment="Right" VerticalAlignment="Top" Background="#1FFFFFFF" CornerRadius="6" Padding="7,1,7,2" ToolTip="{l:T 'میان‌بر صفحه‌کلید (با Ctrl: یک ثانیه)', 'Keyboard shortcut (with Ctrl: one second)'}"><TextBlock Text="Shift+Z / X" FontSize="11" Foreground="#CCFFFFFF" FlowDirection="LeftToRight" /></Border>
+                        </Grid>
+                        <!-- right to left like the panel, listed from +1 so that −1 ends up on the left -->
+                        <UniformGrid Rows="1" Margin="0,6,0,0">
+                            <Button Style="{StaticResource PillButton}" Content="{l:T '+۱ ث', '+1 s'}" Click="OnAudioDelayPlus1" Margin="0" ToolTip="{l:T 'صدا یک ثانیه دیرتر', 'Audio one second later'}" />
+                            <Button Style="{StaticResource PillButton}" Content="{l:T '+۰٫۱', '+0.1'}" Click="OnAudioDelayPlus" Margin="4,0,0,0" />
+                            <Button Style="{StaticResource PillButton}" Content="{l:T 'صفر', 'Zero'}" Click="OnAudioDelayReset" Margin="4,0,0,0" />
+                            <Button Style="{StaticResource PillButton}" Content="{l:T '−۰٫۱', '−0.1'}" Click="OnAudioDelayMinus" Margin="4,0,0,0" />
+                            <Button Style="{StaticResource PillButton}" Content="{l:T '−۱ ث', '−1 s'}" Click="OnAudioDelayMinus1" Margin="4,0,0,0" ToolTip="{l:T 'صدا یک ثانیه زودتر', 'Audio one second earlier'}" />
+                        </UniformGrid>
+                        <TextBlock Style="{StaticResource PanelHint}" Margin="0,4,0,0" Text="{l:T 'عدد مثبت صدا را دیرتر و منفی زودتر از تصویر پخش می‌کند.', 'A positive number plays the audio later than the picture, a negative one earlier.'}" />
+                        <TextBlock Text="{l:T 'خروجی صدا', 'Audio output'}" Style="{StaticResource PanelLabel}" Margin="0,12,0,6" />
+                        <ComboBox x:Name="DeviceCombo" DisplayMemberPath="Description" SelectionChanged="OnDeviceChanged" DropDownOpened="OnDeviceDropDown" />
+                        <Border Margin="0,8,0,0" Padding="10,8" CornerRadius="10" Background="#26FBBF24" Visibility="{Binding AudioFallbackText, Converter={StaticResource NullToVis}}">
+                            <StackPanel>
+                                <TextBlock Text="{Binding AudioFallbackText}" Style="{StaticResource PanelHint}" Foreground="#FFFDE68A" TextWrapping="Wrap" />
+                                <Button Style="{StaticResource PillButton}" HorizontalAlignment="Left" Margin="0,8,0,0" Click="OnForgetDevice"
+                                        Content="{l:T 'فراموش کن — همیشه خروجی پیش‌فرض ویندوز', 'Forget — always use the Windows default output'}" />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- ============================================ video -->
+        <ScrollViewer x:Name="PaneVideo" Grid.Row="1" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
+            <StackPanel Margin="14,4,14,14">
+                <Border Style="{StaticResource PanelCard}" BorderBrush="{DynamicResource AccentSoft}">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="{l:T 'کیفیت تصویر', 'Picture quality'}" Style="{StaticResource PanelTitle}" />
+                            <Border CornerRadius="6" Background="{DynamicResource AccentGradient}" Padding="6,1,6,2" Margin="8,0,0,10" VerticalAlignment="Top">
+                                <TextBlock Text="AI" FontSize="10" FontWeight="Bold" Foreground="White" />
+                            </Border>
+                        </StackPanel>
+                        <!-- smart picture: the fixes applied by themselves to this video -->
+                        <Border CornerRadius="10" Padding="10,8" Margin="0,0,0,10" Background="#1A34D399" BorderBrush="#3334D399" BorderThickness="1"
+                                Visibility="{Binding SmartPictureState, Converter={StaticResource NullToVis}}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="&#xE73E;" FontFamily="{StaticResource IconFont}" FontSize="13" Foreground="#FF34D399" VerticalAlignment="Top" Margin="0,3,8,0" />
+                                <StackPanel Grid.Column="1">
+                                    <TextBlock Text="{l:T 'تصویر هوشمند', 'Smart picture'}" FontSize="12" FontWeight="SemiBold" Foreground="#FF6EE7B7" />
+                                    <TextBlock Text="{Binding SmartPictureState}" FontSize="12" Foreground="#E6FFFFFF" TextWrapping="Wrap" LineHeight="20" Margin="0,2,0,0" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                        <CheckBox Style="{StaticResource PanelSwitch}" Content="{l:T 'بهبود بلادرنگ با اولویت پخش روان', 'Real-time enhancement, smooth playback first'}" IsChecked="{Binding Adaptive}" />
+                        <WrapPanel x:Name="PictureQualityPanel" />
+                        <TextBlock Style="{StaticResource PanelHint}" Text="{Binding PictureQualityState}" Foreground="{DynamicResource Accent2}" TextWrapping="Wrap"
+                                   Visibility="{Binding PictureQualityState, Converter={StaticResource NullToVis}}" />
+                        <TextBlock Style="{StaticResource PanelHint}" TextWrapping="Wrap"
+                                   Text="{l:T '«بالا» تصویر و رنگ را با دقیق‌ترین روش به اندازهٔ صفحه می‌رساند، بدون هاله دور لبه‌ها. «خودکار» همین است، مگر وقتی رایانه روی باتری باشد. در حالت بلادرنگ، نوا با فشار رندر کیفیت را سبک می‌کند و پس از پایداری به‌تدریج بالا می‌برد.', '“High” scales picture and color to your screen with the most accurate method, without halos around edges. “Auto” is the same, except when the PC runs on battery. In real-time mode Nava lightens the work when rendering gets heavy and raises it again gradually once playback is steady.'}" />
+                        <TextBlock Text="{l:T 'وضوح بیشتر', 'More detail'}" Style="{StaticResource PanelTitle}" Margin="0,10,0,0" />
+                        <WrapPanel x:Name="PictureDetailPanel" />
+                        <TextBlock Style="{StaticResource PanelHint}" TextWrapping="Wrap"
+                                   Text="{l:T 'لبه‌ها و بافت تصویر در اندازهٔ صفحه تیزتر می‌شوند، بدون هاله و بدون بیرون کشیدن نویز. برای فیلم‌های ۷۲۰ و ۱۰۸۰ روی صفحهٔ بزرگ.', 'Edges and texture are sharpened at screen size, without halos and without bringing out noise. For 720p and 1080p films on a big screen.'}" />
+                        <Border Height="1" Background="#14FFFFFF" Margin="0,12,0,6" />
+                        <CheckBox Style="{StaticResource PanelSwitch}" Content="{l:T 'افزایش وضوح با هوش مصنوعی (RTX / Intel VSR)', 'AI upscaling (RTX / Intel VSR)'}"
+                                  IsChecked="{Binding AiUpscale}" IsEnabled="{Binding VsrSupported}" />
+                        <TextBlock Style="{StaticResource PanelHint}" Text="{Binding AiUpscaleState}" Foreground="{DynamicResource Accent2}"
+                                   Visibility="{Binding AiUpscaleState, Converter={StaticResource NullToVis}}" />
+                        <TextBlock x:Name="VsrHint" Style="{StaticResource PanelHint}" TextWrapping="Wrap" />
+                        <Border Height="1" Background="#14FFFFFF" Margin="0,12,0,6" />
+                        <CheckBox Style="{StaticResource PanelSwitch}" Content="{l:T 'بزرگ‌نمایی هوشمند فیلم با هر کارت گرافیک', 'Smart film upscaling on any graphics card'}" IsChecked="{Binding LiveUpscale}"
+                                  ToolTip="{l:T 'ویدیوی کوچک‌تر از صفحه با شبکهٔ عصبی کوچک FSRCNNX (یا RAVU در حالت سبک) دو برابر می‌شود و رنگ از روی روشنایی بازسازی می‌شود — روی AMD، Intel و NVIDIA، هر جا که VSR کار نمی‌کند', 'Video smaller than the screen is doubled by the small FSRCNNX neural network (or RAVU in light mode) and its color is rebuilt from the brightness — on AMD, Intel and NVIDIA, wherever VSR doesn\'t work'}" />
+                        <TextBlock Style="{StaticResource PanelHint}" Text="{Binding LiveUpscaleState}" Foreground="{DynamicResource Accent2}" TextWrapping="Wrap"
+                                   Visibility="{Binding LiveUpscaleState, Converter={StaticResource NullToVis}}" />
+                        <TextBlock Style="{StaticResource PanelHint}" TextWrapping="Wrap"
+                                   Text="{l:T 'برای فیلم‌های ۲۴۰ تا ۷۲۰ روی صفحهٔ بزرگ: لبه‌ها و بافت شفاف‌تر از بزرگ‌نمایی معمولی، بدون هاله. اگر پخش سنگین شود خودش خاموش می‌شود.', 'For 240p–720p films on a big screen: crisper edges and texture than ordinary scaling, without halos. Turns itself off if playback gets heavy.'}" />
+                        <Border Height="1" Background="#14FFFFFF" Margin="0,12,0,6" />
+                        <CheckBox Style="{StaticResource PanelSwitch}" Content="{l:T 'بازسازی خودکار فیلم‌های قدیمی (تا ۵۷۶p، و ۷۲۰p کم‌حجم)', 'Restore old films automatically (up to 576p, and low-bitrate 720p)'}" IsChecked="{Binding FilmRestoreAuto}"
+                                  ToolTip="{l:T 'افزایش وضوح با هوش مصنوعی کارت گرافیک، بازسازی لبه‌ها و جزئیات، رنگ رفته، نوارهای رنگی آسمان — همه هنگام پخش، بدون دانلود و بدون فایل اضافه', 'AI upscaling on the graphics card, rebuilt edges and detail, faded color, banding in skies — all during playback, with no download and no extra files'}" />
+                        <CheckBox Style="{StaticResource PanelSwitch}" Content="{l:T 'بازسازی برای همین ویدیو (با هر کیفیتی)', 'Restore this video (any quality)'}" IsChecked="{Binding FilmRestore}" />
+                        <TextBlock x:Name="RestoreChoiceTitle" Text="{l:T 'بازسازی برای این فیلم یا سریال', 'Restore for this film or series'}" FontSize="12" Foreground="#CCFFFFFF" Margin="0,8,0,4" />
+                        <WrapPanel x:Name="RestoreChoicePanel" />
+                        <Button x:Name="CompareButton" Style="{StaticResource SecondaryButton}" HorizontalAlignment="Right" Margin="0,8,0,2" Padding="14,6"
+                                Content="{l:T 'مقایسهٔ قبل و بعد روی همین فریم', 'Compare before/after on this frame'}" Click="OnCompare"
+                                ToolTip="{l:T 'ویدیو مکث می‌شود و تصویر اصلی کنار تصویر بهبودیافته روی همین فریم نشان داده می‌شود؛ خط وسط را بکشید', 'The video pauses and the original picture is shown beside the enhanced one on the same frame; drag the line in the middle'}" />
+                        <CheckBox Style="{StaticResource PanelSwitch}" Content="{l:T 'حذف قاب سیاه، آرم سایت و نوار پارازیت VHS دور تصویر', 'Remove black bars, site logos and VHS noise strips around the picture'}" IsChecked="{Binding FilmRestoreCrop}" />
+                        <TextBlock Style="{StaticResource PanelHint}" Text="{Binding FilmRestoreState}" Foreground="{DynamicResource Accent2}" TextWrapping="Wrap"
+                                   Visibility="{Binding FilmRestoreState, Converter={StaticResource NullToVis}}" />
+                        <Border Height="1" Background="#14FFFFFF" Margin="0,12,0,6" />
+                        <TextBlock Text="{l:T 'پاک‌سازی ویدیوی قدیمی و بی‌کیفیت', 'Clean up old, low-quality video'}" Style="{StaticResource PanelTitle}" />
+                        <TextBlock Text="{l:T 'کاهش نویز', 'Noise reduction'}" FontSize="12" Foreground="#CCFFFFFF" Margin="0,2,0,4" />
+                        <WrapPanel x:Name="NoisePanel" />
+                        <TextBlock Text="{l:T 'رفع آثار بلوکی فشرده‌سازی', 'Remove compression blocking'}" FontSize="12" Foreground="#CCFFFFFF" Margin="0,8,0,4" />
+                        <WrapPanel x:Name="DeblockPanel" />
+                        <CheckBox Style="{StaticResource PanelSwitch}" Content="{l:T 'یافتن خودکار تصویر درهم‌آمیخته و تله‌سینه (بدون علامت در فایل)', 'Detect interlaced and telecined video automatically (even when the file doesn\'t say)'}" IsChecked="{Binding AutoInterlace}" />
+                        <CheckBox Style="{StaticResource PanelSwitch}" Content="{l:T 'برگرداندن رنگ و روشنایی فیلم‌های رنگ‌پریده (سنجش روی کل فیلم، بی‌پرش)', 'Bring back color and brightness of faded films (measured over the whole film, no flicker)'}" IsChecked="{Binding AutoTone}" />
+                        <TextBlock Style="{StaticResource PanelHint}" Text="{Binding CleanState}" Foreground="{DynamicResource Accent2}" TextWrapping="Wrap"
+                                   Visibility="{Binding CleanState, Converter={StaticResource NullToVis}}" />
+                        <TextBlock Style="{StaticResource PanelHint}" TextWrapping="Wrap"
+                                   Text="{l:T 'چند فریم اول هر ویدیو بررسی می‌شود و فقط همان اندازه که لازم است کار انجام می‌شود: نویز دانه‌دانه، لبه‌های مربعی فشرده‌سازی (روی روشنایی و رنگ)، خطوط شانه‌ای تصویر تلویزیونی. ویدیوی تمیز دست نمی‌خورد. همه روی کارت گرافیک و هنگام پخش.', 'The first frames of every video are checked and only as much work as needed is done: grainy noise, square compression edges (in brightness and color), comb lines of TV pictures. A clean video is left alone. All on the graphics card, during playback.'}" />
+                        <TextBlock Text="{l:T 'ماتریس رنگ (فقط این ویدیو)', 'Color matrix (this video only)'}" FontSize="12" Foreground="#CCFFFFFF" Margin="0,8,0,4" />
+                        <WrapPanel x:Name="ColorMatrixPanel" />
+                        <TextBlock Text="{l:T 'محدودهٔ رنگ (فقط این ویدیو)', 'Color range (this video only)'}" FontSize="12" Foreground="#CCFFFFFF" Margin="0,8,0,4" />
+                        <WrapPanel x:Name="ColorRangePanel" />
+                        <TextBlock Style="{StaticResource PanelHint}" Text="{Binding SourceColorInfo}" TextWrapping="Wrap"
+                                   Visibility="{Binding SourceColorInfo, Converter={StaticResource NullToVis}}" />
+                        <Border Height="1" Background="#14FFFFFF" Margin="0,12,0,6" />
+                        <CheckBox Style="{StaticResource PanelSwitch}" Content="{l:T 'تبدیل هوشمند به HDR (RTX Video HDR)&#x200E;', 'Smart HDR conversion (RTX Video HDR)&#x200E;'}"
+                                  IsChecked="{Binding RtxHdr}" IsEnabled="{Binding RtxHdrSupported}" />
+                        <TextBlock Style="{StaticResource PanelHint}" Text="{Binding RtxHdrState}" Foreground="{DynamicResource Accent2}" TextWrapping="Wrap"
+                                   Visibility="{Binding RtxHdrState, Converter={StaticResource NullToVis}}" />
+                        <Button Style="{StaticResource PillButton}" HorizontalAlignment="Left" Margin="0,6,0,2" Click="OnOpenHdrSettings"
+                                Visibility="{Binding DisplayHdrOff, Converter={StaticResource BoolToVis}}">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE713;" FontFamily="{StaticResource IconFont}" FontSize="11" Margin="0,2,6,0" />
+                                <TextBlock Text="{l:T 'باز کردن تنظیمات HDR ویندوز', 'Open Windows HDR settings'}" />
+                            </StackPanel>
+                        </Button>
+                        <TextBlock Style="{StaticResource PanelHint}" TextWrapping="Wrap"
+                                   Text="{l:T 'روی تلویزیون یا مانیتور HDR، کارت NVIDIA RTX رنگ و نور ویدیوهای معمولی را مثل محتوای HDR پرجلوه‌تر می‌کند. HDR ویندوز باید برای همان نمایشگر روشن باشد.', 'On an HDR TV or monitor, an NVIDIA RTX card gives ordinary videos the richer color and light of HDR content. Windows HDR must be on for that display.'}" />
+                        <TextBlock Text="{l:T 'نور HDR برای ویدیوی معمولی (بدون هوش مصنوعی)', 'HDR highlights for ordinary video (no AI)'}" Style="{StaticResource PanelTitle}" Margin="0,10,0,0" />
+                        <WrapPanel x:Name="HdrBoostPanel" />
+                        <TextBlock Style="{StaticResource PanelHint}" Text="{Binding HdrBoostState}" Foreground="{DynamicResource Accent2}" TextWrapping="Wrap"
+                                   Visibility="{Binding HdrBoostState, Converter={StaticResource NullToVis}}" />
+                        <TextBlock Style="{StaticResource PanelHint}" TextWrapping="Wrap"
+                                   Text="{l:T 'آزمایشی: روی نمایشگر HDR، نورهای درخشان ویدیوی معمولی (چراغ، آسمان، بازتاب) تا روشنایی انتخاب‌شده باز می‌شوند. در «ملایم» سایه‌ها و میان‌مایه‌ها دست نمی‌خورند؛ «متوسط» و «قوی» کل تصویر را هم روشن‌تر می‌کنند. باری روی کارت گرافیک ندارد.', 'Experimental: on an HDR display, the bright highlights of ordinary video (lamps, sky, reflections) open up to the chosen brightness. “Mild” leaves shadows and midtones alone; “Medium” and “Strong” brighten the whole picture as well. No load on the graphics card.'}" />
+                        <Border Height="1" Background="#14FFFFFF" Margin="0,12,0,6" />
+                        <CheckBox Style="{StaticResource PanelSwitch}" Content="{l:T 'حرکت نرم (حذف لرزش تصویر)', 'Smooth motion (no judder)'}" IsChecked="{Binding SmoothMotion}" />
+                        <CheckBox Style="{StaticResource PanelSwitch}" Content="{l:T 'خودکار، فقط وقتی تصویر لرزش دارد', 'Automatic, only when the picture judders'}" IsChecked="{Binding SmoothMotionAuto}"
+                                  Visibility="{Binding SmoothMotion, Converter={StaticResource InvBoolToVis}}" />
+                        <TextBlock Style="{StaticResource PanelHint}" Text="{Binding SmoothMotionState}" Foreground="{DynamicResource Accent2}" TextWrapping="Wrap"
+                                   Visibility="{Binding SmoothMotionState, Converter={StaticResource NullToVis}}" />
+                        <TextBlock Style="{StaticResource PanelHint}" TextWrapping="Wrap"
+                                   Text="{l:T 'فیلم ۲۴ فریمی روی نمایشگر ۶۰ یا ۱۴۴ هرتز با تکان‌های ریز پخش می‌شود. این گزینه فریم‌ها را با نمایشگر هماهنگ می‌کند — بدون ساختن فریم مصنوعی و «جلوهٔ سریال تلویزیونی». کارت گرافیک کمی بیشتر کار می‌کند.', 'A 24 fps film plays on a 60 or 144 Hz display with micro-stutter. This option paces the frames to the display — without fake frames or the “soap-opera effect”. The graphics card works a little harder.'}" />
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource PanelCard}" BorderBrush="{DynamicResource AccentSoft}">
+                    <StackPanel>
+                        <Grid>
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="{l:T 'ارتقای کارتون و انیمه', 'Cartoon &amp; anime upscaling'}" Style="{StaticResource PanelTitle}" />
+                                <Border CornerRadius="6" Background="{DynamicResource AccentGradient}" Padding="6,1,6,2" Margin="8,0,0,10" VerticalAlignment="Top">
+                                    <TextBlock Text="Anime4K · ArtCNN" FontSize="10" FontWeight="Bold" Foreground="White" />
+                                </Border>
+                            </StackPanel>
+                            <Border HorizontalAlignment="Right" VerticalAlignment="Top" Background="#1FFFFFFF" CornerRadius="6" Padding="7,1,7,2" ToolTip="{l:T 'میان‌بر: Ctrl+0 خاموش، Ctrl+1 تا Ctrl+3 حالت‌ها، Ctrl+4 خودکار', 'Shortcuts: Ctrl+0 off, Ctrl+1 to Ctrl+3 modes, Ctrl+4 automatic'}">
+                                <TextBlock Text="Ctrl+0…4" FontSize="11" Foreground="#CCFFFFFF" FlowDirection="LeftToRight" />
+                            </Border>
+                        </Grid>
+                        <WrapPanel x:Name="Anime4KPanel" />
+                        <TextBlock Style="{StaticResource PanelHint}" Text="{Binding Anime4KState}" Foreground="{DynamicResource Accent2}" TextWrapping="Wrap"
+                                   Visibility="{Binding Anime4KState, Converter={StaticResource NullToVis}}" />
+                        <CheckBox Style="{StaticResource PanelSwitch}" Content="{l:T 'برای کارتون‌ها و انیمه‌های شناخته‌شده خودکار روشن شود', 'Turn on automatically for known cartoons and anime'}" IsChecked="{Binding Anime4KAuto}" />
+                        <TextBlock Style="{StaticResource PanelHint}" TextWrapping="Wrap"
+                                   Text="{l:T 'شبکه‌های عصبی کوچک، خطوط نقاشی را بازسازی و تصویر را بزرگ می‌کنند — مخصوص کارتون و انیمه، نه فیلم. A: تصویر تار (بیشتر کارتون‌های قدیمی و ۱۰۸۰p)، B: لبه‌های دندانه‌ای (بیشتر ۷۲۰p)، C: تصویر تمیزِ کوچک‌شده. ArtCNN شبکهٔ تازه‌تری است که به تصویر اصلی وفادار می‌ماند (خط‌ها را دوباره نمی‌کشد) و برای انیمهٔ HD باکیفیت است؛ +ArtCNN نویز فشرده‌سازی را هم می‌گیرد. برای کارتون قدیمی و تار، حالت A هنوز نتیجهٔ واضح‌تری می‌دهد. در حالت بلادرنگ، شبکهٔ آماده‌نشده هنگام مکث آماده می‌شود. انتخاب شما برای همهٔ قسمت‌های همان سریال به خاطر سپرده می‌شود.', 'Small neural networks rebuild the drawn lines and enlarge the picture — for cartoons and anime, not live action. A: blurry picture (most old cartoons and 1080p), B: jagged edges (most 720p), C: a clean picture that was scaled down. ArtCNN is a newer network that stays faithful to the original (it doesn\'t redraw lines) and suits good HD anime; +ArtCNN also removes compression noise. For old, blurry cartoons, mode A still gives the clearest result. In real-time mode, a network that isn\'t ready yet is prepared while paused. Your choice is remembered for every episode of the same series.'}" />
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource PanelCard}">
+                    <StackPanel>
+                        <TextBlock Text="{l:T 'نسبت تصویر', 'Aspect ratio'}" Style="{StaticResource PanelTitle}" />
+                        <WrapPanel x:Name="AspectPanel" />
+                        <TextBlock Style="{StaticResource PanelHint}" Text="{Binding AspectHint}" Foreground="{DynamicResource Accent2}" TextWrapping="Wrap"
+                                   Visibility="{Binding AspectHint, Converter={StaticResource NullToVis}}" />
+                        <TextBlock Text="{l:T 'سرعت پخش', 'Playback speed'}" Style="{StaticResource PanelTitle}" Margin="0,10,0,10" />
+                        <WrapPanel x:Name="SpeedPanel" />
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource PanelCard}">
+                    <StackPanel>
+                        <TextBlock Text="{l:T 'چیدمان تصویر', 'Picture layout'}" Style="{StaticResource PanelTitle}" />
+                        <WrapPanel>
+                            <Button Style="{StaticResource PillButton}" Content="{l:T 'بزرگ‌نمایی +', 'Zoom +'}" Click="OnZoomIn" />
+                            <Button Style="{StaticResource PillButton}" Content="{l:T 'بزرگ‌نمایی −', 'Zoom −'}" Click="OnZoomOut" />
+                            <Button Style="{StaticResource PillButton}" Content="{l:T 'اندازهٔ اصلی', 'Original size'}" Click="OnZoomReset" />
+                            <Button Style="{StaticResource PillButton}" Content="{l:T 'چرخش ۹۰°', 'Rotate 90°'}" Command="{Binding RotateCommand}" />
+                        </WrapPanel>
+                        <CheckBox Style="{StaticResource PanelSwitch}" Content="{l:T 'آینه (برعکس افقی)', 'Mirror (flip horizontally)'}" IsChecked="{Binding Mirror}" />
+                        <CheckBox Style="{StaticResource PanelSwitch}" Content="{l:T 'حذف درهم‌رفتگی (Deinterlace)', 'Deinterlace'}" IsChecked="{Binding Deinterlace}" />
+                        <CheckBox x:Name="HwSwitch" Style="{StaticResource PanelSwitch}" Content="{l:T 'رمزگشایی سخت‌افزاری (GPU)', 'Hardware decoding (GPU)'}" Click="OnHwSwitch" />
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource PanelCard}">
+                    <StackPanel>
+                        <Grid>
+                            <TextBlock Text="{l:T 'رنگ و نور', 'Color &amp; light'}" Style="{StaticResource PanelTitle}" />
+                            <Button Style="{StaticResource PillButton}" Content="{l:T 'بازنشانی', 'Reset'}" HorizontalAlignment="Right" Margin="0" Command="{Binding ResetVideoCommand}" />
+                        </Grid>
+                        <TextBlock Text="{l:T 'روشنایی', 'Brightness'}" Style="{StaticResource PanelLabel}" />
+                        <Slider Style="{StaticResource PanelSlider}" Minimum="-100" Maximum="100" Value="{Binding Brightness}" />
+                        <TextBlock Text="{l:T 'کنتراست', 'Contrast'}" Style="{StaticResource PanelLabel}" />
+                        <Slider Style="{StaticResource PanelSlider}" Minimum="-100" Maximum="100" Value="{Binding Contrast}" />
+                        <TextBlock Text="{l:T 'اشباع رنگ', 'Saturation'}" Style="{StaticResource PanelLabel}" />
+                        <Slider Style="{StaticResource PanelSlider}" Minimum="-100" Maximum="100" Value="{Binding Saturation}" />
+                        <TextBlock Text="{l:T 'گاما', 'Gamma'}" Style="{StaticResource PanelLabel}" />
+                        <Slider Style="{StaticResource PanelSlider}" Minimum="-100" Maximum="100" Value="{Binding Gamma}" />
+                        <TextBlock Text="{l:T 'ته‌رنگ', 'Hue'}" Style="{StaticResource PanelLabel}" />
+                        <Slider Style="{StaticResource PanelSlider}" Minimum="-100" Maximum="100" Value="{Binding Hue}" />
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- ============================================ info -->
+        <ScrollViewer x:Name="PaneInfo" Grid.Row="1" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
+            <StackPanel Margin="14,4,14,14">
+                <!-- recognised movie / series -->
+                <Border x:Name="AboutCard" Style="{StaticResource PanelCard}" Padding="0" BorderBrush="{DynamicResource AccentSoft}" Visibility="Collapsed">
+                    <Grid>
+                        <Border c:RoundClip.Radius="13">
+                            <Grid>
+                                <Image x:Name="AboutBackdrop" Stretch="UniformToFill" VerticalAlignment="Top" Height="190" Opacity="0.4">
+                                    <Image.Effect>
+                                        <BlurEffect Radius="28" RenderingBias="Performance" />
+                                    </Image.Effect>
+                                </Image>
+                                <Border Height="190" VerticalAlignment="Top">
+                                    <Border.Background>
+                                        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                            <GradientStop Color="#330B0D13" Offset="0" />
+                                            <GradientStop Color="#F20B0D13" Offset="1" />
+                                        </LinearGradientBrush>
+                                    </Border.Background>
+                                </Border>
+                            </Grid>
+                        </Border>
+                        <StackPanel Margin="16,16,16,14">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Border Width="98" Height="147" CornerRadius="10" Background="#1FFFFFFF" VerticalAlignment="Top">
+                                    <Border.Effect>
+                                        <DropShadowEffect BlurRadius="18" ShadowDepth="4" Opacity="0.55" RenderingBias="Performance" />
+                                    </Border.Effect>
+                                    <Grid>
+                                        <TextBlock x:Name="AboutGlyph" FontFamily="{StaticResource IconFont}" FontSize="26" Foreground="#40FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                        <Border CornerRadius="10" FlowDirection="LeftToRight">
+                                            <Border.Background>
+                                                <ImageBrush x:Name="AboutPoster" Stretch="UniformToFill" />
+                                            </Border.Background>
+                                        </Border>
+                                    </Grid>
+                                </Border>
+                                <StackPanel Grid.Column="1" Margin="14,2,0,0" VerticalAlignment="Top">
+                                    <Border x:Name="AboutKind" CornerRadius="6" Background="{DynamicResource AccentGradient}" Padding="7,1,7,2" HorizontalAlignment="Left" Margin="0,0,0,8">
+                                        <TextBlock x:Name="AboutKindText" FontSize="10.5" FontWeight="Bold" Foreground="White" />
+                                    </Border>
+                                    <TextBlock x:Name="AboutTitle" Foreground="White" FontSize="19" FontWeight="Bold" TextWrapping="Wrap" LineHeight="26" />
+                                    <TextBlock x:Name="AboutAltTitle" Foreground="#B3FFFFFF" FontSize="12.5" TextWrapping="Wrap" Margin="0,2,0,0" />
+                                    <TextBlock x:Name="AboutMeta" Foreground="#D9FFFFFF" FontSize="12" TextWrapping="Wrap" Margin="0,8,0,0" LineHeight="19" />
+                                    <StackPanel x:Name="AboutRatingRow" Orientation="Horizontal" Margin="0,8,0,0">
+                                        <TextBlock Text="★" Foreground="#FFFFC857" FontSize="15" VerticalAlignment="Center" Margin="0,0,5,0" />
+                                        <TextBlock x:Name="AboutRating" Foreground="White" FontSize="15" FontWeight="Bold" VerticalAlignment="Center" />
+                                        <TextBlock Text="{l:T ' / ۱۰', ' / 10'}" Foreground="#80FFFFFF" FontSize="12" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </Grid>
+                            <Border x:Name="AboutEpisode" Margin="0,16,0,0" Padding="12,10" CornerRadius="11" Background="#14FFFFFF" Visibility="Collapsed">
+                                <StackPanel>
+                                    <TextBlock x:Name="AboutEpisodeTitle" Foreground="White" FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                    <TextBlock x:Name="AboutEpisodeMeta" Style="{StaticResource PanelHint}" Margin="0,2,0,0" />
+                                    <TextBlock x:Name="AboutEpisodeText" Foreground="#D9FFFFFF" FontSize="12.5" TextWrapping="Wrap" LineHeight="21" Margin="0,6,0,0" />
+                                </StackPanel>
+                            </Border>
+                            <TextBlock x:Name="AboutOverview" Foreground="#E6FFFFFF" FontSize="12.5" TextWrapping="Wrap" LineHeight="22" Margin="0,14,0,0" />
+                            <TextBlock x:Name="AboutMachine" Style="{StaticResource PanelHint}" Text="{l:T 'خلاصه با ترجمهٔ ماشینی', 'Synopsis machine-translated'}" Margin="0,4,0,0" />
+                            <TextBlock x:Name="AboutPeople" Foreground="#CCFFFFFF" FontSize="12" TextWrapping="Wrap" LineHeight="20" Margin="0,12,0,0" />
+                            <Grid Margin="0,14,0,0">
+                                <TextBlock x:Name="AboutSources" Style="{StaticResource PanelHint}" VerticalAlignment="Center" Margin="0,0,110,0" />
+                                <Button Style="{StaticResource PillButton}" HorizontalAlignment="Right" Margin="0" Click="OnRefreshAbout" ToolTip="{l:T 'دریافت دوبارهٔ اطلاعات', 'Fetch the info again'}">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="&#xE72C;" FontFamily="{StaticResource IconFont}" FontSize="11" Margin="0,2,6,0" />
+                                        <TextBlock Text="{l:T 'به‌روزرسانی', 'Refresh'}" />
+                                    </StackPanel>
+                                </Button>
+                            </Grid>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+                <Border x:Name="AboutLoading" Style="{StaticResource PanelCard}" Visibility="Collapsed">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE721;" FontFamily="{StaticResource IconFont}" FontSize="14" Foreground="{DynamicResource Accent2}" VerticalAlignment="Center" />
+                        <TextBlock x:Name="AboutLoadingText" Style="{StaticResource PanelLabel}" Margin="10,0,0,0" TextWrapping="Wrap" />
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource PanelCard}">
+                    <StackPanel>
+                        <TextBlock Text="{l:T 'مشخصات رسانه', 'Media details'}" Style="{StaticResource PanelTitle}" />
+                        <StackPanel x:Name="InfoList" />
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource PanelCard}" x:Name="ChaptersCard">
+                    <StackPanel>
+                        <TextBlock Text="{l:T 'فصل‌ها', 'Chapters'}" Style="{StaticResource PanelTitle}" />
+                        <ItemsControl ItemsSource="{Binding Chapters}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="{x:Type p:ChapterItem}">
+                                    <Button Style="{StaticResource PillButton}" HorizontalContentAlignment="Stretch" Click="OnChapter" Tag="{Binding}" Margin="0,0,0,4">
+                                        <Grid>
+                                            <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" Margin="0,0,60,0" c:Bidi.Auto="Right" />
+                                            <TextBlock Text="{Binding TimeText}" HorizontalAlignment="Right" Foreground="#99FFFFFF" />
+                                        </Grid>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource PanelCard}">
+                    <StackPanel>
+                        <TextBlock Text="{l:T 'میان‌برهای صفحه‌کلید', 'Keyboard shortcuts'}" Style="{StaticResource PanelTitle}" />
+                        <ItemsControl x:Name="ShortcutList" />
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</UserControl>

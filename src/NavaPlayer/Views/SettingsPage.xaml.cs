@@ -1,0 +1,843 @@
+﻿using System.Diagnostics;
+using System.IO;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Documents;
+using System.Windows.Media;
+using System.Windows.Navigation;
+using NavaPlayer.Controls;
+using NavaPlayer.Playback;
+using NavaPlayer.Services;
+using NavaPlayer.Translation;
+
+namespace NavaPlayer.Views;
+
+public partial class SettingsPage : UserControl
+{
+    private MainWindow _window = null!;
+    // true until Initialize()/Load() finished: controls raise change events while XAML loads
+    private bool _loading = true;
+    private CancellationTokenSource? _keyTestCts;
+
+    public SettingsPage()
+    {
+        InitializeComponent();
+    }
+
+    public void Initialize(MainWindow window)
+    {
+        _window = window;
+        AboutLogo.Content = new LogoMark();
+        VersionText.Text = "Version " + (typeof(SettingsPage).Assembly.GetName().Version?.ToString(3) ?? "1.0.0");
+        BuildSkinGallery();
+        BuildChoicePanels();
+        Load();
+        ThemeService.SkinChanged += BuildSkinGallery;
+        RemoteService.Changed += () => Dispatcher.BeginInvoke(RefreshRemote);
+        IsVisibleChanged += (_, e) => { if (e.NewValue is true) Load(); };
+    }
+
+    // ------------------------------------------------------------------ load
+
+    private void Load()
+    {
+        _loading = true;
+        var s = SettingsService.Current;
+        TranslucentBox.IsChecked = s.Translucent;
+        GlowBox.IsChecked = s.ShowAmbientGlow;
+        DigitsBox.IsChecked = s.PersianDigits;
+        LoadLanguages();
+
+        AutoTranslateBox.IsChecked = s.TranslateEnabled;
+        EngInstant.IsChecked = s.TranslateEngine == "instant";
+        EngGemini.IsChecked = s.TranslateEngine == "gemini";
+        EngGoogle.IsChecked = s.TranslateEngine == "google";
+        if (KeyBox.Password != s.GeminiApiKey) KeyBox.Password = s.GeminiApiKey;
+        if (CerebrasKeyBox.Password != s.CerebrasApiKey) CerebrasKeyBox.Password = s.CerebrasApiKey;
+        if (GroqKeyBox.Password != s.GroqApiKey) GroqKeyBox.Password = s.GroqApiKey;
+        ThinkLow.IsChecked = s.GeminiThinking != "medium";
+        ThinkMedium.IsChecked = s.GeminiThinking == "medium";
+        HydrogenOff.IsChecked = s.HydrogenMode == "off";
+        HydrogenAssist.IsChecked = s.HydrogenMode is not ("off" or "main");
+        HydrogenMain.IsChecked = s.HydrogenMode == "main";
+        StyleAuto.IsChecked = s.TranslationStyle is not ("formal" or "casual");
+        StyleFormal.IsChecked = s.TranslationStyle == "formal";
+        StyleCasual.IsChecked = s.TranslationStyle == "casual";
+        GlossaryBox.Text = s.CustomGlossary;
+        FontSlider.Value = s.PersianFontSize;
+        BgBox.IsChecked = s.PersianBackground;
+        BilingualBox.IsChecked = s.Bilingual;
+        LinesTwo.IsChecked = s.PersianLines != 1;
+        LinesOne.IsChecked = s.PersianLines == 1;
+
+        HwBox.IsChecked = s.HwDec != "no";
+        AiBox.IsChecked = s.AiUpscale;
+        AiBox.IsEnabled = _window.Vm.VsrSupported;
+        if (!_window.Vm.VsrSupported) AiHint.Text = L.T("کارت گرافیک این سیستم پشتیبانی نمی‌کند — به NVIDIA RTX یا Intel Arc/Iris Xe نیاز است.", "This PC's graphics card doesn't support it — it needs an NVIDIA RTX or Intel Arc/Iris Xe GPU.");
+        SmoothBox.IsChecked = s.SmoothMotion;
+        DlgOff.IsChecked = s.DialogueBoost == "off";
+        DlgMild.IsChecked = s.DialogueBoost == "mild";
+        DlgStrong.IsChecked = s.DialogueBoost == "strong";
+        LoudOff.IsChecked = s.LoudnessMode == "off";
+        LoudStandard.IsChecked = s.LoudnessMode == "standard";
+        LoudNight.IsChecked = s.LoudnessMode == "night";
+        SeekPreviewBox.IsChecked = s.SeekPreview;
+        ResumeBox.IsChecked = s.ResumePlayback;
+        AutoNextBox.IsChecked = s.AutoPlayNext;
+        AwakeBox.IsChecked = s.KeepScreenAwake;
+        ShotPng.IsChecked = s.ScreenshotFormat == "png";
+        ShotJpg.IsChecked = s.ScreenshotFormat == "jpg";
+        ShotWebp.IsChecked = s.ScreenshotFormat == "webp";
+
+        RecognizeBox.IsChecked = s.MediaRecognition;
+        PersianTitlesBox.IsChecked = s.PreferPersianTitles;
+        TranslateOverviewBox.IsChecked = s.TranslateOverviews;
+        if (TmdbBox.Password != s.TmdbApiKey) TmdbBox.Password = s.TmdbApiKey;
+        UpdateLibraryCacheInfo();
+
+        RemoteBox.IsChecked = s.RemoteEnabled;
+        RefreshRemote();
+
+        AudioLangBox.Text = s.AudioLanguages;
+        SubLangBox.Text = s.SubtitleLanguages;
+        AutoSubsBox.IsChecked = s.AutoLoadExternalSubtitles;
+        OnlineSubsBox.IsChecked = s.OnlineSubtitles;
+        AutoSyncBox.IsChecked = s.AutoSyncSubtitles;
+        if (SubdlBox.Password != s.SubdlApiKey) SubdlBox.Password = s.SubdlApiKey;
+        if (SubSourceBox.Password != s.SubSourceApiKey) SubSourceBox.Password = s.SubSourceApiKey;
+        ShowSiteAccount();
+        MpvSubSlider.Value = s.SubtitleFontSize;
+
+        ExtBox.IsChecked = s.YouTubeExtensionEnabled;
+        // the YouTube extension writes Persian subtitles only
+        if (ExtBox.Parent is FrameworkElement extRow) extRow.Visibility = TargetLanguage.IsFa ? Visibility.Visible : Visibility.Collapsed;
+        CookiesBox.IsChecked = s.YouTubeUseCookies;
+        AltSignInBox.IsChecked = s.YouTubeAltSignIn;
+        SponsorBox.IsChecked = s.SponsorBlock;
+        foreach (var rb in QualityPanel.Children.OfType<RadioButton>()) rb.IsChecked = (int)rb.Tag == s.YouTubeMaxHeight;
+        foreach (var rb in SeekStepPanel.Children.OfType<RadioButton>()) rb.IsChecked = (int)rb.Tag == s.SeekStepSeconds;
+
+        ProxySystem.IsChecked = s.ProxyMode == "system";
+        ProxyNone.IsChecked = s.ProxyMode == "none";
+        ProxyCustom.IsChecked = s.ProxyMode == "custom";
+        ProxyBox.Text = s.ProxyUrl;
+        ProxyBox.Visibility = s.ProxyMode == "custom" ? Visibility.Visible : Visibility.Collapsed;
+        var sys = Net.SystemProxy();
+        ProxyHint.Text = sys != null ? L.T("پراکسی ویندوز: ", "Windows proxy: ") + sys : L.T("ویندوز پراکسی فعالی ندارد (اتصال مستقیم یا VPN سراسری)", "Windows has no active proxy (direct connection or system-wide VPN)");
+        AutoUpdateBox.IsChecked = s.AutoUpdateYtDlp;
+
+        _loading = false;
+        UpdatePreview();
+        _ = LoadToolStatusAsync();
+        UpdateCacheInfo();
+        AssocStatus.Text = FileAssociation.IsRegistered() ? L.T("✓ نوا در فهرست «Open with» ویندوز ثبت شده است.", "✓ Nava is in the Windows “Open with” list.") : "";
+    }
+
+    private async Task LoadToolStatusAsync()
+    {
+        try
+        {
+            var v = await YtDlpService.VersionAsync();
+            YtDlpVersion.Text = string.IsNullOrEmpty(v) ? L.T("نصب نیست", "Not installed") : L.T("نسخهٔ ", "Version ") + v + (SettingsService.Current.LastYtDlpUpdate > DateTime.MinValue ? L.T(" · آخرین بررسی ", " · last checked ") + Fa.Ago(SettingsService.Current.LastYtDlpUpdate.ToLocalTime()) : "");
+        }
+        catch { YtDlpVersion.Text = "—"; }
+        var ff = YtDlpService.FindFfmpeg();
+        FfmpegStatus.Text = ff != null
+            ? L.T("✓ پیدا شد: ", "✓ Found: ") + ff
+            : L.T("پیدا نشد — زیرنویس‌های داخلی فایل‌های کم‌یاب‌تر (غیر از MKV و MP4) در حین پخش، جمله‌به‌جمله با Gemini ترجمه می‌شوند. برای ترجمهٔ یک‌جای کل زیرنویس، ffmpeg.exe را در پوشهٔ tools نوا قرار دهید.", "Not found — embedded subtitles of less common files (other than MKV and MP4) are translated line by line with Gemini during playback. To translate a whole subtitle track at once, put ffmpeg.exe in Nava's tools folder.");
+    }
+
+    private void UpdateCacheInfo()
+    {
+        try
+        {
+            var files = new DirectoryInfo(AppPaths.SubtitleCacheDir).GetFiles("*.json");
+            CacheInfo.Text = Fa.Digits(files.Length.ToString()) + L.T(" ترجمهٔ ذخیره‌شده · ", " saved translations · ") + Fa.Size(files.Sum(f => f.Length));
+        }
+        catch { CacheInfo.Text = ""; }
+    }
+
+    // ------------------------------------------------------------------ builders
+
+    private void BuildSkinGallery()
+    {
+        SkinGallery.Children.Clear();
+        foreach (var skin in ThemeService.Skins)
+        {
+            bool current = ThemeService.Current.Id == skin.Id;
+            var bg0 = new SolidColorBrush(skin.Bg0);
+            var bg2 = new SolidColorBrush(skin.Bg2);
+            var accent = new LinearGradientBrush(skin.Accent, skin.Accent2, 0);
+            var text = new SolidColorBrush(skin.Text);
+            var faint = new SolidColorBrush(skin.TextFaint);
+
+            // mini mock-up of the player in that skin
+            var mock = new Grid { Height = 92 };
+            mock.Children.Add(new Border { Background = bg0, CornerRadius = new CornerRadius(10) });
+            var glow = new Border
+            {
+                CornerRadius = new CornerRadius(10),
+                Background = new RadialGradientBrush(Color.FromArgb(0x55, skin.GlowA.R, skin.GlowA.G, skin.GlowA.B), Colors.Transparent) { Center = new Point(0.15, 0.1), RadiusX = 0.9, RadiusY = 0.9 },
+            };
+            mock.Children.Add(glow);
+            var rail = new Border { Width = 18, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(6, 8, 0, 8), CornerRadius = new CornerRadius(5), Background = bg2 };
+            mock.Children.Add(rail);
+            var video = new Border { Margin = new Thickness(30, 8, 8, 8), CornerRadius = new CornerRadius(7), Background = new LinearGradientBrush(Color.FromRgb(0x1b, 0x1f, 0x2e), Color.FromRgb(0x0b, 0x0c, 0x12), 90) };
+            var bar = new Border { Height = 12, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(6), CornerRadius = new CornerRadius(skin.FloatingBar ? 6 : 2), Background = new SolidColorBrush(Color.FromArgb(0xB8, 0x0b, 0x0d, 0x13)) };
+            var progress = new Border { Height = 3, Width = 40, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(6, 0, 0, 0), CornerRadius = new CornerRadius(2), Background = accent, FlowDirection = FlowDirection.LeftToRight };
+            bar.Child = progress;
+            var dot = new Border { Width = 16, Height = 16, CornerRadius = new CornerRadius(8), Background = accent, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 0, 10) };
+            var vg = new Grid();
+            vg.Children.Add(dot);
+            vg.Children.Add(bar);
+            video.Child = vg;
+            mock.Children.Add(video);
+
+            var label = new StackPanel { Margin = new Thickness(2, 8, 2, 0) };
+            label.Children.Add(new TextBlock { Text = skin.Name, FontWeight = FontWeights.SemiBold, Foreground = (Brush)FindResource("Text") });
+            label.Children.Add(new TextBlock { Text = skin.Tagline, Style = (Style)FindResource("Faint"), TextTrimming = TextTrimming.CharacterEllipsis });
+
+            var stack = new StackPanel();
+            stack.Children.Add(mock);
+            stack.Children.Add(label);
+
+            var card = new Border
+            {
+                Width = 188,
+                Padding = new Thickness(8),
+                Margin = new Thickness(0, 0, 12, 12),
+                CornerRadius = new CornerRadius(14),
+                BorderThickness = new Thickness(current ? 2 : 1),
+                BorderBrush = current ? (Brush)FindResource("Accent") : (Brush)FindResource("Stroke"),
+                Background = current ? (Brush)FindResource("AccentSofter") : (Brush)FindResource("Bg3"),
+                Cursor = System.Windows.Input.Cursors.Hand,
+                Child = stack,
+                ToolTip = skin.IsLight ? L.T("پوستهٔ روشن", "Light skin") : L.T("پوستهٔ تیره", "Dark skin"),
+            };
+            var id = skin.Id;
+            card.MouseLeftButtonUp += (_, _) => _window.ApplySkin(id);
+            SkinGallery.Children.Add(card);
+        }
+    }
+
+    private void BuildChoicePanels()
+    {
+        var auto = new RadioButton
+        {
+            Style = (Style)FindResource("Segment"),
+            GroupName = "quality",
+            Tag = 0,
+            Content = L.T("خودکار", "Automatic"),
+            ToolTip = L.T("به اندازهٔ صفحهٔ نمایش: روی این صفحه ", "Matches your screen: on this screen ") + ScreenInfo.Label(ScreenInfo.ScreenVideoHeight()),
+        };
+        auto.Click += (_, _) => { if (_loading) return; SettingsService.Current.YouTubeMaxHeight = 0; SettingsService.Save(); };
+        QualityPanel.Children.Add(auto);
+        foreach (var h in PlayerViewModel.DefaultQualities)
+        {
+            var rb = new RadioButton
+            {
+                Style = (Style)FindResource("Segment"),
+                GroupName = "quality",
+                Tag = h,
+                Content = h switch { 2160 => "4K", 1440 => "2K", _ => Fa.AlwaysDigits(h + "p") },
+            };
+            rb.Click += (_, _) => { if (_loading) return; SettingsService.Current.YouTubeMaxHeight = (int)rb.Tag; SettingsService.Save(); };
+            QualityPanel.Children.Add(rb);
+        }
+        foreach (var sec in new[] { 3, 5, 10, 15 })
+        {
+            var rb = new RadioButton
+            {
+                Style = (Style)FindResource("Segment"),
+                GroupName = "seekstep",
+                Tag = sec,
+                Content = Fa.AlwaysDigits(sec.ToString()) + L.T(" ثانیه", " seconds"),
+            };
+            rb.Click += (_, _) => { if (_loading) return; SettingsService.Current.SeekStepSeconds = (int)rb.Tag; SettingsService.Save(); };
+            SeekStepPanel.Children.Add(rb);
+        }
+    }
+
+    // ------------------------------------------------------------------ handlers
+
+    internal void TestSection(string card) => OnSection(new RadioButton { Tag = card }, new RoutedEventArgs());
+
+    private void OnSection(object sender, RoutedEventArgs e)
+    {
+        if (sender is RadioButton { Tag: string name } && FindName(name) is FrameworkElement target)
+        {
+            var pos = target.TransformToAncestor((Visual)Scroller.Content).Transform(new Point(0, 0));
+            Scroller.ScrollToVerticalOffset(pos.Y - 10);
+        }
+    }
+
+    private void OnLookChanged(object sender, RoutedEventArgs e)
+    {
+        if (_loading) return;
+        var s = SettingsService.Current;
+        bool translucentChanged = s.Translucent != (TranslucentBox.IsChecked == true);
+        s.Translucent = TranslucentBox.IsChecked == true;
+        s.ShowAmbientGlow = GlowBox.IsChecked == true;
+        s.PersianDigits = DigitsBox.IsChecked == true;
+        SettingsService.Save();
+        if (translucentChanged) _window.ApplySkin(s.Skin);
+    }
+
+    private void OnEngine(object sender, RoutedEventArgs e)
+    {
+        if (_loading || sender is not RadioButton { Tag: string engine }) return;
+        _window.Vm.SetPersianEngine(engine);
+    }
+
+    // ------------------------------------------------------------ languages
+
+    private void LoadLanguages()
+    {
+        LanguageBox.Items.Clear();
+        LanguageBox.Items.Add(new ComboBoxItem { Content = "English", Tag = "en" });
+        LanguageBox.Items.Add(new ComboBoxItem { Content = "فارسی", Tag = "fa" });
+        LanguageBox.SelectedIndex = L.En ? 0 : 1;
+
+        TranslateToBox.Items.Clear();
+        foreach (var lang in TargetLanguage.All)
+        {
+            var shown = TargetLanguage.DisplayName(lang);
+            TranslateToBox.Items.Add(new ComboBoxItem { Content = shown == lang.Native ? shown : shown + " · " + lang.Native, Tag = lang.Code });
+        }
+        TranslateToBox.SelectedIndex = Array.IndexOf(TargetLanguage.All, TargetLanguage.Current);
+
+        // settings that only mean something in Persian
+        if (L.En)
+            foreach (var box in new FrameworkElement[] { DigitsBox, PersianTitlesBox, TranslateOverviewBox })
+                if (box.Parent is FrameworkElement row) row.Visibility = Visibility.Collapsed;
+    }
+
+    private void OnLanguageChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_loading || LanguageBox.SelectedItem is not ComboBoxItem { Tag: string code } || code == L.Code) return;
+        SettingsService.Current.UiLanguage = code;
+        SettingsService.Save();
+        bool en = code == "en";
+        var answer = MessageBox.Show(Window.GetWindow(this),
+            en ? "Nava needs to reopen to switch to English. Reopen now?" : "برای رفتن به فارسی، نوا باید دوباره باز شود. الان دوباره باز شود؟",
+            en ? "Interface language" : "زبان برنامه", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.Yes,
+            en ? MessageBoxOptions.None : MessageBoxOptions.RtlReading | MessageBoxOptions.RightAlign);
+        if (answer == MessageBoxResult.Yes) App.Restart();
+    }
+
+    private void OnTranslateToChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_loading || TranslateToBox.SelectedItem is not ComboBoxItem { Tag: string code } || code == TargetLanguage.Code) return;
+        SettingsService.Current.TranslateTo = code;
+        SettingsService.Save();
+        Log.Info("translate to: " + code);
+        _window.Vm.OnTargetLanguageChanged();
+    }
+
+    private void OnPersianChanged(object sender, RoutedEventArgs e)
+    {
+        if (_loading) return;
+        var s = SettingsService.Current;
+        s.TranslateEnabled = AutoTranslateBox.IsChecked == true;
+        s.GeminiThinking = ThinkMedium.IsChecked == true ? "medium" : "low";
+        var hydrogen = HydrogenOff.IsChecked == true ? "off" : HydrogenMain.IsChecked == true ? "main" : "assist";
+        if (hydrogen != s.HydrogenMode) TextEngine.Hydrogen.BlockedUntil = default; // a changed choice gets its chance at once
+        s.HydrogenMode = hydrogen;
+        s.TranslationStyle = StyleFormal.IsChecked == true ? "formal" : StyleCasual.IsChecked == true ? "casual" : "auto";
+        s.PersianBackground = BgBox.IsChecked == true;
+        s.Bilingual = BilingualBox.IsChecked == true;
+        s.PersianLines = LinesOne.IsChecked == true ? 1 : 2;
+        SettingsService.Save();
+        UpdatePreview();
+    }
+
+    private void OnGlossaryLost(object sender, RoutedEventArgs e)
+    {
+        if (_loading || GlossaryBox.Text == SettingsService.Current.CustomGlossary) return;
+        SettingsService.Current.CustomGlossary = GlossaryBox.Text;
+        SettingsService.Save();
+        _window.Vm.RestartPersian();
+    }
+
+    private void OnFontSlider(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (FontValue == null) return;
+        FontValue.Text = Fa.Num(Math.Round(e.NewValue));
+        if (_loading) { UpdatePreview(); return; }
+        SettingsService.Current.PersianFontSize = Math.Round(e.NewValue);
+        SettingsService.Save();
+        UpdatePreview();
+    }
+
+    private void UpdatePreview()
+    {
+        if (PreviewText == null) return;
+        var s = SettingsService.Current;
+        PreviewText.FontSize = Math.Round(s.PersianFontSize * 0.72);
+        PreviewBox.Background = s.PersianBackground ? new SolidColorBrush(Color.FromArgb(0xA8, 5, 6, 10)) : Brushes.Transparent;
+    }
+
+    private void OnKeyChanged(object sender, RoutedEventArgs e)
+    {
+        if (_loading) return;
+        if (KeyPlain.Visibility != Visibility.Visible) SaveKey(KeyBox.Password);
+    }
+
+    private void OnKeyPlainChanged(object sender, TextChangedEventArgs e)
+    {
+        if (_loading || KeyPlain.Visibility != Visibility.Visible) return;
+        SaveKey(KeyPlain.Text);
+    }
+
+    private void SaveKey(string key)
+    {
+        key = key.Trim();
+        if (key == SettingsService.Current.GeminiApiKey) return;
+        SettingsService.Current.GeminiApiKey = key;
+        SettingsService.Current.GeminiModelsChecked = default; // another key may be offered other models
+        SettingsService.Save();
+        KeyStatus.Visibility = Visibility.Collapsed;
+    }
+
+    private void OnBackupKeyChanged(object sender, RoutedEventArgs e)
+    {
+        if (_loading) return;
+        var s = SettingsService.Current;
+        string cerebras = CerebrasKeyBox.Password.Trim(), groq = GroqKeyBox.Password.Trim();
+        if (cerebras == s.CerebrasApiKey && groq == s.GroqApiKey) return;
+        s.CerebrasApiKey = cerebras;
+        s.GroqApiKey = groq;
+        TextEngine.Cerebras.BlockedUntil = TextEngine.Groq.BlockedUntil = GroqSpeech.BlockedUntil = default; // a new key gets its chance at once
+        SettingsService.Save();
+        EnginesStatus.Visibility = Visibility.Collapsed;
+    }
+
+    /// <summary>One short line through each backup engine that has a key (Gemini itself has its own test).</summary>
+    private async void OnTestEngines(object sender, RoutedEventArgs e)
+    {
+        OnBackupKeyChanged(sender, e);
+        TestEnginesButton.IsEnabled = false;
+        EnginesStatus.Visibility = Visibility.Visible;
+        EnginesStatus.Foreground = (Brush)FindResource("TextDim");
+        EnginesStatus.Text = L.T("در حال آزمایش…", "Testing…");
+        var lines = new List<string>();
+        bool anyFailed = false;
+        foreach (var engine in new[] { TextEngine.Hydrogen, TextEngine.Gemma, TextEngine.Groq, TextEngine.Cerebras })
+        {
+            if (engine == TextEngine.Hydrogen && SettingsService.Current.HydrogenMode == "off") { lines.Add(L.T($"{engine.Label}: خاموش", $"{engine.Label}: off")); continue; }
+            if (!engine.HasKey) { lines.Add(L.T($"{engine.Label}: کلید ندارد", $"{engine.Label}: no key")); continue; }
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+            try
+            {
+                engine.BlockedUntil = default;
+                var fa = await GeminiTranslator.TestEngineAsync(engine, cts.Token);
+                lines.Add(L.T($"✓ {engine.Label}: «{fa}»", $"✓ {engine.Label}: “{fa}”"));
+            }
+            catch (Exception ex)
+            {
+                anyFailed = true;
+                lines.Add($"✗ {engine.Label}: {ex.Message}");
+            }
+            EnginesStatus.Text = string.Join("\n", lines);
+        }
+        // the Groq key also writes subtitles from a video's sound (Whisper): a second of silence goes through it
+        if (GroqSpeech.HasKey)
+        {
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+            try
+            {
+                GroqSpeech.BlockedUntil = default;
+                await GroqSpeech.TestAsync(cts.Token);
+                lines.Add(L.T("✓ Whisper (Groq): آمادهٔ ساخت زیرنویس از روی صدای ویدیو", "✓ Whisper (Groq): ready to make subtitles from a video's audio"));
+            }
+            catch (Exception ex)
+            {
+                anyFailed = true;
+                lines.Add("✗ Whisper (Groq): " + ex.Message);
+            }
+        }
+        EnginesStatus.Foreground = (Brush)FindResource(anyFailed ? "Danger" : "Success");
+        EnginesStatus.Text = string.Join("\n", lines);
+        TestEnginesButton.IsEnabled = true;
+    }
+
+    private void OnToggleKey(object sender, RoutedEventArgs e)
+    {
+        if (KeyPlain.Visibility == Visibility.Visible)
+        {
+            KeyBox.Password = KeyPlain.Text;
+            KeyPlain.Visibility = Visibility.Collapsed;
+            KeyBox.Visibility = Visibility.Visible;
+        }
+        else
+        {
+            KeyPlain.Text = KeyBox.Password;
+            KeyPlain.Visibility = Visibility.Visible;
+            KeyBox.Visibility = Visibility.Collapsed;
+        }
+    }
+
+    private async void OnTestKey(object sender, RoutedEventArgs e)
+    {
+        SaveKey(KeyPlain.Visibility == Visibility.Visible ? KeyPlain.Text : KeyBox.Password);
+        _keyTestCts?.Cancel();
+        var cts = _keyTestCts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+        TestKeyButton.IsEnabled = false;
+        KeyStatus.Visibility = Visibility.Visible;
+        KeyStatus.Foreground = (Brush)FindResource("TextDim");
+        KeyStatus.Text = L.T("در حال آزمایش با Gemini…", "Testing with Gemini…");
+        try
+        {
+            var fa = await GeminiTranslator.TestKeyAsync(cts.Token);
+            KeyStatus.Foreground = (Brush)FindResource("Success");
+            KeyStatus.Text = L.T("✓ کلید کار می‌کند (", "✓ The key works (") + GeminiTranslator.Model + L.T(") — نمونهٔ ترجمه: «", ") — sample translation: “") + fa + L.T("»", "”");
+            _window.Vm.RestartPersian();
+        }
+        catch (Exception ex)
+        {
+            KeyStatus.Foreground = (Brush)FindResource("Danger");
+            KeyStatus.Text = "✗ " + ex.Message;
+        }
+        finally { TestKeyButton.IsEnabled = true; }
+    }
+
+    private void OnClearTranslationCache(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            foreach (var f in Directory.EnumerateFiles(AppPaths.SubtitleCacheDir, "*.json")) File.Delete(f);
+            _window.ShowToast("\uE74D", L.T("حافظهٔ ترجمه‌ها پاک شد", "Saved translations cleared"));
+        }
+        catch (Exception ex) { _window.ShowToast("\uE783", ex.Message, true); }
+        UpdateCacheInfo();
+    }
+
+    private void OnPlaybackChanged(object sender, RoutedEventArgs e)
+    {
+        if (_loading) return;
+        var s = SettingsService.Current;
+        bool hw = HwBox.IsChecked == true;
+        if ((s.HwDec != "no") != hw) _window.Vm.SetHwdec(hw);
+        if (_window.Vm.AiUpscale != (AiBox.IsChecked == true)) _window.Vm.AiUpscale = AiBox.IsChecked == true;
+        if (_window.Vm.SmoothMotion != (SmoothBox.IsChecked == true)) _window.Vm.SmoothMotion = SmoothBox.IsChecked == true;
+        s.SeekPreview = SeekPreviewBox.IsChecked == true;
+        s.ResumePlayback = ResumeBox.IsChecked == true;
+        s.AutoPlayNext = AutoNextBox.IsChecked == true;
+        s.KeepScreenAwake = AwakeBox.IsChecked == true;
+        s.ScreenshotFormat = ShotJpg.IsChecked == true ? "jpg" : ShotWebp.IsChecked == true ? "webp" : "png";
+        _window.Vm.Mpv.SetString("screenshot-format", s.ScreenshotFormat);
+        SettingsService.Save();
+    }
+
+    // ------------------------------------------------------------------ recognition
+
+    // ------------------------------------------------------------------ phone remote
+
+    private void OnRemoteChanged(object sender, RoutedEventArgs e)
+    {
+        if (_loading) return;
+        RemoteService.SetEnabled(RemoteBox.IsChecked == true);
+        RefreshRemote();
+    }
+
+    private string? _remoteQrFor;
+
+    private void RefreshRemote()
+    {
+        bool on = SettingsService.Current.RemoteEnabled;
+        RemotePanel.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
+        if (!on) return;
+        var url = RemoteService.IsRunning ? RemoteService.Url : null;
+        RemoteQrBox.Visibility = url != null ? Visibility.Visible : Visibility.Collapsed;
+        RemoteStatus.Foreground = (Brush)FindResource(url != null ? "Text" : "Danger");
+        if (!RemoteService.IsRunning)
+            RemoteStatus.Text = RemoteService.LastError ?? L.T("راه‌اندازی نشد.", "Couldn't start.");
+        else if (url == null)
+            RemoteStatus.Text = L.T("کامپیوتر به هیچ شبکه‌ای وصل نیست؛ آن را به مودم وصل کنید.", "This PC isn't connected to any network; connect it to your router.");
+        else
+            RemoteStatus.Text = DateTime.Now - RemoteService.LastSeen < TimeSpan.FromSeconds(10)
+                ? L.T("گوشی وصل است ✓", "Phone connected ✓")
+                : L.T("آماده است؛ کد را با دوربین گوشی اسکن کنید.", "Ready — scan the code with your phone's camera.");
+        RemoteUrl.Text = url?.Split("/?")[0] ?? "";
+        if (url != null && url != _remoteQrFor)
+        {
+            _remoteQrFor = url;
+            RemoteQr.Source = QrCode.Encode(url).ToImage(Colors.Black, Colors.White);
+        }
+    }
+
+    private void OnCopyRemoteUrl(object sender, RoutedEventArgs e)
+    {
+        if (RemoteService.Url is not { } url) return;
+        try { Clipboard.SetText(url); _window.ShowToast(Controls.Glyphs.Phone, L.T("نشانی کپی شد؛ آن را در مرورگر گوشی باز کنید.", "Address copied; open it in your phone's browser.")); } catch { /* clipboard busy */ }
+    }
+
+    private void OnNewRemoteKey(object sender, RoutedEventArgs e)
+    {
+        RemoteService.RegenerateKey();
+        _window.ShowToast(Controls.Glyphs.Phone, L.T("کد تازه ساخته شد؛ گوشی را دوباره با آن وصل کنید.", "New code created; pair your phone with it again."));
+    }
+
+    private void OnLibraryChanged(object sender, RoutedEventArgs e)
+    {
+        if (_loading) return;
+        var s = SettingsService.Current;
+        bool wasOn = s.MediaRecognition, wasFa = s.PreferPersianTitles;
+        s.MediaRecognition = RecognizeBox.IsChecked == true;
+        s.PreferPersianTitles = PersianTitlesBox.IsChecked == true;
+        s.TranslateOverviews = TranslateOverviewBox.IsChecked == true;
+        SettingsService.Save();
+        if (wasFa != s.PreferPersianTitles || wasOn != s.MediaRecognition)
+        {
+            Library.LibraryService.Refresh();
+            _window.Vm.RefreshRecognition();
+        }
+        if (!wasOn && s.MediaRecognition) Library.LibraryService.Rescan();
+    }
+
+    private void OnTmdbChanged(object sender, RoutedEventArgs e)
+    {
+        if (_loading) return;
+        var key = TmdbBox.Password.Trim();
+        if (key == SettingsService.Current.TmdbApiKey) return;
+        SettingsService.Current.TmdbApiKey = key;
+        SettingsService.Save();
+        TmdbStatus.Visibility = Visibility.Collapsed;
+    }
+
+    private async void OnTestTmdb(object sender, RoutedEventArgs e)
+    {
+        var key = TmdbBox.Password.Trim();
+        TmdbStatus.Visibility = Visibility.Visible;
+        if (key.Length == 0)
+        {
+            TmdbStatus.Foreground = (Brush)FindResource("TextDim");
+            TmdbStatus.Text = L.T("کلید خالی است — بدون کلید هم شناسایی با IMDb، TVmaze و ویکی‌پدیا انجام می‌شود.", "The key is empty — recognition still works without it, using IMDb, TVmaze and Wikipedia.");
+            return;
+        }
+        TestTmdbButton.IsEnabled = false;
+        TmdbStatus.Foreground = (Brush)FindResource("TextDim");
+        TmdbStatus.Text = L.T("در حال آزمایش با TMDB…", "Testing with TMDB…");
+        try
+        {
+            var ok = await Library.MetadataService.TestTmdbKeyAsync(key);
+            TmdbStatus.Foreground = (Brush)FindResource(ok == true ? "Success" : "Danger");
+            TmdbStatus.Text = ok switch
+            {
+                true => L.T("✓ کلید معتبر است — شناسایی‌های بعدی از TMDB هم استفاده می‌کنند. برای به‌روز کردن موارد قبلی «پاک کردن و شناسایی دوباره» را بزنید.", "✓ Key accepted — new recognitions will use TMDB too. To update earlier ones, press “Clear and recognize again”."),
+                false => L.T("✗ TMDB این کلید را نپذیرفت. «API Key» یا «API Read Access Token» را کامل کپی کنید.", "✗ TMDB didn't accept this key. Copy the whole “API Key” or “API Read Access Token”."),
+                _ => L.T("✗ TMDB در دسترس نیست — اتصال اینترنت یا پراکسی (بخش شبکه) را بررسی کنید.", "✗ TMDB isn't reachable — check your internet connection or proxy (Network section)."),
+            };
+        }
+        finally { TestTmdbButton.IsEnabled = true; }
+    }
+
+    private void OnOnlineSubsChanged(object sender, RoutedEventArgs e)
+    {
+        if (_loading) return;
+        SettingsService.Current.OnlineSubtitles = OnlineSubsBox.IsChecked == true;
+        SettingsService.Current.AutoSyncSubtitles = AutoSyncBox.IsChecked == true;
+        SettingsService.Save();
+    }
+
+    private void OnSubdlChanged(object sender, RoutedEventArgs e)
+    {
+        if (_loading) return;
+        var key = SubdlBox.Password.Trim();
+        if (key == SettingsService.Current.SubdlApiKey) return;
+        SettingsService.Current.SubdlApiKey = key;
+        SettingsService.Save();
+        SubdlStatus.Visibility = Visibility.Collapsed;
+    }
+
+    private async void OnTestSubdl(object sender, RoutedEventArgs e)
+    {
+        var key = SubdlBox.Password.Trim();
+        SubdlStatus.Visibility = Visibility.Visible;
+        SubdlStatus.Foreground = (Brush)FindResource("TextDim");
+        if (key.Length == 0) { SubdlStatus.Text = L.T("کلید خالی است — بدون کلید، زیرنویس‌ها از OpenSubtitles، iSubtitles و YIFY گرفته می‌شوند.", "The key is empty — without it, subtitles come from OpenSubtitles, iSubtitles and YIFY."); return; }
+        TestSubdlButton.IsEnabled = false;
+        SubdlStatus.Text = L.T("در حال آزمایش با SubDL…", "Testing with SubDL…");
+        try
+        {
+            var error = await SubtitleSearch.TestSubdlKeyAsync(key);
+            SubdlStatus.Foreground = (Brush)FindResource(error == null ? "Success" : "Danger");
+            SubdlStatus.Text = error == null ? L.T("✓ کلید معتبر است — از این پس SubDL هم جستجو می‌شود.", "✓ Key accepted — SubDL will be searched from now on.") : L.T("✗ SubDL پاسخ داد: ", "✗ SubDL replied: ") + error;
+        }
+        finally { TestSubdlButton.IsEnabled = true; }
+    }
+
+    private void OnSubSourceChanged(object sender, RoutedEventArgs e)
+    {
+        if (_loading) return;
+        var key = SubSourceBox.Password.Trim();
+        if (key == SettingsService.Current.SubSourceApiKey) return;
+        SettingsService.Current.SubSourceApiKey = key;
+        SettingsService.Save();
+        SubSourceStatus.Visibility = Visibility.Collapsed;
+    }
+
+    private async void OnTestSubSource(object sender, RoutedEventArgs e)
+    {
+        var key = SubSourceBox.Password.Trim();
+        SubSourceStatus.Visibility = Visibility.Visible;
+        SubSourceStatus.Foreground = (Brush)FindResource("TextDim");
+        if (key.Length == 0) { SubSourceStatus.Text = L.T("کلید خالی است — SubSource بدون کلید جستجو نمی‌شود.", "The key is empty — SubSource isn't searched without a key."); return; }
+        TestSubSourceButton.IsEnabled = false;
+        SubSourceStatus.Text = L.T("در حال آزمایش با SubSource…", "Testing with SubSource…");
+        try
+        {
+            var error = await SubtitleSearch.TestSubSourceKeyAsync(key);
+            SubSourceStatus.Foreground = (Brush)FindResource(error == null ? "Success" : "Danger");
+            SubSourceStatus.Text = error == null ? L.T("✓ کلید معتبر است — از این پس SubSource هم جستجو می‌شود.", "✓ Key accepted — SubSource will be searched from now on.") : L.T("✗ SubSource پاسخ داد: ", "✗ SubSource replied: ") + error;
+        }
+        finally { TestSubSourceButton.IsEnabled = true; }
+    }
+
+    private static void ShowSiteAccount() { }
+    private void OnSiteSignIn(object sender, RoutedEventArgs e) { }
+    private void OnSiteSignOut(object sender, RoutedEventArgs e) { }
+
+    private void OnClearLibrary(object sender, RoutedEventArgs e)
+    {
+        Library.MetadataService.ClearCache();
+        Library.LibraryService.Refresh();
+        Library.LibraryService.Rescan();
+        _window.Vm.RefreshRecognition();
+        UpdateLibraryCacheInfo();
+        _window.ShowToast("\uE72C", L.T("اطلاعات پاک شد؛ فیلم‌ها و سریال‌ها دوباره شناسایی می‌شوند.", "Info cleared; movies and series will be recognized again."));
+    }
+
+    private void UpdateLibraryCacheInfo()
+    {
+        var (titles, bytes) = Library.MetadataService.CacheStats();
+        LibraryCacheInfo.Text = titles == 0 ? L.T("هنوز چیزی ذخیره نشده است", "Nothing saved yet") : Fa.Digits(titles.ToString()) + L.T(" عنوان · ", " titles · ") + Fa.Size(bytes);
+    }
+
+    private void OnSoundChanged(object sender, RoutedEventArgs e)
+    {
+        if (_loading) return;
+        var vm = _window.Vm;
+        vm.DialogueBoost = DlgStrong.IsChecked == true ? "strong" : DlgMild.IsChecked == true ? "mild" : "off";
+        vm.LoudnessMode = LoudNight.IsChecked == true ? "night" : LoudStandard.IsChecked == true ? "standard" : "off";
+    }
+
+    private void OnOpenScreenshots(object sender, RoutedEventArgs e) =>
+        Process.Start(new ProcessStartInfo(AppPaths.ScreenshotsDir) { UseShellExecute = true });
+
+    private void OnLangLost(object sender, RoutedEventArgs e) => OnLangChanged(sender, e);
+
+    private void OnLangChanged(object sender, RoutedEventArgs e)
+    {
+        if (_loading) return;
+        var s = SettingsService.Current;
+        s.AudioLanguages = AudioLangBox.Text.Trim();
+        s.SubtitleLanguages = SubLangBox.Text.Trim();
+        s.AutoLoadExternalSubtitles = AutoSubsBox.IsChecked == true;
+        var mpv = _window.Vm.Mpv;
+        mpv.SetString("alang", s.AudioLanguages);
+        mpv.SetString("slang", s.SubtitleLanguages);
+        mpv.SetString("sub-auto", s.AutoLoadExternalSubtitles ? "fuzzy" : "no");
+        SettingsService.Save();
+    }
+
+    private void OnMpvSubSize(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (MpvSubValue == null) return;
+        MpvSubValue.Text = Fa.Num(Math.Round(e.NewValue));
+        if (_loading) return;
+        SettingsService.Current.SubtitleFontSize = (int)Math.Round(e.NewValue);
+        _window.Vm.Mpv.SetLong("sub-font-size", SettingsService.Current.SubtitleFontSize);
+        SettingsService.Save();
+    }
+
+    private void OnYouTubeChanged(object sender, RoutedEventArgs e)
+    {
+        if (_loading) return;
+        var s = SettingsService.Current;
+        s.YouTubeExtensionEnabled = ExtBox.IsChecked == true;
+        s.YouTubeUseCookies = CookiesBox.IsChecked == true;
+        s.YouTubeAltSignIn = AltSignInBox.IsChecked == true;
+        s.SponsorBlock = SponsorBox.IsChecked == true;
+        if (!s.YouTubeUseCookies && File.Exists(YtDlpService.CookiesFile)) try { File.Delete(YtDlpService.CookiesFile); } catch { }
+        SettingsService.Save();
+    }
+
+    private async void OnClearYouTube(object sender, RoutedEventArgs e)
+    {
+        var r = MessageBox.Show(_window, L.T("همهٔ داده‌های یوتیوب (ورود به حساب، کوکی‌ها و حافظهٔ مرورگر داخلی) پاک شود؟", "Clear all YouTube data (sign-in, cookies and the built-in browser's cache)?"),
+            L.T("نوا پلیر", "Nava Player"), MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No, L.BoxOptions);
+        if (r != MessageBoxResult.Yes) return;
+        try
+        {
+            if (File.Exists(YtDlpService.CookiesFile)) File.Delete(YtDlpService.CookiesFile);
+            await File.WriteAllTextAsync(Path.Combine(AppPaths.DataDir, "clear-webview.flag"), "1");
+            _window.ShowToast("\uE74D", L.T("داده‌های یوتیوب در اجرای بعدی برنامه پاک می‌شوند", "YouTube data will be cleared the next time the app starts"));
+        }
+        catch (Exception ex) { _window.ShowToast("\uE783", ex.Message, true); }
+    }
+
+    private void OnProxyChanged(object sender, RoutedEventArgs e)
+    {
+        if (_loading) return;
+        var s = SettingsService.Current;
+        s.ProxyMode = ProxyNone.IsChecked == true ? "none" : ProxyCustom.IsChecked == true ? "custom" : "system";
+        ProxyBox.Visibility = s.ProxyMode == "custom" ? Visibility.Visible : Visibility.Collapsed;
+        SettingsService.Save();
+    }
+
+    private void OnProxyLost(object sender, RoutedEventArgs e)
+    {
+        if (_loading) return;
+        SettingsService.Current.ProxyUrl = ProxyBox.Text.Trim();
+        SettingsService.Save();
+    }
+
+    private void OnNetworkChanged(object sender, RoutedEventArgs e)
+    {
+        if (_loading) return;
+        SettingsService.Current.AutoUpdateYtDlp = AutoUpdateBox.IsChecked == true;
+        SettingsService.Save();
+    }
+
+    private async void OnUpdateYtDlp(object sender, RoutedEventArgs e)
+    {
+        UpdateYtDlpButton.IsEnabled = false;
+        YtDlpVersion.Text = L.T("در حال به‌روزرسانی…", "Updating…");
+        var r = await YtDlpService.UpdateAsync(force: true);
+        UpdateYtDlpButton.IsEnabled = true;
+        await LoadToolStatusAsync();
+        if (!string.IsNullOrWhiteSpace(r)) _window.ShowToast("\uE895", r.Split('\n').LastOrDefault(l => l.Trim().Length > 0)?.Trim() ?? r);
+    }
+
+    private void OnRegister(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            FileAssociation.Register();
+            AssocStatus.Text = L.T("✓ ثبت شد. حالا در تنظیمات ویندوز «Nava Player» را پیش‌فرض کنید.", "✓ Registered. Now make “Nava Player” the default in Windows Settings.");
+            FileAssociation.OpenDefaultAppsSettings();
+        }
+        catch (Exception ex) { _window.ShowToast("\uE783", ex.Message, true); }
+    }
+
+    private void OnDefaultApps(object sender, RoutedEventArgs e) => FileAssociation.OpenDefaultAppsSettings();
+
+    private void OnUnregister(object sender, RoutedEventArgs e)
+    {
+        FileAssociation.Unregister();
+        AssocStatus.Text = L.T("ثبت حذف شد.", "Unregistered.");
+    }
+
+    private void OnOpenLogs(object sender, RoutedEventArgs e) =>
+        Process.Start(new ProcessStartInfo(Path.GetDirectoryName(Log.LogFile)!) { UseShellExecute = true });
+
+    private void OnOpenData(object sender, RoutedEventArgs e) =>
+        Process.Start(new ProcessStartInfo(AppPaths.DataDir) { UseShellExecute = true });
+
+    private void OnLink(object sender, RequestNavigateEventArgs e)
+    {
+        WebLinks.Open(e.Uri.AbsoluteUri);
+        e.Handled = true;
+    }
+}

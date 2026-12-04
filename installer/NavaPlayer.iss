@@ -1,0 +1,79 @@
+﻿; Inno Setup script — Nava Player
+; Build:  ISCC.exe installer\NavaPlayer.iss   (after "dotnet publish" into dist\app)
+
+#define AppName "Nava Player"
+#define AppVersion "2.0.0"
+#define AppExe "NavaPlayer.exe"
+#define SourceDir "..\dist\app-" + AppVersion
+
+[Setup]
+AppId={{6C9D2B1E-4A7F-4B53-9E2A-5D1F8C3B7A10}
+AppName={#AppName}
+AppVersion={#AppVersion}
+AppVerName={#AppName} {#AppVersion}
+AppPublisher=Nava
+AppComments=Media player with YouTube, live TV and smart subtitles in your language
+DefaultDirName={autopf}\Nava Player
+DefaultGroupName={#AppName}
+DisableProgramGroupPage=yes
+; Per-user install by default (no admin needed); the user may choose all users.
+PrivilegesRequired=lowest
+PrivilegesRequiredOverridesAllowed=dialog
+ArchitecturesAllowed=x64compatible
+ArchitecturesInstallIn64BitMode=x64compatible
+MinVersion=10.0.17763
+OutputDir=..\dist
+OutputBaseFilename=NavaPlayer-Setup-{#AppVersion}
+SetupIconFile=..\src\NavaPlayer\Assets\app.ico
+UninstallDisplayIcon={app}\{#AppExe}
+UninstallDisplayName={#AppName}
+Compression=lzma2/ultra64
+SolidCompression=yes
+LZMAUseSeparateProcess=yes
+WizardStyle=modern
+ChangesAssociations=yes
+CloseApplications=yes
+RestartApplications=no
+
+[Languages]
+Name: "en"; MessagesFile: "compiler:Default.isl"
+
+[Tasks]
+Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription: "Shortcuts:"
+Name: "assoc"; Description: "Add Nava Player to ""Open with"" for video and audio files"; GroupDescription: "Windows integration:"
+
+[Files]
+Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "THIRD-PARTY-NOTICES.txt"; DestDir: "{app}"; Flags: ignoreversion
+
+[Icons]
+Name: "{autoprograms}\{#AppName}"; Filename: "{app}\{#AppExe}"; Comment: "Media player"
+Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExe}"; Tasks: desktopicon
+
+[Registry]
+; ProgID + "Open with" entries (HKCU when installed per-user, HKLM for all users)
+Root: HKA; Subkey: "Software\Classes\NavaPlayer.Media"; ValueType: string; ValueName: ""; ValueData: "Nava Player media"; Flags: uninsdeletekey; Tasks: assoc
+Root: HKA; Subkey: "Software\Classes\NavaPlayer.Media\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: """{app}\{#AppExe}"",0"; Tasks: assoc
+Root: HKA; Subkey: "Software\Classes\NavaPlayer.Media\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#AppExe}"" ""%1"""; Tasks: assoc
+Root: HKA; Subkey: "Software\Classes\Applications\{#AppExe}\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#AppExe}"" ""%1"""; Flags: uninsdeletekey; Tasks: assoc
+Root: HKA; Subkey: "Software\Classes\Applications\{#AppExe}"; ValueType: string; ValueName: "FriendlyAppName"; ValueData: "Nava Player"; Tasks: assoc
+Root: HKA; Subkey: "Software\NavaPlayer\Capabilities"; ValueType: string; ValueName: "ApplicationName"; ValueData: "Nava Player"; Flags: uninsdeletekey; Tasks: assoc
+Root: HKA; Subkey: "Software\NavaPlayer\Capabilities"; ValueType: string; ValueName: "ApplicationDescription"; ValueData: "Media player with YouTube, live TV and smart subtitles in your language"; Tasks: assoc
+Root: HKA; Subkey: "Software\RegisteredApplications"; ValueType: string; ValueName: "NavaPlayer"; ValueData: "Software\NavaPlayer\Capabilities"; Flags: uninsdeletevalue; Tasks: assoc
+#define Ext(E) \
+  "Root: HKA; Subkey: ""Software\Classes\" + E + "\OpenWithProgids""; ValueType: string; ValueName: ""NavaPlayer.Media""; ValueData: """"; Flags: uninsdeletevalue; Tasks: assoc" + NewLine + \
+  "Root: HKA; Subkey: ""Software\NavaPlayer\Capabilities\FileAssociations""; ValueType: string; ValueName: """ + E + """; ValueData: ""NavaPlayer.Media""; Tasks: assoc" + NewLine
+#emit Ext(".mkv") + Ext(".mp4") + Ext(".m4v") + Ext(".avi") + Ext(".mov") + Ext(".wmv") + Ext(".webm") + Ext(".flv") + Ext(".ts") + Ext(".m2ts") + Ext(".mts") + Ext(".mpg") + Ext(".mpeg") + Ext(".vob") + Ext(".3gp") + Ext(".ogv") + Ext(".rmvb") + Ext(".asf") + Ext(".divx")
+#emit Ext(".mp3") + Ext(".flac") + Ext(".m4a") + Ext(".aac") + Ext(".ogg") + Ext(".opus") + Ext(".wav") + Ext(".wma") + Ext(".ape") + Ext(".mka") + Ext(".ac3") + Ext(".dts") + Ext(".m3u") + Ext(".m3u8")
+
+[Run]
+; Phone remote: TCP 8765, this program only, devices on the same local subnet only (Windows often marks home networks "Public").
+Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""Nava Player (phone remote)"""; Flags: runhidden; Check: IsAdminInstallMode
+Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=""Nava Player (phone remote)"" dir=in action=allow program=""{app}\{#AppExe}"" protocol=TCP localport=8765 remoteip=localsubnet profile=private,public enable=yes"; Flags: runhidden; Check: IsAdminInstallMode; StatusMsg: "Allowing the phone remote through Windows Firewall..."
+Filename: "{app}\{#AppExe}"; Description: "Launch Nava Player"; Flags: nowait postinstall skipifsilent
+
+[UninstallRun]
+Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""Nava Player (phone remote)"""; Flags: runhidden; Check: IsAdminInstallMode; RunOnceId: "NavaRemoteFirewall"
+
+[UninstallDelete]
+Type: filesandordirs; Name: "{app}\tools"

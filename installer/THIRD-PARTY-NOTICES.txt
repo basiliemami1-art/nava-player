@@ -1,0 +1,52 @@
+Nava Player — third-party components
+====================================
+
+Nava Player bundles or uses the following open-source components. Each keeps its
+own license; the full license texts are available from the linked projects.
+
+libmpv (mpv player engine, v0.41 development build) — libmpv-2.dll
+  https://mpv.io — Windows build from https://github.com/shinchiro/mpv-winbuild-cmake,
+  licensed under the GNU GPL v2 or later (default mpv build configuration).
+  Includes FFmpeg (https://ffmpeg.org), libass, libplacebo, dav1d, uchardet, rubberband,
+  libbluray/libdvdnav and related libraries under their respective (L)GPL/BSD licenses.
+  Source code: https://github.com/mpv-player/mpv and the build recipes linked above.
+
+d3dcompiler_47.dll — redistributable Microsoft component (shader compiler used by mpv's
+  Direct3D 11 renderer; Windows 10/11 also ship it).
+
+Anime4K v4.0.1 — shaders\anime4k\*.glsl (cartoon and anime upscaling shaders)
+  https://github.com/bloc97/Anime4K — MIT License, Copyright (c) 2019 bloc97
+  (full text in shaders\anime4k\LICENSE-Anime4K.txt).
+
+Live-action upscaling shaders — shaders\upscale\ (used unmodified; GNU LGPL v3 or later,
+  full texts in shaders\upscale\LICENSE-LGPL-3.0.txt and LICENSE-GPL-3.0.txt; sources in SOURCES.txt)
+  FSRCNNX_x2_8-0-4-1.glsl — Copyright (C) 2017-2021 igv — https://github.com/igv/FSRCNN-TensorFlow
+  KrigBilateral.glsl — Shiandow — https://gist.github.com/igv/a015fc885d5c22e6891820ad89555637
+  ravu-lite-ar-r3.hook — bjin — https://github.com/bjin/mpv-prescalers
+
+yt-dlp — tools\yt-dlp.exe
+  https://github.com/yt-dlp/yt-dlp — The Unlicense (public domain).
+
+QuickJS-NG — tools\qjs.exe (JavaScript runtime used by yt-dlp for YouTube)
+  https://github.com/quickjs-ng/quickjs — MIT license.
+
+SponsorBlock (optional, off by default) — https://sponsor.ajay.app
+  Segment data is CC BY-NC-SA 4.0; only a 4-character hash prefix of the video id is sent.
+
+Vazirmatn font — fonts\*.ttf
+  https://github.com/rastikerdar/vazirmatn — SIL Open Font License 1.1 (see fonts\Vazirmatn-OFL.txt).
+
+Microsoft Edge WebView2 (runtime is part of Windows, not redistributed)
+  Microsoft.Web.WebView2 SDK — BSD-style license (Microsoft).
+
+Vortice.Windows (Direct3D bindings) — MIT license — https://github.com/amerkoleci/Vortice.Windows
+CommunityToolkit.Mvvm — MIT license — https://github.com/CommunityToolkit/dotnet
+.NET runtime — MIT license — https://github.com/dotnet/runtime
+
+"YouTube Persian Subtitles" browser extension (extension\)
+  MIT license (see extension\LICENSE), bundled with the
+  Nava settings bridge and restricted to the Gemini 3.8, Google Translate and
+  instant-display engines.
+
+Google Translate and Gemini are services of Google LLC; YouTube is a service of
+Google LLC. Nava Player is not affiliated with Google.

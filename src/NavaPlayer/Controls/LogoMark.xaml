@@ -1,0 +1,23 @@
+<UserControl x:Class="NavaPlayer.Controls.LogoMark"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             FlowDirection="LeftToRight">
+    <Viewbox>
+        <Grid Width="64" Height="64">
+            <Border CornerRadius="18" Background="{DynamicResource AccentGradient}" />
+            <Border CornerRadius="18">
+                <Border.Background>
+                    <RadialGradientBrush GradientOrigin="0.25,0.15" Center="0.3,0.2" RadiusX="0.9" RadiusY="0.9">
+                        <GradientStop Color="#55FFFFFF" Offset="0" />
+                        <GradientStop Color="#00FFFFFF" Offset="0.7" />
+                    </RadialGradientBrush>
+                </Border.Background>
+            </Border>
+            <!-- play triangle -->
+            <Path Fill="White" Data="M 25,18 C 25,15.5 27.6,14 29.8,15.3 L 47.6,26.6 C 49.6,27.9 49.6,30.8 47.6,32.1 L 29.8,43.4 C 27.6,44.7 25,43.2 25,40.7 Z" />
+            <!-- sound wave underline -->
+            <Path Stroke="White" StrokeThickness="3.2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Opacity="0.9"
+                  Data="M 14,51 C 19,46 23,46 27,51 C 31,56 35,56 39,51 C 43,46 47,46 51,51" />
+        </Grid>
+    </Viewbox>
+</UserControl>

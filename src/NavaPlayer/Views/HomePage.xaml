@@ -1,0 +1,595 @@
+﻿<UserControl x:Class="NavaPlayer.Views.HomePage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:l="clr-namespace:NavaPlayer.Services"
+             xmlns:c="clr-namespace:NavaPlayer.Controls"
+             xmlns:s="clr-namespace:NavaPlayer.Services"
+             xmlns:lib="clr-namespace:NavaPlayer.Library"
+             xmlns:v="clr-namespace:NavaPlayer.Views"
+             xmlns:local="clr-namespace:NavaPlayer">
+    <UserControl.Resources>
+        <local:ThumbnailConverter x:Key="Thumb" />
+    </UserControl.Resources>
+    <Grid>
+    <ScrollViewer x:Name="HomeScroll" VerticalScrollBarVisibility="Auto">
+        <StackPanel x:Name="HomeSections" Margin="34,28,34,34" MaxWidth="1240">
+
+            <!-- ================================================ hero -->
+            <Border x:Name="HeroCard" CornerRadius="{DynamicResource RadiusLarge}" BorderBrush="{DynamicResource Stroke}" BorderThickness="1">
+                <Grid c:RoundClip.Radius="{DynamicResource RadiusLarge}">
+                    <Border Background="{DynamicResource Bg2}" />
+                    <Border Background="{DynamicResource AccentGradientSoft}" />
+                    <Canvas ClipToBounds="True" IsHitTestVisible="False">
+                        <Ellipse Width="360" Height="360" Canvas.Left="-80" Canvas.Top="-170" Fill="{DynamicResource GlowA}">
+                            <Ellipse.Effect>
+                                <BlurEffect Radius="90" />
+                            </Ellipse.Effect>
+                        </Ellipse>
+                    </Canvas>
+                    <Grid x:Name="HeroContent" Margin="34,30,34,30">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock x:Name="Greeting" Style="{StaticResource H1}" />
+                            <TextBlock Style="{StaticResource Dim}" FontSize="14" Margin="0,8,0,20" MaxWidth="620" HorizontalAlignment="Left"
+                                       Text="{l:T 'فیلم، سریال، موسیقی، یوتیوب یا هر لینک ویدیویی — با زیرنویس فارسی هوشمند و کیفیت کامل پخش کنید.', 'Movies, series, music, YouTube or any video link — play them in full quality with smart translated subtitles.'}" />
+                            <Grid MaxWidth="680" HorizontalAlignment="Left" Width="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=StackPanel}}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBox x:Name="UrlBox" Tag="{l:T 'لینک ویدیو، یوتیوب، پخش زنده یا فایل را اینجا بچسبانید…', 'Paste a video link, YouTube, a live stream or a file here…'}" FlowDirection="LeftToRight" FontSize="14" MinHeight="46"
+                                         KeyDown="OnUrlKey" Padding="14,10" />
+                                <Button Grid.Column="1" Style="{StaticResource PrimaryButton}" Margin="10,0,0,0" MinHeight="46" Click="OnPlayUrl">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="&#xE768;" FontFamily="{StaticResource IconFont}" Margin="0,1,8,0" VerticalAlignment="Center" FlowDirection="LeftToRight" />
+                                        <TextBlock Text="{l:T 'پخش', 'Play'}" />
+                                    </StackPanel>
+                                </Button>
+                            </Grid>
+                        </StackPanel>
+                        <c:LogoMark x:Name="HeroLogo" Grid.Column="1" Width="120" Height="120" Margin="30,0,10,0" VerticalAlignment="Center" Opacity="0.95" />
+                    </Grid>
+                </Grid>
+            </Border>
+
+            <!-- ================================================ actions -->
+            <UniformGrid x:Name="ActionsGrid" Columns="4" Margin="-7,18,-7,0">
+                <Button Style="{StaticResource ActionTile}" Margin="7" Click="OnOpenFile">
+                    <StackPanel>
+                        <Border Width="44" Height="44" CornerRadius="13" Background="{DynamicResource AccentSoft}" HorizontalAlignment="Left">
+                            <TextBlock Text="&#xE8E5;" FontFamily="{StaticResource IconFont}" FontSize="19" Foreground="{DynamicResource Accent}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <TextBlock Text="{l:T 'باز کردن فایل', 'Open file'}" Style="{StaticResource H3}" Margin="0,14,0,4" />
+                        <TextBlock Text="{l:T 'MKV، MP4، AVI، HEVC، AV1 و همهٔ کدک‌ها', 'MKV, MP4, AVI, HEVC, AV1 and every codec'}" Style="{StaticResource Dim}" />
+                    </StackPanel>
+                </Button>
+                <Button Style="{StaticResource ActionTile}" Margin="7" Click="OnOpenFolder">
+                    <StackPanel>
+                        <Border Width="44" Height="44" CornerRadius="13" Background="{DynamicResource AccentSoft}" HorizontalAlignment="Left">
+                            <TextBlock Text="&#xE838;" FontFamily="{StaticResource IconFont}" FontSize="19" Foreground="{DynamicResource Accent}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <TextBlock Text="{l:T 'باز کردن پوشه', 'Open folder'}" Style="{StaticResource H3}" Margin="0,14,0,4" />
+                        <TextBlock Text="{l:T 'همهٔ قسمت‌های یک سریال یا آلبوم به ترتیب', 'Every episode of a series or album, in order'}" Style="{StaticResource Dim}" />
+                    </StackPanel>
+                </Button>
+                <Button Style="{StaticResource ActionTile}" Margin="7" Click="OnYouTube">
+                    <StackPanel>
+                        <Border Width="44" Height="44" CornerRadius="13" Background="#26FF0033" HorizontalAlignment="Left">
+                            <Path Width="22" Height="16" Stretch="Uniform" Fill="#FF2D55" FlowDirection="LeftToRight"
+                                  Data="M 21.6,3.2 C 21.4,2.2 20.6,1.4 19.6,1.2 C 17.8,0.7 12,0.7 12,0.7 C 12,0.7 6.2,0.7 4.4,1.2 C 3.4,1.4 2.6,2.2 2.4,3.2 C 1.9,5 1.9,8.9 1.9,8.9 C 1.9,8.9 1.9,12.7 2.4,14.6 C 2.6,15.6 3.4,16.3 4.4,16.6 C 6.2,17.1 12,17.1 12,17.1 C 12,17.1 17.8,17.1 19.6,16.6 C 20.6,16.3 21.4,15.6 21.6,14.6 C 22.1,12.7 22.1,8.9 22.1,8.9 C 22.1,8.9 22.1,5 21.6,3.2 Z M 9.9,12.6 L 9.9,5.1 L 15.9,8.9 Z" />
+                        </Border>
+                        <TextBlock Text="{l:T 'یوتیوب', 'YouTube'}" Style="{StaticResource H3}" Margin="0,14,0,4" />
+                        <TextBlock Text="{l:T 'با حساب خودتان، همراه زیرنویس فارسی', 'With your own account, plus translated subtitles'}" Style="{StaticResource Dim}" />
+                    </StackPanel>
+                </Button>
+                <Button Style="{StaticResource ActionTile}" Margin="7" Click="OnOpenUrlDialog">
+                    <StackPanel>
+                        <Border Width="44" Height="44" CornerRadius="13" Background="{DynamicResource AccentSoft}" HorizontalAlignment="Left">
+                            <TextBlock Text="&#xE774;" FontFamily="{StaticResource IconFont}" FontSize="19" Foreground="{DynamicResource Accent}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <TextBlock Text="{l:T 'پخش آنلاین', 'Online playback'}" Style="{StaticResource H3}" Margin="0,14,0,4" />
+                        <TextBlock Text="{l:T 'بیش از هزار سایت ویدیو، HLS، پخش زنده', 'Over a thousand video sites, HLS, live streams'}" Style="{StaticResource Dim}" />
+                    </StackPanel>
+                </Button>
+            </UniformGrid>
+
+            <!-- ================================================ what's new (shown once per version) -->
+            <Border x:Name="WhatsNew" Margin="0,18,0,0" Padding="22,18,16,12" CornerRadius="{DynamicResource RadiusLarge}"
+                    Background="{DynamicResource Bg2}" BorderBrush="{DynamicResource AccentSoft}" BorderThickness="1" Visibility="Collapsed">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <Border CornerRadius="7" Background="{DynamicResource AccentGradient}" Padding="8,2,8,3" VerticalAlignment="Center">
+                                <TextBlock x:Name="WhatsNewVersion" Foreground="White" FontSize="11" FontWeight="Bold" />
+                            </Border>
+                            <TextBlock Text="{l:T 'تازه‌های نوا', 'What\'s new in Nava'}" Style="{StaticResource H3}" Margin="10,0,0,0" VerticalAlignment="Center" />
+                        </StackPanel>
+                        <WrapPanel Margin="0,14,0,0">
+                            <Border Style="{StaticResource Chip}" Margin="0,0,8,8" Padding="10,5">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE774;" FontFamily="{StaticResource IconFont}" FontSize="12" Foreground="{DynamicResource Accent}" VerticalAlignment="Center" Margin="0,1,7,0" />
+                                    <TextBlock Text="{l:T 'رابط انگلیسی: زبان برنامه را در تنظیمات عوض کنید', 'Nava speaks English: switch the interface language in Settings'}" FontSize="12" Foreground="{DynamicResource Text}" />
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource Chip}" Margin="0,0,8,8" Padding="10,5">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE8D2;" FontFamily="{StaticResource IconFont}" FontSize="12" Foreground="{DynamicResource Accent}" VerticalAlignment="Center" Margin="0,1,7,0" />
+                                    <TextBlock Text="{l:T 'زیرنویس هوشمند و دوبلهٔ هوشمند به زبان دلخواه شما، از میان ۲۰ زبان', 'Smart subtitles and the AI voice-over in your language — 20 to choose from'}" FontSize="12" Foreground="{DynamicResource Text}" />
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource Chip}" Margin="0,0,8,8" Padding="10,5">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE943;" FontFamily="{StaticResource IconFont}" FontSize="12" Foreground="{DynamicResource Accent}" VerticalAlignment="Center" Margin="0,1,7,0" />
+                                    <TextBlock Text="{l:T 'متن‌باز و رایگان با مجوز GPL-3.0', 'Free and open source under the GPL-3.0'}" FontSize="12" Foreground="{DynamicResource Text}" />
+                                </StackPanel>
+                            </Border>
+                        </WrapPanel>
+                    </StackPanel>
+                    <Button Grid.Column="1" Style="{StaticResource IconButton}" Content="&#xE8BB;" FontSize="11" VerticalAlignment="Top" Click="OnDismissWhatsNew" ToolTip="{l:T 'بستن', 'Close'}" />
+                </Grid>
+            </Border>
+
+            <!-- ================================================ continue watching -->
+            <Grid x:Name="HistoryHeader" Margin="0,30,0,12">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="{l:T 'ادامهٔ تماشا', 'Continue watching'}" Style="{StaticResource H2}" />
+                    <Border Style="{StaticResource Chip}" Margin="10,2,0,0">
+                        <TextBlock x:Name="HistoryCount" FontSize="11" Foreground="{DynamicResource Accent}" />
+                    </Border>
+                </StackPanel>
+                <Button x:Name="ClearHistory" Style="{StaticResource GhostButton}" HorizontalAlignment="Right" Content="{l:T 'پاک کردن همه', 'Clear all'}" Click="OnClearHistory" />
+            </Grid>
+
+            <ItemsControl x:Name="HistoryList" ItemsSource="{x:Static s:HistoryService.Items}" SizeChanged="OnGridSize">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <WrapPanel />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate DataType="{x:Type s:HistoryEntry}">
+                        <Button Width="{Binding HistoryCardWidth, RelativeSource={RelativeSource AncestorType=v:HomePage}}" Margin="0,0,16,18" Style="{StaticResource ButtonBase}" Click="OnHistoryClick" Tag="{Binding}" Cursor="Hand">
+                            <Button.Template>
+                                <ControlTemplate TargetType="Button">
+                                    <StackPanel>
+                                        <Grid Height="{Binding HistoryThumbHeight, RelativeSource={RelativeSource AncestorType=v:HomePage}}">
+                                            <Border x:Name="Frame" CornerRadius="{DynamicResource Radius}" Background="{DynamicResource Bg3}" ClipToBounds="True" BorderBrush="{DynamicResource Stroke}" BorderThickness="1">
+                                                <Grid>
+                                                    <TextBlock Text="{Binding KindGlyph}" FontFamily="{StaticResource IconFont}" FontSize="30" Foreground="{DynamicResource TextFaint}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                    <Border CornerRadius="{DynamicResource Radius}" FlowDirection="LeftToRight">
+    <Border.Background>
+        <ImageBrush ImageSource="{Binding Thumbnail, Converter={StaticResource Thumb}}" Stretch="UniformToFill" />
+    </Border.Background>
+</Border>
+                                                    <!-- recognised: a small poster in the corner -->
+                                                    <Border FlowDirection="LeftToRight" Width="46" Height="69" CornerRadius="7" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,10,16"
+                                                            BorderBrush="#40FFFFFF" BorderThickness="1" Visibility="{Binding Poster, Converter={StaticResource NullToVis}}">
+                                                        <Border.Effect>
+                                                            <DropShadowEffect BlurRadius="10" ShadowDepth="2" Opacity="0.6" />
+                                                        </Border.Effect>
+                                                        <Border.Background>
+                                                            <ImageBrush ImageSource="{Binding Poster, Converter={StaticResource Thumb}}" Stretch="UniformToFill" />
+                                                        </Border.Background>
+                                                    </Border>
+                                                    <Border x:Name="Hover" Background="#66000000" Opacity="0" CornerRadius="{DynamicResource Radius}">
+                                                        <Grid Width="54" Height="54">
+                                                            <Ellipse Fill="{DynamicResource AccentGradient}" />
+                                                            <TextBlock Text="&#xE768;" FontFamily="{StaticResource IconFont}" FontSize="20" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="3,0,0,0" />
+                                                        </Grid>
+                                                    </Border>
+                                                    <Border VerticalAlignment="Bottom" Height="4" CornerRadius="2" Margin="10,0,10,8" Background="#73000000" FlowDirection="LeftToRight">
+                                                        <Border HorizontalAlignment="Left" CornerRadius="2" Background="{DynamicResource AccentGradientH}">
+                                                            <Border.Width>
+                                                                <MultiBinding Converter="{StaticResource ProgressWidth}">
+                                                                    <Binding Path="Progress" />
+                                                                    <Binding Path="ActualWidth" RelativeSource="{RelativeSource AncestorType=Border, AncestorLevel=1}" />
+                                                                </MultiBinding>
+                                                            </Border.Width>
+                                                        </Border>
+                                                    </Border>
+                                                </Grid>
+                                            </Border>
+                                        </Grid>
+                                        <TextBlock Text="{Binding ShownTitle}" FontWeight="SemiBold" Margin="2,10,2,2" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource Text}" c:Bidi.Auto="Right" />
+                                        <TextBlock Text="{Binding Subtitle}" Style="{StaticResource Faint}" Margin="2,0" TextTrimming="CharacterEllipsis" />
+                                    </StackPanel>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="Hover" Property="Opacity" Value="1" />
+                                            <Setter TargetName="Frame" Property="BorderBrush" Value="{DynamicResource Accent}" />
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Button.Template>
+                            <Button.ContextMenu>
+                                <ContextMenu>
+                                    <MenuItem Header="{l:T 'پخش از ابتدا', 'Play from the start'}" Click="OnHistoryRestart" />
+                                    <MenuItem Header="{l:T 'نمایش در پوشه', 'Show in folder'}" Click="OnHistoryReveal" />
+                                    <MenuItem Header="{l:T 'کپی مسیر / لینک', 'Copy path / link'}" Click="OnHistoryCopy" />
+                                    <MenuItem Header="{l:T 'شناسایی فیلم یا سریال…', 'Identify movie or series…'}" Click="OnHistoryIdentify" />
+                                    <Separator />
+                                    <MenuItem Header="{l:T 'حذف از فهرست', 'Remove from the list'}" Click="OnHistoryRemove" />
+                                </ContextMenu>
+                            </Button.ContextMenu>
+                        </Button>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <Border x:Name="HistoryEmpty" Style="{StaticResource Card}" Padding="26" Visibility="Collapsed">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="&#xE81C;" FontFamily="{StaticResource IconFont}" FontSize="26" Foreground="{DynamicResource TextFaint}" VerticalAlignment="Center" />
+                    <StackPanel Margin="16,0,0,0">
+                        <TextBlock Text="{l:T 'هنوز چیزی تماشا نکرده‌اید', 'You haven\'t watched anything yet'}" Style="{StaticResource H3}" />
+                        <TextBlock Text="{l:T 'هر ویدیویی که باز کنید اینجا می‌آید و از همان لحظه‌ای که متوقف کرده‌اید ادامه پیدا می‌کند.', 'Every video you open shows up here and continues from the moment you stopped.'}" Style="{StaticResource Dim}" Margin="0,4,0,0" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <!-- ================================================ movies & series (recognised) -->
+            <Grid x:Name="ShelfHeader" Margin="0,30,0,14" Visibility="Collapsed">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="{l:T 'فیلم‌ها و سریال‌های شما', 'Your movies and series'}" Style="{StaticResource H2}" />
+                    <Border Style="{StaticResource Chip}" Margin="10,2,0,0">
+                        <TextBlock x:Name="ShelfCount" FontSize="11" Foreground="{DynamicResource Accent}" />
+                    </Border>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                    <TextBlock Text="&#xE9D9;" FontFamily="{StaticResource IconFont}" FontSize="12" Foreground="{DynamicResource TextFaint}" VerticalAlignment="Center" Margin="0,1,6,0" />
+                    <TextBlock Style="{StaticResource Faint}" Text="{l:T 'شناسایی خودکار از روی نام فایل', 'Identified automatically from file names'}" VerticalAlignment="Center" />
+                </StackPanel>
+            </Grid>
+
+            <ItemsControl x:Name="ShelfList" ItemsSource="{x:Static lib:LibraryService.Shelf}" SizeChanged="OnGridSize">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <WrapPanel />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate DataType="{x:Type lib:ShelfItem}">
+                        <Button Width="{Binding ShelfCardWidth, RelativeSource={RelativeSource AncestorType=v:HomePage}}" Margin="0,0,18,22" Style="{StaticResource ButtonBase}" Click="OnShelfClick" Tag="{Binding}" Cursor="Hand"
+                                ToolTip="{Binding Meta.AltTitle}">
+                            <Button.Template>
+                                <ControlTemplate TargetType="Button">
+                                    <StackPanel>
+                                        <Grid Height="{Binding ShelfPosterHeight, RelativeSource={RelativeSource AncestorType=v:HomePage}}" RenderTransformOrigin="0.5,0.5">
+                                            <Grid.RenderTransform>
+                                                <ScaleTransform x:Name="Lift" />
+                                            </Grid.RenderTransform>
+                                            <Border x:Name="Frame" CornerRadius="{DynamicResource Radius}" Background="{DynamicResource Bg3}" ClipToBounds="True"
+                                                    BorderBrush="{DynamicResource Stroke}" BorderThickness="1">
+                                                <Grid>
+                                                    <TextBlock Text="{Binding KindGlyph}" FontFamily="{StaticResource IconFont}" FontSize="34" Foreground="{DynamicResource TextFaint}"
+                                                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                    <Border CornerRadius="{DynamicResource Radius}" FlowDirection="LeftToRight">
+    <Border.Background>
+        <ImageBrush ImageSource="{Binding Poster, Converter={StaticResource Thumb}}" Stretch="UniformToFill" />
+    </Border.Background>
+</Border>
+                                                    <Border VerticalAlignment="Bottom" Height="70" IsHitTestVisible="False" CornerRadius="{DynamicResource Radius}">
+                                                        <Border.Background>
+                                                            <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                                                <GradientStop Color="#00000000" Offset="0" />
+                                                                <GradientStop Color="#99000000" Offset="1" />
+                                                            </LinearGradientBrush>
+                                                        </Border.Background>
+                                                    </Border>
+                                                    <Border x:Name="Hover" Background="#59000000" Opacity="0" CornerRadius="{DynamicResource Radius}">
+                                                        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                                                            <Grid Width="52" Height="52">
+                                                                <Ellipse Fill="{DynamicResource AccentGradient}" />
+                                                                <TextBlock Text="&#xE946;" FontFamily="{StaticResource IconFont}" FontSize="20" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                            </Grid>
+                                                            <TextBlock Text="{l:T 'جزئیات', 'Details'}" Foreground="White" FontSize="12" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,8,0,0" />
+                                                        </StackPanel>
+                                                    </Border>
+                                                    <Border VerticalAlignment="Top" HorizontalAlignment="Left" Margin="8" CornerRadius="7" Background="#D90B0D13" Padding="6,2,7,3"
+                                                            Visibility="{Binding RatingText, Converter={StaticResource NullToVis}}">
+                                                        <StackPanel Orientation="Horizontal">
+                                                            <TextBlock Text="★" Foreground="#FFFFC857" FontSize="11" Margin="0,0,4,0" VerticalAlignment="Center" />
+                                                            <TextBlock Text="{Binding RatingText}" Foreground="White" FontSize="11" FontWeight="Bold" VerticalAlignment="Center" />
+                                                        </StackPanel>
+                                                    </Border>
+                                                    <Border VerticalAlignment="Top" HorizontalAlignment="Right" Margin="8" CornerRadius="7" Background="{DynamicResource AccentGradient}" Padding="7,1,7,3"
+                                                            Visibility="{Binding Badge, Converter={StaticResource NullToVis}}">
+                                                        <TextBlock Text="{Binding Badge}" FontSize="10.5" FontWeight="Bold" Foreground="White" />
+                                                    </Border>
+                                                    <Border VerticalAlignment="Bottom" Height="4" CornerRadius="2" Margin="10,0,10,8" Background="#73000000" FlowDirection="LeftToRight">
+                                                        <Border HorizontalAlignment="Left" CornerRadius="2" Background="{DynamicResource AccentGradientH}">
+                                                            <Border.Width>
+                                                                <MultiBinding Converter="{StaticResource ProgressWidth}">
+                                                                    <Binding Path="Progress" />
+                                                                    <Binding Path="ActualWidth" RelativeSource="{RelativeSource AncestorType=Border, AncestorLevel=1}" />
+                                                                </MultiBinding>
+                                                            </Border.Width>
+                                                        </Border>
+                                                    </Border>
+                                                </Grid>
+                                            </Border>
+                                        </Grid>
+                                        <TextBlock Text="{Binding Title}" FontWeight="SemiBold" Margin="2,10,2,2" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource Text}" c:Bidi.Auto="Right" />
+                                        <TextBlock Text="{Binding Line2}" Style="{StaticResource Faint}" Margin="2,0" TextTrimming="CharacterEllipsis" />
+                                    </StackPanel>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="Hover" Property="Opacity" Value="1" />
+                                            <Setter TargetName="Frame" Property="BorderBrush" Value="{DynamicResource Accent}" />
+                                            <Trigger.EnterActions>
+                                                <BeginStoryboard>
+                                                    <Storyboard>
+                                                        <DoubleAnimation Storyboard.TargetName="Lift" Storyboard.TargetProperty="ScaleX" To="1.03" Duration="0:0:0.16" />
+                                                        <DoubleAnimation Storyboard.TargetName="Lift" Storyboard.TargetProperty="ScaleY" To="1.03" Duration="0:0:0.16" />
+                                                    </Storyboard>
+                                                </BeginStoryboard>
+                                            </Trigger.EnterActions>
+                                            <Trigger.ExitActions>
+                                                <BeginStoryboard>
+                                                    <Storyboard>
+                                                        <DoubleAnimation Storyboard.TargetName="Lift" Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.16" />
+                                                        <DoubleAnimation Storyboard.TargetName="Lift" Storyboard.TargetProperty="ScaleY" To="1" Duration="0:0:0.16" />
+                                                    </Storyboard>
+                                                </BeginStoryboard>
+                                            </Trigger.ExitActions>
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Button.Template>
+                            <Button.ContextMenu>
+                                <ContextMenu>
+                                    <MenuItem Header="{l:T 'پخش / ادامه', 'Play / resume'}" Click="OnShelfPlay" />
+                                    <MenuItem Header="{l:T 'جزئیات', 'Details'}" Click="OnShelfDetails" />
+                                    <MenuItem Header="{l:T 'نمایش در پوشه', 'Show in folder'}" Click="OnShelfReveal" />
+                                    <Separator />
+                                    <MenuItem Header="{l:T 'اصلاح شناسایی…', 'Fix identification…'}" Click="OnShelfCorrect" />
+                                </ContextMenu>
+                            </Button.ContextMenu>
+                        </Button>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <!-- ================================================ tips -->
+            <Border Style="{StaticResource Card}" Margin="0,14,0,0" Background="{DynamicResource AccentSofter}" BorderBrush="{DynamicResource AccentSoft}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Border Width="40" Height="40" CornerRadius="12" Background="{DynamicResource AccentGradient}" VerticalAlignment="Top">
+                        <TextBlock Text="{l:T 'فا', 'CC'}" Foreground="White" FontWeight="Black" FontSize="16" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,0,0,2" />
+                    </Border>
+                    <StackPanel Grid.Column="1" Margin="16,0,0,0">
+                        <TextBlock Text="{l:T 'زیرنویس فارسی هوشمند', 'Smart translated subtitles'}" Style="{StaticResource H3}" />
+                        <TextBlock x:Name="TipText" Style="{StaticResource Dim}" Margin="0,4,0,0"
+                                   Text="{l:T 'هر زیرنویس انگلیسی (یا هر زبان دیگر) — از فایل، زیرنویس داخلی یا زیرنویس یوتیوب — خودکار به فارسی ترجمه می‌شود: نمایش فوری با گوگل و بازنویسی روان با Gemini. در پخش‌کننده کلید C را بزنید.', 'Any English (or other-language) subtitle — from a file, an embedded track or YouTube — is translated into your language automatically: an instant Google draft, then a fluent rewrite by Gemini. Press C in the player.'}" />
+                        <Button x:Name="KeyButton" Style="{StaticResource GhostButton}" Content="{l:T 'تنظیم کلید رایگان Gemini ←', 'Set up a free Gemini key →'}" HorizontalAlignment="Left" Margin="-10,6,0,0" Foreground="{DynamicResource Accent}" Click="OnSetKey" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+
+    <!-- ================================================ details: movie / series -->
+    <Grid x:Name="DetailsHost" Visibility="Collapsed">
+        <Border Background="#B3000000" MouseLeftButtonDown="OnDetailsBackdrop" />
+        <Border x:Name="DetailsCard" MaxWidth="1080" Margin="46,30" CornerRadius="{DynamicResource RadiusLarge}" Background="{DynamicResource Bg1}"
+                BorderBrush="{DynamicResource Stroke}" BorderThickness="1" RenderTransformOrigin="0.5,0.5">
+            <Border.RenderTransform>
+                <ScaleTransform x:Name="DetailsScale" />
+            </Border.RenderTransform>
+            <Border.Effect>
+                <DropShadowEffect BlurRadius="46" ShadowDepth="0" Opacity="0.6" />
+            </Border.Effect>
+            <Grid>
+                <Border c:RoundClip.Radius="{DynamicResource RadiusLarge}">
+                    <ScrollViewer x:Name="DetailsScroll" VerticalScrollBarVisibility="Auto">
+                        <StackPanel>
+                            <!-- hero -->
+                            <Grid Height="360" ClipToBounds="True">
+                                <Image x:Name="DetBackdrop" Stretch="UniformToFill" VerticalAlignment="Center" />
+                                <Image x:Name="DetBackdropBlur" Stretch="UniformToFill" VerticalAlignment="Center" Opacity="0.6" Margin="-40">
+                                    <Image.Effect>
+                                        <BlurEffect Radius="48" RenderingBias="Performance" />
+                                    </Image.Effect>
+                                </Image>
+                                <Border>
+                                    <Border.Background>
+                                        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                            <GradientStop Color="{DynamicResource Bg1Color}" Offset="1" />
+                                            <GradientStop Color="#66000000" Offset="0.45" />
+                                            <GradientStop Color="#33000000" Offset="0" />
+                                        </LinearGradientBrush>
+                                    </Border.Background>
+                                </Border>
+                                <Grid Margin="38,0,38,28" VerticalAlignment="Bottom">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <Border Width="172" Height="258" CornerRadius="14" Background="{DynamicResource Bg3}" BorderBrush="#33FFFFFF" BorderThickness="1" VerticalAlignment="Bottom">
+                                        <Border.Effect>
+                                            <DropShadowEffect BlurRadius="28" ShadowDepth="6" Opacity="0.6" />
+                                        </Border.Effect>
+                                        <Grid>
+                                            <TextBlock x:Name="DetGlyph" FontFamily="{StaticResource IconFont}" FontSize="40" Foreground="{DynamicResource TextFaint}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                            <Border CornerRadius="13" FlowDirection="LeftToRight">
+                                                <Border.Background>
+                                                    <ImageBrush x:Name="DetPoster" Stretch="UniformToFill" />
+                                                </Border.Background>
+                                            </Border>
+                                        </Grid>
+                                    </Border>
+                                    <StackPanel Grid.Column="1" Margin="28,0,0,4" VerticalAlignment="Bottom">
+                                        <Border CornerRadius="7" Background="{DynamicResource AccentGradient}" Padding="9,2,9,3" HorizontalAlignment="Left">
+                                            <TextBlock x:Name="DetKind" FontSize="11.5" FontWeight="Bold" Foreground="White" />
+                                        </Border>
+                                        <TextBlock x:Name="DetTitle" Foreground="White" FontSize="32" FontWeight="Black" TextWrapping="Wrap" Margin="0,10,0,0" LineHeight="44">
+                                            <TextBlock.Effect>
+                                                <DropShadowEffect BlurRadius="14" ShadowDepth="0" Opacity="0.7" />
+                                            </TextBlock.Effect>
+                                        </TextBlock>
+                                        <TextBlock x:Name="DetAltTitle" Foreground="#CCFFFFFF" FontSize="15" TextWrapping="Wrap" Margin="0,2,0,0" />
+                                        <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                                            <StackPanel x:Name="DetRatingRow" Orientation="Horizontal" Margin="0,0,14,0">
+                                                <TextBlock Text="★" Foreground="#FFFFC857" FontSize="16" VerticalAlignment="Center" Margin="0,0,5,0" />
+                                                <TextBlock x:Name="DetRating" Foreground="White" FontSize="16" FontWeight="Bold" VerticalAlignment="Center" />
+                                                <TextBlock Text="{l:T ' / ۱۰', ' / 10'}" Foreground="#99FFFFFF" FontSize="12.5" VerticalAlignment="Center" />
+                                            </StackPanel>
+                                            <TextBlock x:Name="DetMeta" Foreground="#E6FFFFFF" FontSize="13.5" VerticalAlignment="Center" TextWrapping="Wrap" />
+                                        </StackPanel>
+                                        <WrapPanel Margin="0,18,0,0">
+                                            <Button x:Name="DetPlay" Style="{StaticResource PrimaryButton}" Margin="0,0,10,8" Click="OnDetailsPlay" MinHeight="44">
+                                                <StackPanel Orientation="Horizontal">
+                                                    <TextBlock Text="&#xE768;" FontFamily="{StaticResource IconFont}" Margin="0,1,9,0" VerticalAlignment="Center" FlowDirection="LeftToRight" />
+                                                    <TextBlock x:Name="DetPlayText" />
+                                                </StackPanel>
+                                            </Button>
+                                            <Button Style="{StaticResource SecondaryButton}" Margin="0,0,10,8" Click="OnDetailsReveal" MinHeight="44">
+                                                <StackPanel Orientation="Horizontal">
+                                                    <TextBlock Text="&#xE838;" FontFamily="{StaticResource IconFont}" Margin="0,1,8,0" VerticalAlignment="Center" />
+                                                    <TextBlock Text="{l:T 'نمایش در پوشه', 'Show in folder'}" />
+                                                </StackPanel>
+                                            </Button>
+                                            <Button Style="{StaticResource SecondaryButton}" Margin="0,0,10,8" Click="OnDetailsCorrectToggle" MinHeight="44">
+                                                <StackPanel Orientation="Horizontal">
+                                                    <TextBlock Text="&#xE70F;" FontFamily="{StaticResource IconFont}" Margin="0,1,8,0" VerticalAlignment="Center" />
+                                                    <TextBlock Text="{l:T 'اصلاح شناسایی', 'Fix identification'}" />
+                                                </StackPanel>
+                                            </Button>
+                                        </WrapPanel>
+                                    </StackPanel>
+                                </Grid>
+                            </Grid>
+
+                            <!-- body -->
+                            <StackPanel Margin="38,6,38,34">
+                                <Border x:Name="CorrectBox" Style="{StaticResource Card}" Margin="0,0,0,18" Visibility="Collapsed" BorderBrush="{DynamicResource AccentSoft}">
+                                    <StackPanel>
+                                        <TextBlock Text="{l:T 'این فیلم یا سریال نیست؟', 'Not this movie or series?'}" Style="{StaticResource H3}" />
+                                        <TextBlock Style="{StaticResource Dim}" Margin="0,4,0,12" TextWrapping="Wrap"
+                                                   Text="{l:T 'نام درست را (به انگلیسی یا فارسی) و در صورت امکان سال ساخت را بنویسید. این اصلاح برای همهٔ فایل‌های همین نام به خاطر سپرده می‌شود.', 'Type the correct name and, if you can, the release year. The fix is remembered for every file with this name.'}" />
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="110" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBox x:Name="CorrectTitle" Tag="{l:T 'نام فیلم یا سریال', 'Movie or series name'}" KeyDown="OnCorrectKey" />
+                                            <TextBox x:Name="CorrectYear" Grid.Column="1" Tag="{l:T 'سال (اختیاری)', 'Year (optional)'}" Margin="8,0,0,0" FlowDirection="LeftToRight" KeyDown="OnCorrectKey" />
+                                            <Button x:Name="CorrectSearch" Grid.Column="2" Style="{StaticResource PrimaryButton}" Content="{l:T 'جستجو', 'Search'}" Margin="8,0,0,0" Click="OnCorrectSearch" />
+                                        </Grid>
+                                        <WrapPanel Margin="0,10,0,0">
+                                            <Button Style="{StaticResource GhostButton}" Content="{l:T 'بازگشت به شناسایی خودکار', 'Back to automatic identification'}" Click="OnCorrectAuto" Margin="-10,0,8,0" />
+                                            <Button Style="{StaticResource GhostButton}" Content="{l:T 'این فایل را شناسایی نکن', 'Don\'t identify this file'}" Click="OnCorrectIgnore" Foreground="{DynamicResource Danger}" />
+                                        </WrapPanel>
+                                        <TextBlock x:Name="CorrectStatus" Style="{StaticResource Dim}" Margin="2,6,0,0" Visibility="Collapsed" />
+                                    </StackPanel>
+                                </Border>
+
+                                <TextBlock x:Name="DetOverview" Foreground="{DynamicResource Text}" FontSize="15" LineHeight="27" TextWrapping="Wrap" MaxWidth="880" HorizontalAlignment="Left" />
+                                <TextBlock x:Name="DetMachine" Style="{StaticResource Faint}" Text="{l:T 'خلاصه با ترجمهٔ ماشینی', 'Machine-translated synopsis'}" Margin="0,6,0,0" />
+                                <TextBlock x:Name="DetPeople" Style="{StaticResource Dim}" FontSize="13.5" LineHeight="23" TextWrapping="Wrap" Margin="0,14,0,0" />
+                                <TextBlock x:Name="DetSources" Style="{StaticResource Faint}" Margin="0,10,0,0" />
+
+                                <!-- episodes -->
+                                <StackPanel x:Name="EpisodesSection" Margin="0,26,0,0">
+                                    <Grid Margin="0,0,0,14">
+                                        <TextBlock Text="{l:T 'قسمت‌ها', 'Episodes'}" Style="{StaticResource H2}" VerticalAlignment="Center" />
+                                        <Border Style="{StaticResource SegmentHost}" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                            <StackPanel x:Name="SeasonPanel" Orientation="Horizontal" />
+                                        </Border>
+                                    </Grid>
+                                    <ItemsControl x:Name="EpisodeList">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate DataType="{x:Type v:EpisodeRow}">
+                                                <Button Style="{StaticResource ButtonBase}" Click="OnEpisodeClick" Tag="{Binding}" Cursor="Hand" Margin="0,0,0,10" HorizontalContentAlignment="Stretch">
+                                                    <Button.Template>
+                                                        <ControlTemplate TargetType="Button">
+                                                            <Border x:Name="Row" CornerRadius="{DynamicResource Radius}" Padding="10" Background="Transparent" BorderThickness="1" BorderBrush="Transparent">
+                                                                <Grid>
+                                                                    <Grid.ColumnDefinitions>
+                                                                        <ColumnDefinition Width="44" />
+                                                                        <ColumnDefinition Width="188" />
+                                                                        <ColumnDefinition Width="*" />
+                                                                    </Grid.ColumnDefinitions>
+                                                                    <TextBlock Text="{Binding NumberText}" FontSize="22" FontWeight="Bold" Foreground="{DynamicResource TextFaint}" VerticalAlignment="Center" HorizontalAlignment="Center" />
+                                                                    <Grid Grid.Column="1" Height="106">
+                                                                        <Border x:Name="Still" CornerRadius="{DynamicResource RadiusSmall}" Background="{DynamicResource Bg3}" ClipToBounds="True">
+                                                                            <Grid>
+                                                                                <TextBlock Text="&#xE714;" FontFamily="{StaticResource IconFont}" FontSize="22" Foreground="{DynamicResource TextFaint}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                                                <Border CornerRadius="{DynamicResource RadiusSmall}" FlowDirection="LeftToRight">
+    <Border.Background>
+        <ImageBrush ImageSource="{Binding Still, Converter={StaticResource Thumb}}" Stretch="UniformToFill" />
+    </Border.Background>
+</Border>
+                                                                                <Border x:Name="PlayOver" Background="#66000000" Opacity="0" CornerRadius="{DynamicResource RadiusSmall}">
+                                                                                    <Grid Width="40" Height="40">
+                                                                                        <Ellipse Fill="{DynamicResource AccentGradient}" />
+                                                                                        <TextBlock Text="&#xE768;" FontFamily="{StaticResource IconFont}" FontSize="15" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="2,0,0,0" />
+                                                                                    </Grid>
+                                                                                </Border>
+                                                                                <Border VerticalAlignment="Bottom" Height="4" CornerRadius="2" Margin="8,0,8,7" Background="#73000000" FlowDirection="LeftToRight" Visibility="{Binding HasProgress, Converter={StaticResource BoolToVis}}">
+                                                                                    <Border HorizontalAlignment="Left" CornerRadius="2" Background="{DynamicResource AccentGradientH}">
+                                                                                        <Border.Width>
+                                                                                            <MultiBinding Converter="{StaticResource ProgressWidth}">
+                                                                                                <Binding Path="Progress" />
+                                                                                                <Binding Path="ActualWidth" RelativeSource="{RelativeSource AncestorType=Border, AncestorLevel=1}" />
+                                                                                            </MultiBinding>
+                                                                                        </Border.Width>
+                                                                                    </Border>
+                                                                                </Border>
+                                                                            </Grid>
+                                                                        </Border>
+                                                                    </Grid>
+                                                                    <StackPanel Grid.Column="2" Margin="16,2,6,0" VerticalAlignment="Center">
+                                                                        <Grid>
+                                                                            <TextBlock Text="{Binding Title}" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource Text}" TextTrimming="CharacterEllipsis" Margin="0,0,90,0" c:Bidi.Auto="Right" />
+                                                                            <Border HorizontalAlignment="Right" CornerRadius="6" Padding="7,1,7,2" Background="{DynamicResource AccentSoft}" Visibility="{Binding StateText, Converter={StaticResource NullToVis}}">
+                                                                                <TextBlock Text="{Binding StateText}" FontSize="11" Foreground="{DynamicResource Accent}" FontWeight="SemiBold" />
+                                                                            </Border>
+                                                                        </Grid>
+                                                                        <TextBlock Text="{Binding Meta}" Style="{StaticResource Faint}" Margin="0,3,0,0" Visibility="{Binding Meta, Converter={StaticResource NullToVis}}" />
+                                                                        <TextBlock Text="{Binding Overview}" Style="{StaticResource Dim}" FontSize="13" LineHeight="21" TextWrapping="Wrap" TextTrimming="WordEllipsis" MaxHeight="42" Margin="0,6,0,0"
+                                                                                   Visibility="{Binding Overview, Converter={StaticResource NullToVis}}" c:Bidi.Auto="Right" />
+                                                                    </StackPanel>
+                                                                </Grid>
+                                                            </Border>
+                                                            <ControlTemplate.Triggers>
+                                                                <Trigger Property="IsMouseOver" Value="True">
+                                                                    <Setter TargetName="Row" Property="Background" Value="{DynamicResource Bg2}" />
+                                                                    <Setter TargetName="Row" Property="BorderBrush" Value="{DynamicResource Stroke}" />
+                                                                    <Setter TargetName="PlayOver" Property="Opacity" Value="1" />
+                                                                </Trigger>
+                                                                <DataTrigger Binding="{Binding IsLast}" Value="True">
+                                                                    <Setter TargetName="Row" Property="BorderBrush" Value="{DynamicResource AccentSoft}" />
+                                                                    <Setter TargetName="Row" Property="Background" Value="{DynamicResource AccentSofter}" />
+                                                                </DataTrigger>
+                                                            </ControlTemplate.Triggers>
+                                                        </ControlTemplate>
+                                                    </Button.Template>
+                                                </Button>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <TextBlock x:Name="EpisodesEmpty" Style="{StaticResource Dim}" Visibility="Collapsed" TextWrapping="Wrap"
+                                               Text="{l:T 'فایل قسمت‌های این سریال در پوشهٔ آن پیدا نشد (جابه‌جا یا حذف شده‌اند).', 'The episode files of this series weren\'t found in its folder (moved or deleted).'}" />
+                                </StackPanel>
+                            </StackPanel>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Border>
+                <Button Style="{StaticResource IconButton}" Content="&#xE8BB;" Width="40" Height="40" FontSize="13" Margin="14" HorizontalAlignment="Left" VerticalAlignment="Top"
+                        Background="#99000000" Foreground="White" Click="OnDetailsClose" ToolTip="{l:T 'بستن (Esc)', 'Close (Esc)'}" />
+            </Grid>
+        </Border>
+    </Grid>
+    </Grid>
+</UserControl>

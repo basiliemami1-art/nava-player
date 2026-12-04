@@ -1,0 +1,209 @@
+<Window x:Class="NavaPlayer.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:l="clr-namespace:NavaPlayer.Services"
+        xmlns:c="clr-namespace:NavaPlayer.Controls"
+        xmlns:v="clr-namespace:NavaPlayer.Views"
+        Title="{l:T 'نوا پلیر', 'Nava Player'}"
+        Icon="pack://application:,,,/NavaPlayer;component/Assets/app.ico"
+        Width="1280" Height="780" MinWidth="720" MinHeight="460"
+        FontFamily="{StaticResource UiFont}"
+        FontSize="13.5"
+        Foreground="{DynamicResource Text}"
+        Background="{DynamicResource Bg0}"
+        FlowDirection="{x:Static l:L.Flow}"
+        UseLayoutRounding="True"
+        AllowDrop="True"
+        WindowStartupLocation="CenterScreen"
+        TextOptions.TextFormattingMode="Ideal">
+
+    <WindowChrome.WindowChrome>
+        <WindowChrome x:Name="Chrome" CaptionHeight="42" ResizeBorderThickness="6" GlassFrameThickness="0" CornerRadius="0" UseAeroCaptionButtons="False" />
+    </WindowChrome.WindowChrome>
+
+    <Window.TaskbarItemInfo>
+        <TaskbarItemInfo x:Name="Taskbar">
+            <TaskbarItemInfo.ThumbButtonInfos>
+                <ThumbButtonInfo x:Name="ThumbPrev" Description="{l:T 'قبلی', 'Previous'}" Click="OnThumbPrev" />
+                <ThumbButtonInfo x:Name="ThumbPlay" Description="{l:T 'پخش / مکث', 'Play / Pause'}" Click="OnThumbPlay" />
+                <ThumbButtonInfo x:Name="ThumbNext" Description="{l:T 'بعدی', 'Next'}" Click="OnThumbNext" />
+            </TaskbarItemInfo.ThumbButtonInfos>
+        </TaskbarItemInfo>
+    </Window.TaskbarItemInfo>
+
+    <Grid x:Name="Root">
+        <!-- ambient glow -->
+        <Canvas x:Name="Glow" IsHitTestVisible="False" ClipToBounds="True">
+            <Ellipse Width="620" Height="620" Canvas.Left="-160" Canvas.Top="-260" Fill="{DynamicResource GlowA}">
+                <Ellipse.Effect>
+                    <BlurEffect Radius="180" KernelType="Gaussian" RenderingBias="Performance" />
+                </Ellipse.Effect>
+                <Ellipse.CacheMode>
+                    <BitmapCache RenderAtScale="0.25" />
+                </Ellipse.CacheMode>
+            </Ellipse>
+            <Ellipse x:Name="GlowB" Width="560" Height="560" Canvas.Top="380" Fill="{DynamicResource GlowB}">
+                <Ellipse.Effect>
+                    <BlurEffect Radius="180" KernelType="Gaussian" RenderingBias="Performance" />
+                </Ellipse.Effect>
+                <Ellipse.CacheMode>
+                    <BitmapCache RenderAtScale="0.25" />
+                </Ellipse.CacheMode>
+            </Ellipse>
+        </Canvas>
+
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition x:Name="TitleRow" Height="42" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <!-- ============================================== title bar -->
+            <!-- LTR like every Windows title bar: logo left, window buttons right -->
+            <Grid x:Name="TitleBar" Grid.Row="0" FlowDirection="LeftToRight">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Orientation="Horizontal" Margin="16,0,0,0" VerticalAlignment="Center">
+                    <c:LogoMark Width="24" Height="24" />
+                    <TextBlock Text="{l:T 'نوا', 'Nava'}" FontWeight="Black" FontSize="16" Margin="10,0,0,2" VerticalAlignment="Center" FlowDirection="{x:Static l:L.Flow}" />
+                    <TextBlock Text="{l:T 'Nava Player', 'Media player'}" FontSize="11" Foreground="{DynamicResource TextFaint}" Margin="8,2,0,0" VerticalAlignment="Center" />
+                </StackPanel>
+                <TextBlock x:Name="WindowCaption" Grid.Column="1" HorizontalAlignment="Center" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                           Foreground="{DynamicResource TextDim}" FontSize="12.5" Margin="40,0" />
+                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Top">
+                    <Button x:Name="SkinButton" Style="{StaticResource CaptionButton}" FontSize="14" Content="&#xE790;" ToolTip="{l:T 'پوسته‌ها', 'Skins'}" WindowChrome.IsHitTestVisibleInChrome="True" Click="OnSkinButton" />
+                    <Button x:Name="PinButton" Style="{StaticResource CaptionButton}" FontSize="13" Content="&#xE718;" ToolTip="{l:T 'همیشه رو (Ctrl+T)', 'Always on top (Ctrl+T)'}" WindowChrome.IsHitTestVisibleInChrome="True" Click="OnPinButton" />
+                    <Border Width="1" Height="16" Background="{DynamicResource Stroke}" Margin="4,0" VerticalAlignment="Center" />
+                    <Button Style="{StaticResource CaptionButton}" Content="&#xE921;" ToolTip="{l:T 'کوچک‌کردن', 'Minimize'}" WindowChrome.IsHitTestVisibleInChrome="True" Click="OnMinimize" />
+                    <Button x:Name="MaxButton" Style="{StaticResource CaptionButton}" Content="&#xE922;" ToolTip="{l:T 'بزرگ‌کردن', 'Maximize'}" WindowChrome.IsHitTestVisibleInChrome="True" Click="OnMaximize" />
+                    <Button Style="{StaticResource CloseCaptionButton}" Content="&#xE8BB;" ToolTip="{l:T 'بستن', 'Close'}" WindowChrome.IsHitTestVisibleInChrome="True" Click="OnClose" />
+                </StackPanel>
+            </Grid>
+
+            <!-- ============================================== body -->
+            <Grid Grid.Row="1">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition x:Name="NavColumn" Width="88" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <!-- navigation rail -->
+                <Grid x:Name="NavRail" Grid.Column="0">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <ScrollViewer Grid.RowSpan="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel Margin="0,6,0,0">
+                        <RadioButton x:Name="NavHome" Style="{StaticResource NavItem}" Tag="&#xE80F;" Content="{l:T 'خانه', 'Home'}" GroupName="nav" Checked="OnNav" />
+                        <RadioButton x:Name="NavPlayer" Style="{StaticResource NavItem}" Tag="&#xE768;" Content="{l:T 'پخش‌کننده', 'Player'}" GroupName="nav" Checked="OnNav" />
+                        <RadioButton x:Name="NavLibrary" Style="{StaticResource NavItem}" Tag="&#xE8B9;" Content="{l:T 'کتابخانه', 'Library'}" GroupName="nav" Checked="OnNav" />
+                        <RadioButton x:Name="NavMusic" Style="{StaticResource NavItem}" Tag="&#xE8D6;" Content="{l:T 'موسیقی', 'Music'}" GroupName="nav" Checked="OnNav" />
+                        <RadioButton x:Name="NavYouTube" Style="{StaticResource NavItem}" Content="{l:T 'یوتیوب', 'YouTube'}" GroupName="nav" Checked="OnNav">
+                            <RadioButton.Tag>
+                                <Path Width="24" Height="18" Stretch="Uniform"
+                                      Fill="{Binding (TextElement.Foreground), RelativeSource={RelativeSource AncestorType=ContentPresenter}}"
+                                      Data="M 21.6,3.2 C 21.4,2.2 20.6,1.4 19.6,1.2 C 17.8,0.7 12,0.7 12,0.7 C 12,0.7 6.2,0.7 4.4,1.2 C 3.4,1.4 2.6,2.2 2.4,3.2 C 1.9,5 1.9,8.9 1.9,8.9 C 1.9,8.9 1.9,12.7 2.4,14.6 C 2.6,15.6 3.4,16.3 4.4,16.6 C 6.2,17.1 12,17.1 12,17.1 C 12,17.1 17.8,17.1 19.6,16.6 C 20.6,16.3 21.4,15.6 21.6,14.6 C 22.1,12.7 22.1,8.9 22.1,8.9 C 22.1,8.9 22.1,5 21.6,3.2 Z M 9.9,12.6 L 9.9,5.1 L 15.9,8.9 Z" />
+                            </RadioButton.Tag>
+                        </RadioButton>
+                        <RadioButton x:Name="NavTv" Style="{StaticResource NavItem}" Tag="&#xE7F4;" Content="{l:T 'تلویزیون', 'TV'}" GroupName="nav" Checked="OnNav" ToolTip="{l:T 'تلویزیون زنده', 'Live TV'}" />
+                        <Button Margin="8,2" Height="62" Cursor="Hand" Click="OnOpenUrl" ToolTip="{l:T 'پخش لینک آنلاین (Ctrl+U)', 'Play an online link (Ctrl+U)'}">
+                            <Button.Template>
+                                <ControlTemplate TargetType="Button">
+                                    <Grid Background="Transparent">
+                                        <Border x:Name="Bd" CornerRadius="12" Background="Transparent" />
+                                        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                                            <TextBlock Text="&#xE71B;" FontFamily="{StaticResource IconFont}" FontSize="19" HorizontalAlignment="Center" FlowDirection="LeftToRight" Foreground="{DynamicResource TextDim}" x:Name="Ic" />
+                                            <TextBlock Text="{l:T 'لینک آنلاین', 'Online link'}" FontSize="11" Margin="0,5,0,0" HorizontalAlignment="Center" Foreground="{DynamicResource TextDim}" x:Name="Lb" />
+                                        </StackPanel>
+                                    </Grid>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Bg3}" />
+                                            <Setter TargetName="Ic" Property="Foreground" Value="{DynamicResource Text}" />
+                                            <Setter TargetName="Lb" Property="Foreground" Value="{DynamicResource Text}" />
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Button.Template>
+                        </Button>
+                    </StackPanel>
+                    </ScrollViewer>
+                    <StackPanel Grid.Row="2" Margin="0,0,0,10">
+                        <RadioButton x:Name="NavSettings" Style="{StaticResource NavItem}" Tag="&#xE713;" Content="{l:T 'تنظیمات', 'Settings'}" GroupName="nav" Checked="OnNav" />
+                    </StackPanel>
+                </Grid>
+
+                <!-- pages -->
+                <Border x:Name="PageFrame" Grid.Column="1" Margin="0,0,10,10" CornerRadius="{DynamicResource RadiusLarge}" ClipToBounds="True"
+                        Background="{DynamicResource Bg1}" BorderBrush="{DynamicResource Stroke}" BorderThickness="1">
+                    <Grid x:Name="Pages">
+                        <v:HomePage x:Name="Home" Visibility="Collapsed" />
+                        <!-- The video (native window) and the player UI (overlay window) are laid over this slot. -->
+                        <Border x:Name="PlayerSlot" Visibility="Collapsed" Background="#050507" CornerRadius="{DynamicResource RadiusLarge}" Focusable="True" FocusVisualStyle="{x:Null}" />
+                        <ContentControl x:Name="YouTubeHost" Visibility="Collapsed" Focusable="False" />
+                        <ContentControl x:Name="SettingsHost" Visibility="Collapsed" Focusable="False" />
+                        <ContentControl x:Name="LiveTvHost" Visibility="Collapsed" Focusable="False" />
+                        <ContentControl x:Name="LibraryHost" Visibility="Collapsed" Focusable="False" />
+                        <ContentControl x:Name="MusicHost" Visibility="Collapsed" Focusable="False" />
+                    </Grid>
+                </Border>
+
+                <!-- floating mini player (shown on other pages while something plays) -->
+                <Border x:Name="MiniPlayer" Grid.Column="1" Width="330" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,30,30"
+                        CornerRadius="{DynamicResource RadiusLarge}" Background="{DynamicResource Bg2}" BorderBrush="{DynamicResource StrokeStrong}" BorderThickness="1"
+                        Effect="{StaticResource SoftShadow}" Visibility="Collapsed" FlowDirection="LeftToRight" Cursor="Hand" MouseLeftButtonUp="OnMiniClick">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="186" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <Border CornerRadius="16,16,0,0" ClipToBounds="True" Background="Black">
+                            <Grid>
+                                <!-- the native video window is placed over this slot -->
+                                <Border x:Name="MiniVideoSlot" Background="Black" Margin="0,0,0,3" />
+                                <TextBlock Text="&#xE8D6;" FontFamily="{StaticResource IconFont}" FontSize="42" Foreground="#66FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                           Visibility="{Binding IsAudioOnly, Converter={StaticResource BoolToVis}}" />
+                                <Border VerticalAlignment="Bottom" Height="3" Background="#33FFFFFF">
+                                    <Border x:Name="MiniProgress" HorizontalAlignment="Left" Background="{DynamicResource AccentGradientH}" Width="0" />
+                                </Border>
+                            </Grid>
+                        </Border>
+                        <Grid Grid.Row="1" Margin="12,8,8,10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" c:Bidi.Auto="Right" />
+                                <TextBlock Text="{Binding PositionText}" Style="{StaticResource Faint}" FlowDirection="{x:Static l:L.Flow}" TextAlignment="Right" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                <Button Style="{StaticResource IconButton}" Content="{Binding IsPaused, Converter={x:Static c:Glyphs.PlayPause}}" Command="{Binding PlayPauseCommand}" />
+                                <Button Style="{StaticResource IconButton}" Content="&#xE8BB;" FontSize="11" Click="OnMiniClose" ToolTip="{l:T 'بستن پخش', 'Stop and close'}" />
+                            </StackPanel>
+                        </Grid>
+                    </Grid>
+                </Border>
+            </Grid>
+        </Grid>
+
+        <!-- toast notifications -->
+        <StackPanel x:Name="ToastHost" VerticalAlignment="Top" HorizontalAlignment="Center" Margin="0,54,0,0" IsHitTestVisible="False" />
+
+        <!-- drop hint -->
+        <Border x:Name="DropHint" Visibility="Collapsed" Background="{DynamicResource Scrim}" IsHitTestVisible="False">
+            <Border HorizontalAlignment="Center" VerticalAlignment="Center" Padding="40,30" CornerRadius="24" BorderThickness="2" BorderBrush="{DynamicResource Accent}" Background="{DynamicResource Bg1}">
+                <StackPanel>
+                    <TextBlock Text="&#xE896;" FontFamily="{StaticResource IconFont}" FontSize="40" Foreground="{DynamicResource Accent}" HorizontalAlignment="Center" />
+                    <TextBlock Text="{l:T 'رها کنید تا پخش شود', 'Drop to play'}" Style="{StaticResource H2}" Margin="0,14,0,4" HorizontalAlignment="Center" />
+                    <TextBlock Text="{l:T 'فایل ویدیو، صوت، پوشه یا زیرنویس', 'Video, audio, folder or subtitle file'}" Style="{StaticResource Dim}" HorizontalAlignment="Center" />
+                </StackPanel>
+            </Border>
+        </Border>
+    </Grid>
+</Window>

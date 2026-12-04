@@ -1,0 +1,19 @@
+<Application x:Class="NavaPlayer.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:NavaPlayer"
+             ShutdownMode="OnMainWindowClose">
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="Themes/Controls.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+            <BooleanToVisibilityConverter x:Key="BoolToVis" />
+            <local:InverseBoolToVisibilityConverter x:Key="InvBoolToVis" />
+            <local:NullToVisibilityConverter x:Key="NullToVis" />
+            <local:InverseBoolConverter x:Key="Not" />
+            <local:ProgressWidthConverter x:Key="ProgressWidth" />
+            <local:StringEqualsConverter x:Key="Eq" />
+        </ResourceDictionary>
+    </Application.Resources>
+</Application>

@@ -1,0 +1,99 @@
+<Window x:Class="NavaPlayer.Views.AddIptvSourceDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:l="clr-namespace:NavaPlayer.Services"
+        Title="{l:T 'افزودن حساب IPTV', 'Add IPTV account'}" Width="600" SizeToContent="Height"
+        WindowStyle="None" AllowsTransparency="True" Background="Transparent" ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        FontFamily="{StaticResource UiFont}" FontSize="13.5" Foreground="{DynamicResource Text}"
+        FlowDirection="{x:Static l:L.Flow}" UseLayoutRounding="True" PreviewKeyDown="OnKey">
+    <Border Margin="24" CornerRadius="{DynamicResource RadiusLarge}" Background="{DynamicResource Bg1}" BorderBrush="{DynamicResource StrokeStrong}" BorderThickness="1"
+            Effect="{StaticResource SoftShadow}" MouseLeftButtonDown="OnDrag">
+        <StackPanel Margin="26,22,26,24">
+            <Grid>
+                <StackPanel Orientation="Horizontal">
+                    <Border Width="40" Height="40" CornerRadius="12" Background="{DynamicResource AccentGradient}">
+                        <TextBlock Text="&#xE7F4;" FontFamily="{StaticResource IconFont}" FontSize="18" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
+                        <TextBlock Text="{l:T 'افزودن حساب IPTV', 'Add IPTV account'}" Style="{StaticResource H3}" FontSize="16" />
+                        <TextBlock Text="{l:T 'همان اطلاعاتی که در IPTV Smarters یا برنامه‌های دیگر وارد می‌کنید', 'The same details you enter in IPTV Smarters or other apps'}" Style="{StaticResource Faint}" />
+                    </StackPanel>
+                </StackPanel>
+                <Button Style="{StaticResource IconButton}" Content="&#xE8BB;" FontSize="11" HorizontalAlignment="Right" VerticalAlignment="Top" Click="OnCancel" />
+            </Grid>
+
+            <WrapPanel Margin="0,18,0,4">
+                <RadioButton x:Name="ModeXtream" Style="{StaticResource Segment}" GroupName="mode" Content="{l:T 'نام کاربری و رمز (Xtream)', 'Username and password (Xtream)'}" IsChecked="True" Checked="OnMode" />
+                <RadioButton x:Name="ModeM3u" Style="{StaticResource Segment}" GroupName="mode" Content="{l:T 'لینک یا فایل M3U', 'M3U link or file'}" Checked="OnMode" />
+            </WrapPanel>
+
+            <!-- Xtream -->
+            <StackPanel x:Name="XtreamPanel">
+                <TextBlock Text="{l:T 'آدرس سرور (Url)', 'Server address (URL)'}" Style="{StaticResource Dim}" Margin="2,12,0,6" />
+                <TextBox x:Name="ServerBox" MinHeight="42" Padding="12,9" FlowDirection="LeftToRight" Tag="http://example.com:8080" TextChanged="OnServerChanged" />
+                <Grid Margin="0,12,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="12" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel>
+                        <TextBlock Text="{l:T 'نام کاربری', 'Username'}" Style="{StaticResource Dim}" Margin="2,0,0,6" />
+                        <TextBox x:Name="UserBox" MinHeight="42" Padding="12,9" FlowDirection="LeftToRight" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2">
+                        <TextBlock Text="{l:T 'رمز عبور', 'Password'}" Style="{StaticResource Dim}" Margin="2,0,0,6" />
+                        <Grid>
+                            <PasswordBox x:Name="PassBox" MinHeight="42" Padding="12,9" FlowDirection="LeftToRight" />
+                            <TextBox x:Name="PassText" MinHeight="42" Padding="12,9" FlowDirection="LeftToRight" Visibility="Collapsed" />
+                            <ToggleButton x:Name="ShowPass" Style="{StaticResource OverlayToggle}" Width="34" Height="34" HorizontalAlignment="Left" Margin="4,0,0,0"
+                                          Foreground="{DynamicResource TextDim}" Content="&#xE7B3;" FontSize="13" Click="OnShowPass" ToolTip="{l:T 'نمایش رمز', 'Show password'}" FlowDirection="LeftToRight" />
+                        </Grid>
+                    </StackPanel>
+                </Grid>
+                <Grid Margin="0,14,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock x:Name="TestResult" Style="{StaticResource Dim}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="2,0,10,0" />
+                    <Button x:Name="TestButton" Grid.Column="1" Style="{StaticResource SecondaryButton}" Padding="16,8" Click="OnTest">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE703;" FontFamily="{StaticResource IconFont}" FontSize="12" VerticalAlignment="Center" />
+                            <TextBlock Text="{l:T 'آزمایش اتصال', 'Test connection'}" Margin="8,0,0,1" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                </Grid>
+            </StackPanel>
+
+            <!-- M3U -->
+            <StackPanel x:Name="M3uPanel" Visibility="Collapsed">
+                <TextBlock Text="{l:T 'لینک یا فایل فهرست (M3U / M3U8)', 'Playlist link or file (M3U / M3U8)'}" Style="{StaticResource Dim}" Margin="2,12,0,6" />
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBox x:Name="UrlBox" MinHeight="42" Padding="12,9" FlowDirection="LeftToRight" Tag="https://…/playlist.m3u" TextChanged="OnUrlChanged" />
+                    <Button Grid.Column="1" Style="{StaticResource SecondaryButton}" Content="{l:T 'انتخاب فایل', 'Choose file'}" Margin="6,0,0,0" Padding="14,8" Click="OnBrowse" />
+                </Grid>
+                <TextBlock Text="{l:T 'راهنمای برنامه (اختیاری، XMLTV)', 'Program guide (optional, XMLTV)'}" Style="{StaticResource Dim}" Margin="2,12,0,6" />
+                <TextBox x:Name="EpgBox" MinHeight="42" Padding="12,9" FlowDirection="LeftToRight" Tag="https://…/epg.xml.gz" />
+                <TextBlock Style="{StaticResource Faint}" TextWrapping="Wrap" Margin="2,6,0,0"
+                           Text="{l:T 'اگر فهرست خودش آدرس راهنما را داشته باشد (x-tvg-url) لازم نیست چیزی بنویسید.', 'If the playlist has its own guide address (x-tvg-url), there\'s no need to enter anything.'}" />
+            </StackPanel>
+
+            <TextBlock Text="{l:T 'نام دلخواه (اختیاری)', 'Custom name (optional)'}" Style="{StaticResource Dim}" Margin="2,14,0,6" />
+            <TextBox x:Name="NameBox" MinHeight="42" Padding="12,9" Tag="{l:T 'مثلاً اشتراک خانه', 'e.g. Home subscription'}" />
+            <TextBlock x:Name="ErrorText" Foreground="{DynamicResource Danger}" TextWrapping="Wrap" Margin="2,10,0,0" Visibility="Collapsed" />
+            <TextBlock Style="{StaticResource Faint}" TextWrapping="Wrap" Margin="2,10,0,0"
+                       Text="{l:T 'رمز فقط روی همین کامپیوتر و رمزگذاری‌شده ذخیره می‌شود و فقط به سرور خود سرویس فرستاده می‌شود.', 'The password is stored encrypted on this computer only and is sent only to the service\'s own server.'}" />
+
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,20,0,0">
+                <Button Style="{StaticResource GhostButton}" Content="{l:T 'انصراف', 'Cancel'}" Margin="0,0,8,0" Click="OnCancel" />
+                <Button x:Name="OkButton" Style="{StaticResource PrimaryButton}" Content="{l:T 'افزودن', 'Add'}" Padding="24,9" Click="OnOk" IsDefault="True" />
+            </StackPanel>
+        </StackPanel>
+    </Border>
+</Window>

@@ -1,0 +1,594 @@
+<UserControl x:Class="NavaPlayer.Views.LiveTvPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:l="clr-namespace:NavaPlayer.Services"
+             xmlns:c="clr-namespace:NavaPlayer.Controls"
+             FlowDirection="{x:Static l:L.Flow}">
+    <UserControl.Resources>
+        <!-- the red "on air" dot (static: an endless animation would keep the page redrawing) -->
+        <Style x:Key="LiveDot" TargetType="Ellipse">
+            <Setter Property="Width" Value="9" />
+            <Setter Property="Height" Value="9" />
+            <Setter Property="Fill" Value="#FFFF4D6A" />
+        </Style>
+
+        <!-- a channel row -->
+        <DataTemplate x:Key="ChannelTemplate">
+            <Grid Height="66" Background="Transparent" Opacity="{Binding RowOpacity}" ToolTip="{Binding Name}" ToolTipService.InitialShowDelay="900">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="40" />
+                    <ColumnDefinition Width="56" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="{Binding NumberText}" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource TextFaint}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                           Visibility="{Binding NumberVisibility}" />
+                <Ellipse Style="{StaticResource LiveDot}" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="{Binding PlayingVisibility}" />
+                <Border Grid.Column="1" Width="46" Height="46" CornerRadius="13" Background="{Binding TileBrush}" BorderBrush="{Binding TileStroke}" BorderThickness="1"
+                        HorizontalAlignment="Center" VerticalAlignment="Center" FlowDirection="LeftToRight">
+                    <Grid>
+                        <TextBlock Text="{Binding Initial}" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource TextDim}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        <Image Source="{Binding Logo}" Margin="6" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" />
+                    </Grid>
+                </Border>
+                <Grid Grid.Column="2" VerticalAlignment="Center" Margin="10,0,8,0">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <!-- RTL: column 0 is the right-hand side -->
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" MaxWidth="400" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="{Binding CleanName}" Foreground="{DynamicResource Text}" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" c:Bidi.Auto="Right" />
+                        <Border Grid.Column="1" CornerRadius="5" Padding="5,0,5,1" Margin="8,1,0,0" VerticalAlignment="Center" Background="{Binding QualityBrush}"
+                                Visibility="{Binding QualityVisibility}">
+                            <TextBlock Text="{Binding QualityText}" FontSize="9.5" FontWeight="Bold" Foreground="White" FlowDirection="LeftToRight" />
+                        </Border>
+                        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="&#xE81C;" FontFamily="{StaticResource IconFont}" FontSize="11" Foreground="{DynamicResource Accent2}" Margin="7,2,0,0"
+                                       VerticalAlignment="Center" Visibility="{Binding ArchiveVisibility}" ToolTip="{l:T 'آرشیو برنامه‌های گذشته', 'Catch-up of past programs'}" />
+                            <!-- seen carrying closed captions: Persian subtitles work here -->
+                            <Border CornerRadius="5" Padding="4,0,4,1" Margin="7,1,0,0" VerticalAlignment="Center" BorderBrush="{DynamicResource Accent2}" BorderThickness="1"
+                                    Visibility="{Binding CaptionVisibility}" ToolTip="{l:T 'زیرنویس دارد — زیرنویس فارسی زنده با «فا» (C)', 'Has captions — live translated subtitles with CC (C)'}">
+                                <TextBlock Text="CC" FontSize="9" FontWeight="Bold" Foreground="{DynamicResource Accent2}" FlowDirection="LeftToRight" />
+                            </Border>
+                        </StackPanel>
+                    </Grid>
+                    <Grid Grid.Row="1" Margin="0,3,0,0" Visibility="{Binding ProgramVisibility}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="{Binding NowText}" Style="{StaticResource Dim}" FontSize="12" TextTrimming="CharacterEllipsis" c:Bidi.Auto="Right" />
+                        <TextBlock Grid.Column="1" Text="{Binding TimeLeftText}" Style="{StaticResource Faint}" FontSize="11" Margin="12,0,0,0" VerticalAlignment="Center" />
+                    </Grid>
+                    <Grid Grid.Row="2" Height="3" Margin="0,6,0,0" Visibility="{Binding ProgramVisibility}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="{Binding DoneWidth}" />
+                            <ColumnDefinition Width="{Binding LeftWidth}" />
+                        </Grid.ColumnDefinitions>
+                        <Border Grid.ColumnSpan="2" CornerRadius="1.5" Background="{DynamicResource Bg3}" />
+                        <Border CornerRadius="1.5" Background="{DynamicResource AccentGradientH}" />
+                    </Grid>
+                </Grid>
+                <Button Grid.Column="3" Style="{StaticResource IconButton}" Content="{Binding StarGlyph}" Foreground="{Binding StarBrush}" FontSize="14"
+                        Click="OnToggleFavorite" ToolTip="{l:T 'علاقه‌مندی', 'Favorite'}" VerticalAlignment="Center" Margin="0,0,2,0" />
+            </Grid>
+        </DataTemplate>
+
+        <!-- a row of the guide grid: the channel, then its programmes on the time line -->
+        <DataTemplate x:Key="GuideRowTemplate">
+            <Grid Height="60">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="218" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Border Background="Transparent" Cursor="Hand" MouseLeftButtonUp="OnGuideChannelClick" ToolTip="{l:T 'تماشای این شبکه', 'Watch this channel'}">
+                    <Grid Margin="4,0,10,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="34" />
+                            <ColumnDefinition Width="46" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="{Binding NumberText}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextFaint}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                   Visibility="{Binding NumberVisibility}" />
+                        <Ellipse Style="{StaticResource LiveDot}" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="{Binding PlayingVisibility}" />
+                        <Border Grid.Column="1" Width="40" Height="40" CornerRadius="11" Background="{Binding TileBrush}" BorderBrush="{Binding TileStroke}" BorderThickness="1" FlowDirection="LeftToRight">
+                            <Grid>
+                                <TextBlock Text="{Binding Initial}" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource TextDim}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                <Image Source="{Binding Logo}" Margin="5" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" />
+                            </Grid>
+                        </Border>
+                        <StackPanel Grid.Column="2" VerticalAlignment="Center" Margin="9,0,0,0">
+                            <TextBlock Text="{Binding CleanName}" Foreground="{DynamicResource Text}" FontSize="13" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" c:Bidi.Auto="Right" />
+                            <TextBlock Text="{Binding HealthText}" Style="{StaticResource Faint}" FontSize="10" TextTrimming="CharacterEllipsis" />
+                            <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
+                                <Border CornerRadius="5" Padding="5,0,5,1" Background="{Binding QualityBrush}" Visibility="{Binding QualityVisibility}" Margin="0,0,6,0">
+                                    <TextBlock Text="{Binding QualityText}" FontSize="9.5" FontWeight="Bold" Foreground="White" FlowDirection="LeftToRight" />
+                                </Border>
+                                <TextBlock Text="{Binding Country}" Style="{StaticResource Faint}" FontSize="10.5" FlowDirection="LeftToRight" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+                <c:GuideRowView Grid.Column="1" Channel="{Binding Channel}" />
+            </Grid>
+        </DataTemplate>
+
+        <!-- a film / series poster -->
+        <DataTemplate x:Key="PosterTemplate">
+            <Button Style="{StaticResource GhostButton}" Padding="0" Margin="0,0,14,16" Click="OnPosterClick" Cursor="Hand" Width="156">
+                <StackPanel Width="156">
+                    <Border Width="156" Height="230" CornerRadius="12" Background="{DynamicResource Bg3}" c:RoundClip.Radius="12" FlowDirection="LeftToRight">
+                        <Grid>
+                            <TextBlock Text="{Binding Glyph}" FontFamily="{StaticResource IconFont}" FontSize="34" Foreground="{DynamicResource TextDim}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            <Image Source="{Binding Poster}" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality" />
+                            <Border VerticalAlignment="Top" HorizontalAlignment="Left" Margin="8" CornerRadius="7" Background="#CC000000" Padding="6,2,6,3"
+                                    Visibility="{Binding RatingVisibility}">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE735;" FontFamily="{StaticResource IconFont}" FontSize="10" Foreground="#FFFFC43D" VerticalAlignment="Center" />
+                                    <TextBlock Text="{Binding RatingText}" FontSize="11" Foreground="White" Margin="4,0,0,0" />
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+                    </Border>
+                    <TextBlock Text="{Binding Name}" Foreground="{DynamicResource Text}" FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap" MaxHeight="38" TextTrimming="CharacterEllipsis"
+                               Margin="2,8,2,0" c:Bidi.Auto="Right" />
+                    <TextBlock Text="{Binding Sub}" Style="{StaticResource Faint}" FontSize="11.5" Margin="2,2,2,0" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+            </Button>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <Grid Margin="22,16,22,14">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- header: title, account, sources -->
+        <Grid x:Name="TvHeader">
+            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition x:Name="TvSourceRow" Height="0"/></Grid.RowDefinitions>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel Orientation="Horizontal">
+                <Border Width="42" Height="42" CornerRadius="13" Background="{DynamicResource AccentGradient}" VerticalAlignment="Center">
+                    <TextBlock Text="&#xE7F4;" FontFamily="{StaticResource IconFont}" FontSize="19" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+                <StackPanel Margin="13,0,0,0" VerticalAlignment="Center">
+                    <TextBlock Text="{l:T 'تلویزیون زنده', 'Live TV'}" Style="{StaticResource H2}" />
+                    <TextBlock x:Name="SourceInfo" Style="{StaticResource Dim}" FontSize="12" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+            </StackPanel>
+            <StackPanel x:Name="TvSourceTools" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                <ComboBox x:Name="SourceCombo" Width="230" DisplayMemberPath="Name" SelectionChanged="OnSourceChanged" MinHeight="38" VerticalContentAlignment="Center" />
+                <Button Style="{StaticResource PrimaryButton}" Padding="13,8" Margin="8,0,0,0" Click="OnAddSource" ToolTip="{l:T 'حساب IPTV (نام کاربری و رمز) یا لینک M3U', 'IPTV account (username and password) or M3U link'}">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE710;" FontFamily="{StaticResource IconFont}" FontSize="12" VerticalAlignment="Center" />
+                        <TextBlock Text="{l:T 'افزودن حساب', 'Add account'}" Margin="8,0,0,1" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+                <Button x:Name="RemoveButton" Style="{StaticResource SecondaryButton}" Padding="12,8" Margin="6,0,0,0" Click="OnRemoveSource" ToolTip="{l:T 'حذف این حساب یا فهرست', 'Remove this account or list'}" Visibility="Collapsed">
+                    <TextBlock Text="&#xE74D;" FontFamily="{StaticResource IconFont}" FontSize="13" VerticalAlignment="Center" />
+                </Button>
+                <Button Style="{StaticResource SecondaryButton}" Padding="12,8" Margin="6,0,0,0" Click="OnRefresh" ToolTip="{l:T 'به‌روزرسانی فهرست‌ها و راهنمای برنامه', 'Refresh the lists and the program guide'}">
+                    <TextBlock Text="&#xE72C;" FontFamily="{StaticResource IconFont}" FontSize="13" VerticalAlignment="Center" />
+                </Button>
+            </StackPanel>
+        </Grid>
+
+        <!-- tabs, search -->
+        <Grid x:Name="TvFilterGrid" Grid.Row="1" Margin="0,13,0,12">
+            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition x:Name="TvSearchRow" Height="0"/></Grid.RowDefinitions>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition x:Name="TvSearchColumn" Width="320" />
+            </Grid.ColumnDefinitions>
+            <WrapPanel VerticalAlignment="Center">
+                <Button x:Name="CompactTvPlay" Content="{l:T 'نمایش پخش', 'Show player'}" Style="{StaticResource SecondaryButton}" Click="OnCompactTvPlay" Visibility="Collapsed" Margin="0,0,8,0"/>
+                <RadioButton x:Name="TabLive" Style="{StaticResource Segment}" GroupName="tvtab" IsChecked="True" Checked="OnTab" Tag="live" ToolTip="{l:T 'شبکه‌ها و پیش‌نمایش زنده', 'Channels and live preview'}">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE7F4;" FontFamily="{StaticResource IconFont}" FontSize="13" VerticalAlignment="Center" />
+                        <TextBlock Text="{l:T 'شبکه‌های زنده', 'Live channels'}" Margin="8,0,0,1" />
+                    </StackPanel>
+                </RadioButton>
+                <RadioButton x:Name="TabGuide" Style="{StaticResource Segment}" GroupName="tvtab" Checked="OnTab" Tag="guide" ToolTip="{l:T 'جدول برنامه‌های همهٔ شبکه‌ها (G)', 'Program grid for all channels (G)'}">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE787;" FontFamily="{StaticResource IconFont}" FontSize="13" VerticalAlignment="Center" />
+                        <TextBlock Text="{l:T 'جدول پخش', 'TV guide'}" Margin="8,0,0,1" />
+                    </StackPanel>
+                </RadioButton>
+                <RadioButton x:Name="TabMovies" Style="{StaticResource Segment}" GroupName="tvtab" Checked="OnTab" Tag="vod">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE8B2;" FontFamily="{StaticResource IconFont}" FontSize="13" VerticalAlignment="Center" />
+                        <TextBlock Text="{l:T 'فیلم‌ها', 'Movies'}" Margin="8,0,0,1" />
+                    </StackPanel>
+                </RadioButton>
+                <RadioButton x:Name="TabSeries" Style="{StaticResource Segment}" GroupName="tvtab" Checked="OnTab" Tag="series">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE8A9;" FontFamily="{StaticResource IconFont}" FontSize="13" VerticalAlignment="Center" />
+                        <TextBlock Text="{l:T 'سریال‌ها', 'Series'}" Margin="8,0,0,1" />
+                    </StackPanel>
+                </RadioButton>
+            </WrapPanel>
+            <TextBox x:Name="SearchBox" Grid.Column="1" MinHeight="38" Padding="12,8" Tag="{l:T 'جستجوی شبکه یا برنامه (مثلاً فوتبال)…', 'Search a channel or program (e.g. football)…'}" TextChanged="OnSearchChanged" c:Bidi.Auto="Right" />
+        </Grid>
+
+        <Grid Grid.Row="2">
+            <Grid.ColumnDefinitions>
+                <!-- wide enough for names like «Iran | Persian Music»; the viewer can drag it wider or narrower (remembered) -->
+                <ColumnDefinition x:Name="RailColumn" Width="250" MinWidth="190" MaxWidth="440" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <!-- the rail: channel groups (live, guide) or film / series categories -->
+            <Border CornerRadius="{DynamicResource Radius}" Background="{DynamicResource Bg2}" BorderBrush="{DynamicResource Stroke}" BorderThickness="1" Padding="6">
+                <Grid>
+                    <ListBox x:Name="GroupList" Style="{StaticResource PlainListBox}" SelectionChanged="OnGroupChanged">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <Grid MinHeight="40" Background="Transparent" ToolTip="{Binding Name}" ToolTipService.InitialShowDelay="700">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="30" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="26" />
+                                    </Grid.ColumnDefinitions>
+                                    <Border Width="24" Height="24" CornerRadius="7" Background="{Binding GlyphBack}" HorizontalAlignment="Center">
+                                        <TextBlock Text="{Binding Glyph}" FontFamily="{StaticResource IconFont}" FontSize="12" Foreground="{Binding GlyphBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    </Border>
+                                    <TextBlock Grid.Column="1" Text="{Binding Name}" Foreground="{DynamicResource Text}" VerticalAlignment="Center" Margin="6,4,6,4" c:Bidi.Auto="Right"
+                                               TextWrapping="Wrap" TextTrimming="CharacterEllipsis" LineHeight="18" LineStackingStrategy="BlockLineHeight" MaxHeight="36" />
+                                    <TextBlock Grid.Column="2" Text="{Binding CountText}" Style="{StaticResource Faint}" FontSize="11" VerticalAlignment="Center" Margin="0,0,6,0" />
+                                    <!-- the history groups can be emptied -->
+                                    <Button Grid.Column="3" Style="{StaticResource IconButton}" Content="&#xE74D;" FontSize="11" Width="26" Height="26" Opacity="0.6"
+                                            Visibility="{Binding ClearVisibility}" ToolTip="{Binding ClearTip}" Click="OnClearGroup" />
+                                </Grid>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                    <ListBox x:Name="CategoryList" Style="{StaticResource PlainListBox}" SelectionChanged="OnCategoryChanged" Visibility="Collapsed">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <Grid MinHeight="40" Background="Transparent" ToolTip="{Binding Name}" ToolTipService.InitialShowDelay="700">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="{Binding Name}" Foreground="{DynamicResource Text}" VerticalAlignment="Center" Margin="8,4,6,4" c:Bidi.Auto="Right"
+                                               TextWrapping="Wrap" TextTrimming="CharacterEllipsis" LineHeight="18" LineStackingStrategy="BlockLineHeight" MaxHeight="36" />
+                                    <TextBlock Grid.Column="1" Text="{Binding CountText}" Style="{StaticResource Faint}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                                </Grid>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </Grid>
+            </Border>
+
+            <!-- ===================================================== live: channels and the stage -->
+            <Grid x:Name="LivePane" Grid.Column="1" Margin="12,0,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition x:Name="TvChannelsColumn" Width="*" MinWidth="300" />
+                    <ColumnDefinition x:Name="TvStageColumn" Width="470" />
+                </Grid.ColumnDefinitions>
+                <Border CornerRadius="{DynamicResource Radius}" Background="{DynamicResource Bg2}" BorderBrush="{DynamicResource Stroke}" BorderThickness="1" Padding="6">
+                    <Grid>
+                        <ListBox x:Name="ChannelList" Style="{StaticResource PlainListBox}" ItemTemplate="{StaticResource ChannelTemplate}"
+                                 MouseDoubleClick="OnChannelDoubleClick" PreviewMouseLeftButtonUp="OnChannelClick" KeyDown="OnChannelKey"
+                                 VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" ScrollViewer.CanContentScroll="True" />
+                        <StackPanel x:Name="StatusPanel" VerticalAlignment="Center" HorizontalAlignment="Center" Visibility="Collapsed" MaxWidth="420">
+                            <TextBlock x:Name="StatusGlyph" Text="&#xE7F4;" FontFamily="{StaticResource IconFont}" FontSize="34" Foreground="{DynamicResource TextDim}" HorizontalAlignment="Center" />
+                            <TextBlock x:Name="StatusText" Style="{StaticResource Dim}" TextWrapping="Wrap" TextAlignment="Center" Margin="0,12,0,0" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <!-- the stage: the channel plays here, its light spilling around the picture -->
+                <Grid x:Name="Stage" Grid.Column="1" Margin="14,0,0,0" SizeChanged="OnStageSize">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <!-- a wash of the picture's colour behind the whole stage -->
+                    <Border x:Name="StageWash" Grid.RowSpan="4" IsHitTestVisible="False" Opacity="0" />
+                    <Grid x:Name="StageVideo" FlowDirection="LeftToRight" Margin="12,14,12,0" HorizontalAlignment="Center">
+                        <!-- the light along the picture's edges: four soft lights around the picture in the middle -->
+                        <Grid x:Name="AmbientLayer" Margin="-24,-18,-24,-30" IsHitTestVisible="False" Opacity="0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="24" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="24" />
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="18" />
+                                <RowDefinition Height="*" />
+                                <RowDefinition Height="30" />
+                            </Grid.RowDefinitions>
+                        </Grid>
+                        <Border x:Name="PreviewFrame" CornerRadius="14" Background="Black" ClipToBounds="True" SizeChanged="OnPreviewSize" Width="440" Height="248">
+                            <Grid>
+                                <!-- the native video window is placed over this slot -->
+                                <Border x:Name="PreviewSlot" Background="Black" />
+                                <StackPanel x:Name="PreviewHint" VerticalAlignment="Center" HorizontalAlignment="Center">
+                                    <TextBlock Text="&#xE768;" FontFamily="{StaticResource IconFont}" FontSize="30" Foreground="#55FFFFFF" HorizontalAlignment="Center" />
+                                    <TextBlock x:Name="PreviewHintText" Text="{l:T 'روی یک شبکه کلیک کنید', 'Click a channel'}" Foreground="#99FFFFFF" FontSize="12.5" Margin="0,10,0,0" HorizontalAlignment="Center" FlowDirection="{x:Static l:L.Flow}" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                    </Grid>
+
+                    <!-- the channel -->
+                    <Grid Grid.Row="1" Margin="4,18,4,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Border x:Name="SelTile" Width="46" Height="46" CornerRadius="13" Background="{DynamicResource Bg3}" BorderBrush="{DynamicResource Stroke}" BorderThickness="1" FlowDirection="LeftToRight">
+                            <Grid>
+                                <TextBlock x:Name="SelInitial" FontSize="19" FontWeight="Bold" Foreground="{DynamicResource TextDim}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                <Image x:Name="SelLogo" Margin="6" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" />
+                            </Grid>
+                        </Border>
+                        <StackPanel Grid.Column="1" Margin="12,0,8,0" VerticalAlignment="Center">
+                            <TextBlock x:Name="SelName" Style="{StaticResource H3}" FontSize="16.5" TextTrimming="CharacterEllipsis" c:Bidi.Auto="Right" />
+                            <TextBlock x:Name="SelMeta" Style="{StaticResource Faint}" FontSize="11.5" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
+                            <TextBlock x:Name="ChannelHealthText" Style="{StaticResource Faint}" FontSize="10.5" TextWrapping="Wrap" Margin="0,4,0,0" />
+                        </StackPanel>
+                        <Border Grid.Column="2" x:Name="LivePill" CornerRadius="9" Padding="9,3,10,4" VerticalAlignment="Center" Visibility="Collapsed">
+                            <Border.Background>
+                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                    <GradientStop Color="#FFFF4D6A" Offset="0" />
+                                    <GradientStop Color="#FFE11D48" Offset="1" />
+                                </LinearGradientBrush>
+                            </Border.Background>
+                            <StackPanel Orientation="Horizontal">
+                                <Ellipse Style="{StaticResource LiveDot}" Width="7" Height="7" Fill="White" Margin="0,1,6,0" VerticalAlignment="Center" />
+                                <TextBlock x:Name="LivePillText" Text="{l:T 'زنده', 'LIVE'}" Foreground="White" FontSize="11.5" FontWeight="Bold" />
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+
+                    <!-- actions: right under the channel, so a long programme card never pushes them out of sight -->
+                    <WrapPanel Grid.Row="2" Margin="0,12,0,0">
+                        <Button Style="{StaticResource PrimaryButton}" Padding="16,8" Margin="0,0,8,6" Click="OnFullScreen"
+                                ToolTip="{l:T 'تمام‌صفحه (Enter یا دوبار کلیک). در پخش‌کننده: ↑↓ شبکهٔ بعد و قبل · عدد = شمارهٔ شبکه · Backspace شبکهٔ قبلی · Enter فهرست شبکه‌ها · I اطلاعات برنامه · A زبان صدا · V زیرنویس · Esc برگشت', 'Full screen (Enter or double-click). In the player: ↑↓ next and previous channel · number = channel number · Backspace previous channel · Enter channel list · I program info · A audio language · V subtitles'}">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE740;" FontFamily="{StaticResource IconFont}" FontSize="12" VerticalAlignment="Center" />
+                                <TextBlock Text="{l:T 'تماشای تمام‌صفحه', 'Watch full screen'}" Margin="8,0,0,1" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="SelFav" Style="{StaticResource SecondaryButton}" Padding="11,8" Margin="0,0,6,6" Click="OnSelFavorite" ToolTip="{l:T 'علاقه‌مندی', 'Favorite'}">
+                            <TextBlock x:Name="SelFavGlyph" Text="&#xE734;" FontFamily="{StaticResource IconFont}" FontSize="13" VerticalAlignment="Center" />
+                        </Button>
+                        <Button x:Name="SelRemind" Style="{StaticResource SecondaryButton}" Padding="11,8" Margin="0,0,6,6" Click="OnSelRemind" ToolTip="{l:T 'یادآوری برنامهٔ بعدی', 'Remind me of the next program'}">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock x:Name="SelRemindGlyph" Text="&#xEA8F;" FontFamily="{StaticResource IconFont}" FontSize="13" VerticalAlignment="Center" />
+                                <TextBlock x:Name="SelRemindText" Text="{l:T 'یادآوری بعدی', 'Remind next'}" FontSize="12" Margin="7,0,0,1" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="SelMute" Style="{StaticResource SecondaryButton}" Padding="11,8" Margin="0,0,6,6" Content="&#xE767;" FontFamily="{StaticResource IconFont}" FontSize="13"
+                                Click="OnPreviewMute" ToolTip="{l:T 'صدا', 'Audio'}" />
+                        <Button Style="{StaticResource SecondaryButton}" Padding="11,8" Margin="0,0,6,6" Click="OnOpenGuide" ToolTip="{l:T 'جدول پخش همهٔ شبکه‌ها (G)', 'Program grid for all channels (G)'}">
+                            <TextBlock Text="&#xE787;" FontFamily="{StaticResource IconFont}" FontSize="13" VerticalAlignment="Center" />
+                        </Button>
+                    </WrapPanel>
+
+                    <!-- on now and the day's list: they scroll when the window is short -->
+                    <ScrollViewer x:Name="GuideScroll" Grid.Row="3" Margin="0,6,0,0" VerticalScrollBarVisibility="Auto">
+                        <StackPanel>
+                            <Border x:Name="NowCard" CornerRadius="14" Background="{DynamicResource Bg2}" BorderBrush="{DynamicResource Stroke}" BorderThickness="1"
+                                    Padding="14,11,14,12" Visibility="Collapsed">
+                                <StackPanel>
+                                    <DockPanel>
+                                        <TextBlock DockPanel.Dock="Left" x:Name="NowTime" Style="{StaticResource Faint}" FontSize="11.5" VerticalAlignment="Center" Margin="8,0,0,0" />
+                                        <StackPanel Orientation="Horizontal">
+                                            <Border Style="{StaticResource Chip}" Padding="7,1,7,2">
+                                                <TextBlock Text="{l:T 'اکنون', 'Now'}" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource AccentText}" />
+                                            </Border>
+                                            <TextBlock x:Name="NowLeft" Foreground="{DynamicResource Accent2}" FontSize="11.5" FontWeight="SemiBold" Margin="8,0,0,0" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                    </DockPanel>
+                                    <TextBlock x:Name="NowTitle" Foreground="{DynamicResource Text}" FontSize="14.5" FontWeight="Bold" TextWrapping="Wrap" MaxHeight="42" TextTrimming="CharacterEllipsis" Margin="0,7,0,0" c:Bidi.Auto="Right" />
+                                    <Grid Height="5" Margin="0,9,0,0">
+                                        <Border CornerRadius="2.5" Background="{DynamicResource Bg3}" />
+                                        <Border x:Name="NowBar" CornerRadius="2.5" Background="{DynamicResource AccentGradientH}" HorizontalAlignment="Left" Width="0" />
+                                    </Grid>
+                                    <TextBlock x:Name="NowDesc" Style="{StaticResource Dim}" FontSize="12" TextWrapping="Wrap" MaxHeight="34" TextTrimming="CharacterEllipsis" Margin="0,8,0,0" c:Bidi.Auto="Right" />
+                                    <TextBlock x:Name="NextText" Style="{StaticResource Faint}" FontSize="11.5" TextTrimming="CharacterEllipsis" Margin="0,6,0,0" c:Bidi.Auto="Right" />
+                                </StackPanel>
+                            </Border>
+                            <ItemsControl x:Name="GuideList" Margin="0,8,0,0">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Button Style="{StaticResource GhostButton}" Padding="8,7" HorizontalContentAlignment="Stretch" Click="OnGuideClick" IsEnabled="{Binding Playable}" Margin="0,0,0,2"
+                                                ToolTip="{Binding Hint}">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="50" />
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Text="{Binding TimeText}" Foreground="{Binding TimeBrush}" FontSize="12.5" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                                <TextBlock Grid.Column="1" Text="{Binding Title}" Foreground="{Binding TitleBrush}" FontSize="12.5" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" c:Bidi.Auto="Right" />
+                                                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="6,0,0,0">
+                                                    <TextBlock Text="{Binding Glyph}" FontFamily="{StaticResource IconFont}" FontSize="11" Foreground="{DynamicResource Accent2}" VerticalAlignment="Center" Margin="0,1,5,0" />
+                                                    <TextBlock Text="{Binding Tag}" Style="{StaticResource Faint}" FontSize="11" VerticalAlignment="Center" />
+                                                </StackPanel>
+                                            </Grid>
+                                        </Button>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Grid>
+            </Grid>
+
+            <!-- ===================================================== the guide grid -->
+            <Border x:Name="GuidePane" Grid.Column="1" Margin="12,0,0,0" Visibility="Collapsed" CornerRadius="{DynamicResource Radius}" Background="{DynamicResource Bg2}"
+                    BorderBrush="{DynamicResource Stroke}" BorderThickness="1" Padding="8,10,8,6">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <Grid Margin="6,0,6,6">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock x:Name="GuideRange" Style="{StaticResource H3}" FontSize="15" />
+                            <TextBlock x:Name="GuideHint" Style="{StaticResource Faint}" FontSize="11.5" Margin="0,2,0,0"
+                                       Text="{l:T 'برنامهٔ در حال پخش را بزنید تا ببینید · برنامهٔ گذشته از آرشیو پخش می‌شود · روی برنامهٔ بعدی بزنید تا هنگام شروع خبرتان کنیم', 'Click a program on air to watch it · past programs play from catch-up · click an upcoming one and we\'ll let you know when it starts'}" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Button Style="{StaticResource SecondaryButton}" Padding="11,7" Click="OnGuideEarlier" ToolTip="{l:T 'زودتر', 'Earlier'}">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE76C;" FontFamily="{StaticResource IconFont}" FontSize="11" VerticalAlignment="Center" FlowDirection="LeftToRight" />
+                                    <TextBlock Text="{l:T 'زودتر', 'Earlier'}" Margin="6,0,0,1" FontSize="12" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+                            <Button Style="{StaticResource PrimaryButton}" Padding="13,7" Margin="6,0,6,0" Click="OnGuideNow" Content="{l:T 'اکنون', 'Now'}" FontSize="12" />
+                            <Button Style="{StaticResource SecondaryButton}" Padding="11,7" Click="OnGuideLater" ToolTip="{l:T 'بعدتر', 'Later'}">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="{l:T 'بعدتر', 'Later'}" Margin="0,0,6,1" FontSize="12" VerticalAlignment="Center" />
+                                    <TextBlock Text="&#xE76B;" FontFamily="{StaticResource IconFont}" FontSize="11" VerticalAlignment="Center" FlowDirection="LeftToRight" />
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+                    </Grid>
+                    <Grid Grid.Row="1" Height="34">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="218" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <c:GuideRuler x:Name="Ruler" Grid.Column="1" />
+                    </Grid>
+                    <ListBox x:Name="GuideGrid" Grid.Row="2" Style="{StaticResource PlainListBox}" ItemTemplate="{StaticResource GuideRowTemplate}"
+                             VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" ScrollViewer.CanContentScroll="True" />
+                    <StackPanel x:Name="GuideStatus" Grid.Row="2" VerticalAlignment="Center" HorizontalAlignment="Center" Visibility="Collapsed" MaxWidth="440">
+                        <TextBlock Text="&#xE787;" FontFamily="{StaticResource IconFont}" FontSize="34" Foreground="{DynamicResource TextDim}" HorizontalAlignment="Center" />
+                        <TextBlock x:Name="GuideStatusText" Style="{StaticResource Dim}" TextWrapping="Wrap" TextAlignment="Center" Margin="0,12,0,0" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- ===================================================== films and series -->
+            <Grid x:Name="LibraryPane" Grid.Column="1" Margin="14,0,0,0" Visibility="Collapsed">
+                <ScrollViewer x:Name="PosterScroll" VerticalScrollBarVisibility="Auto" ScrollChanged="OnPosterScroll">
+                    <StackPanel>
+                        <ItemsControl x:Name="PosterList" ItemTemplate="{StaticResource PosterTemplate}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <WrapPanel />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                        </ItemsControl>
+                        <Button x:Name="MoreButton" Style="{StaticResource SecondaryButton}" Content="{l:T 'نمایش بیشتر', 'Show more'}" HorizontalAlignment="Center" Padding="22,8" Margin="0,4,0,12"
+                                Click="OnMore" Visibility="Collapsed" />
+                    </StackPanel>
+                </ScrollViewer>
+                <StackPanel x:Name="LibraryStatus" VerticalAlignment="Center" HorizontalAlignment="Center" Visibility="Collapsed" MaxWidth="420">
+                    <TextBlock x:Name="LibraryGlyph" Text="&#xE8B2;" FontFamily="{StaticResource IconFont}" FontSize="34" Foreground="{DynamicResource TextDim}" HorizontalAlignment="Center" />
+                    <TextBlock x:Name="LibraryText" Style="{StaticResource Dim}" TextWrapping="Wrap" TextAlignment="Center" Margin="0,12,0,0" />
+                </StackPanel>
+
+                <!-- details of a film / series -->
+                <Border x:Name="DetailPanel" CornerRadius="{DynamicResource RadiusLarge}" Background="{DynamicResource Bg1}" BorderBrush="{DynamicResource StrokeStrong}" BorderThickness="1"
+                        Visibility="Collapsed" Effect="{StaticResource SoftShadow}">
+                    <Grid Margin="22">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="210" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Border Width="210" Height="310" CornerRadius="14" Background="{DynamicResource Bg3}" c:RoundClip.Radius="14" VerticalAlignment="Top" FlowDirection="LeftToRight">
+                            <Grid>
+                                <TextBlock x:Name="DetailGlyph" Text="&#xE8B2;" FontFamily="{StaticResource IconFont}" FontSize="40" Foreground="{DynamicResource TextDim}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                <Image x:Name="DetailPoster" Stretch="UniformToFill" />
+                            </Grid>
+                        </Border>
+                        <Grid Grid.Column="1" Margin="22,0,0,0">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                            </Grid.RowDefinitions>
+                            <Grid>
+                                <TextBlock x:Name="DetailTitle" Style="{StaticResource H2}" TextWrapping="Wrap" Margin="0,0,40,0" c:Bidi.Auto="Right" />
+                                <Button Style="{StaticResource IconButton}" Content="&#xE8BB;" FontSize="11" HorizontalAlignment="Right" VerticalAlignment="Top" Click="OnCloseDetail" ToolTip="{l:T 'بستن (Esc)', 'Close (Esc)'}" />
+                            </Grid>
+                            <TextBlock x:Name="DetailMeta" Grid.Row="1" Style="{StaticResource Dim}" Margin="0,6,0,0" TextWrapping="Wrap" />
+                            <TextBlock x:Name="DetailPlot" Grid.Row="2" Foreground="{DynamicResource Text}" TextWrapping="Wrap" Margin="0,12,0,0" MaxHeight="120" TextTrimming="CharacterEllipsis" LineHeight="22" c:Bidi.Auto="Right" />
+                            <WrapPanel Grid.Row="3" Margin="0,16,0,0">
+                                <Button x:Name="DetailPlay" Style="{StaticResource PrimaryButton}" Padding="20,9" Margin="0,0,8,8" Click="OnDetailPlay">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="&#xE768;" FontFamily="{StaticResource IconFont}" FontSize="12" VerticalAlignment="Center" FlowDirection="LeftToRight" />
+                                        <TextBlock x:Name="DetailPlayText" Text="{l:T 'پخش', 'Play'}" Margin="8,0,0,1" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </Button>
+                                <WrapPanel x:Name="SeasonPanel" VerticalAlignment="Center" />
+                            </WrapPanel>
+                            <ListBox x:Name="EpisodeList" Grid.Row="4" Style="{StaticResource PlainListBox}" Margin="0,8,0,0" Visibility="Collapsed" MouseDoubleClick="OnEpisodeDoubleClick" KeyDown="OnEpisodeKey">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid Height="50" Background="Transparent">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="44" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <Border Width="32" Height="32" CornerRadius="9" Background="{DynamicResource Bg3}">
+                                                <TextBlock Text="{Binding NumberText}" Foreground="{DynamicResource Text}" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                            </Border>
+                                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="8,0,8,0">
+                                                <TextBlock Text="{Binding Title}" Foreground="{DynamicResource Text}" TextTrimming="CharacterEllipsis" c:Bidi.Auto="Right" />
+                                                <TextBlock Text="{Binding Sub}" Style="{StaticResource Faint}" FontSize="11.5" TextTrimming="CharacterEllipsis" />
+                                            </StackPanel>
+                                            <TextBlock Grid.Column="2" Text="&#xE768;" FontFamily="{StaticResource IconFont}" FontSize="12" Foreground="{DynamicResource Accent}" VerticalAlignment="Center" Margin="0,0,8,0" FlowDirection="LeftToRight" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </Grid>
+                    </Grid>
+                </Border>
+            </Grid>
+            <!-- drag to make the rail wider or narrower -->
+            <GridSplitter Grid.Column="1" HorizontalAlignment="Left" Width="12" ResizeDirection="Columns" ResizeBehavior="PreviousAndCurrent"
+                          Cursor="SizeWE" Focusable="False" DragCompleted="OnRailResized" MouseDoubleClick="OnRailReset"
+                          ToolTip="{l:T 'برای پهن یا باریک کردن ستون دسته‌ها بکشید (دوبار کلیک: اندازهٔ پیش‌فرض)', 'Drag to widen or narrow the category column (double-click: default width)'}">
+                <GridSplitter.Template>
+                    <ControlTemplate TargetType="GridSplitter">
+                        <Grid Background="Transparent">
+                            <Border x:Name="Bar" Width="3" CornerRadius="1.5" Margin="0,24" HorizontalAlignment="Center" Background="Transparent" />
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bar" Property="Background" Value="{DynamicResource AccentSoft}" />
+                            </Trigger>
+                            <Trigger Property="IsDragging" Value="True">
+                                <Setter TargetName="Bar" Property="Background" Value="{DynamicResource Accent}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </GridSplitter.Template>
+            </GridSplitter>
+        </Grid>
+    </Grid>
+</UserControl>

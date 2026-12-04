@@ -1,0 +1,11 @@
+# build output
+bin/
+obj/
+dist/
+*.user
+.vs/
+
+# not kept in git: native engine, downloaded tools, test clips (see README)
+native/*.dll
+tools/*.exe
+test-media/

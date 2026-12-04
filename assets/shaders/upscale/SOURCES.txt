@@ -1,0 +1,10 @@
+Live-action upscaling shaders (mpv/libplacebo user shaders), used unmodified.
+All three are licensed under the GNU LGPL v3 or later (LICENSE-LGPL-3.0.txt, which
+supplements the GNU GPL v3 in LICENSE-GPL-3.0.txt).
+
+FSRCNNX_x2_8-0-4-1.glsl  - igv, FSRCNN-TensorFlow release 1.1
+                           https://github.com/igv/FSRCNN-TensorFlow
+KrigBilateral.glsl       - Shiandow / igv
+                           https://gist.github.com/igv/a015fc885d5c22e6891820ad89555637
+ravu-lite-ar-r3.hook     - bjin, mpv-prescalers (master)
+                           https://github.com/bjin/mpv-prescalers
