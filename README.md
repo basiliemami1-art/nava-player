@@ -17,12 +17,9 @@
   <a href="#privacy">Privacy</a>
 </p>
 
-<p align="center">
-  <a href="../../releases/latest/download/nava-player-intro.mp4">
-    <img src="docs/images/video-poster.jpg" width="860" alt="Watch the two-minute introduction video">
-  </a><br>
-  <sub>▶ Two-minute introduction (the film playing inside the player is generated, not real footage)</sub>
-</p>
+https://github.com/user-attachments/assets/cd97f60c-763e-44b1-8e6a-4f46aa1c06c3
+
+<p align="center"><sub>▶ Two-minute introduction — press play. The film playing inside the player is generated for the demo, not real footage.</sub></p>
 
 ---
 
