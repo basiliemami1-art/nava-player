@@ -1,25 +1,85 @@
 <p align="center">
-  <img src="src/NavaPlayer/Assets/logo-256.png" width="112" alt="Nava Player logo">
-</p>
-
-<h1 align="center">Nava Player</h1>
-
-<p align="center">
-  <b>Everything you watch — in your language.</b><br>
-  A media player for Windows with smart translated subtitles, an AI voice-over, real-time picture enhancement,<br>
-  YouTube, online links, live TV and a library for your movies, series and music.
+  <a href="../../releases/latest"><img src="docs/images/hero.jpg" alt="Nava Player — everything you watch, in your language" width="100%"></a>
 </p>
 
 <p align="center">
-  <a href="../../releases/latest"><b>Download for Windows</b></a> ·
+  <a href="../../releases/latest"><img src="https://img.shields.io/github/v/release/basiliemami1-art/nava-player?label=release&color=7c5cff" alt="Latest release"></a>
+  <a href="../../actions/workflows/build.yml"><img src="https://img.shields.io/github/actions/workflow/status/basiliemami1-art/nava-player/build.yml?branch=main&label=CI&logo=github" alt="CI status"></a>
+  <a href="../../releases"><img src="https://img.shields.io/github/downloads/basiliemami1-art/nava-player/total?label=downloads&color=22d3ee" alt="Total downloads"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/basiliemami1-art/nava-player?color=0a7bbb" alt="License: GPL-3.0"></a>
+  <img src="https://img.shields.io/badge/Windows-10%20%7C%2011%20x64-0078d4" alt="Windows 10 and 11, 64-bit">
+  <img src="https://img.shields.io/badge/.NET-10-512bd4?logo=dotnet&logoColor=white" alt=".NET 10">
+  <img src="https://img.shields.io/badge/subtitles-20%20languages-ec4899" alt="Subtitles in 20 languages">
+</p>
+
+<p align="center">
+  <a href="../../releases/latest"><img src="https://img.shields.io/badge/%E2%AC%87%20Download%20for%20Windows-free-7c5cff?style=for-the-badge" alt="Download for Windows" height="38"></a>
+  &nbsp;
+  <a href="../../releases"><img src="https://img.shields.io/github/downloads/basiliemami1-art/nava-player/total?style=for-the-badge&label=downloaded&color=1e293b" alt="Times downloaded" height="38"></a>
+</p>
+
+<p align="center"><sub>Windows 10 (1809) or 11 · 64-bit · .NET runtime included · no account, no ads</sub></p>
+
+<p align="center">
+  <a href="#-see-it-in-two-minutes">Video</a> ·
+  <a href="#-highlights">Highlights</a> ·
   <a href="#features">Features</a> ·
+  <a href="#install">Install</a> ·
+  <a href="#privacy">Privacy</a> ·
   <a href="#build-from-source">Build from source</a> ·
-  <a href="#privacy">Privacy</a>
+  <a href="#faq">FAQ</a>
 </p>
+
+## ▶ See it in two minutes
 
 https://github.com/user-attachments/assets/cd97f60c-763e-44b1-8e6a-4f46aa1c06c3
 
-<p align="center"><sub>▶ Two-minute introduction — press play. The film playing inside the player is generated for the demo, not real footage.</sub></p>
+<p align="center"><sub>The film playing inside the player is generated for the demo, not real footage.</sub></p>
+
+## ✨ Highlights
+
+<table>
+<tr>
+<td width="33%" valign="top">
+
+### 🌍 Your language
+Any subtitle — file, embedded track, link or YouTube — **translated live** into one of **20 languages**, with a bilingual mode.
+
+</td>
+<td width="33%" valign="top">
+
+### 🎙️ AI voice-over
+Translated lines **read aloud** in a natural neural voice while the film’s own sound steps back.
+
+</td>
+<td width="33%" valign="top">
+
+### 🖼️ Sharper picture
+**AI upscaling** (RTX Video, Intel VSR, Anime4K), old-film restoration and HDR — tuned to your GPU.
+
+</td>
+</tr>
+<tr>
+<td width="33%" valign="top">
+
+### 📚 Library &amp; music
+Movies and series with **missing episodes**, watch state that survives renames, and music by artist and album.
+
+</td>
+<td width="33%" valign="top">
+
+### 📺 YouTube, links &amp; TV
+YouTube with your account, links from **1000+ sites**, and **live TV** with a program guide.
+
+</td>
+<td width="33%" valign="top">
+
+### 🧰 Subtitle toolkit
+Online search, **automatic sync** to the audio, editing, quality fixes and burn-in.
+
+</td>
+</tr>
+</table>
 
 ---
 
@@ -68,11 +128,22 @@ Search subtitles online (OpenSubtitles, SubDL, SubSource), **sync to the audio a
 - **Ten skins**, Windows 11 Mica, media keys, jump lists, sleep timer, screenshots.
 - **English or Persian (فارسی)** interface — switch in Settings.
 
-| Home | Quick search | Skins and language |
-|---|---|---|
-| ![Home](docs/images/home.jpg) | ![Quick search](docs/images/quick-search.jpg) | ![Skins and language](docs/images/skins-and-language.jpg) |
+### Screenshots
+
+<table>
+<tr>
+<td width="50%"><img src="docs/images/home.jpg" alt="Home"><br><p align="center"><sub><b>Home</b> — continue watching and quick starts</sub></p></td>
+<td width="50%"><img src="docs/images/quick-search.jpg" alt="Quick search"><br><p align="center"><sub><b>Quick search</b> — every command, file and channel</sub></p></td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/images/skins-and-language.jpg" alt="Skins and language"><br><p align="center"><sub><b>Ten skins</b> and the English/فارسی switch</sub></p></td>
+<td width="50%"><img src="docs/images/picture.jpg" alt="Picture settings"><br><p align="center"><sub><b>Picture</b> — real-time enhancement and AI upscaling</sub></p></td>
+</tr>
+</table>
 
 ## Install
+
+<a href="../../releases/latest"><img src="https://img.shields.io/badge/%E2%AC%87%20Download%20for%20Windows-latest%20release-7c5cff?style=for-the-badge" alt="Download for Windows" height="34"></a>
 
 Download the latest release from the [Releases page](../../releases/latest):
 
@@ -136,8 +207,48 @@ Then build the installer with [Inno Setup 6](https://jrsoftware.org/isinfo.php):
 
 Every interface string is written in both languages next to each other — `L.T("فارسی", "English")` in C# and `{l:T 'فارسی', 'English'}` in XAML. `tools/i18n/leftover.py` lists strings that still have only one language.
 
+## FAQ
+
+<details>
+<summary><b>Is Nava free?</b></summary>
+
+Yes — free and open source under the GPL-3.0. No account, no ads, no telemetry.
+</details>
+
+<details>
+<summary><b>Windows SmartScreen warns me about the installer. Is it safe?</b></summary>
+
+The installer is not code-signed yet, so Windows doesn’t recognise it. Choose **More info → Run anyway**. You can check the file against the SHA-256 checksum on the release page, or build Nava yourself from this source.
+</details>
+
+<details>
+<summary><b>Do I need an API key?</b></summary>
+
+No. Smart subtitles work out of the box with Google Translate. A free **Gemini** key gives more fluent, context-aware translations and the smart assistant; a free **TMDB** key adds posters and synopses.
+</details>
+
+<details>
+<summary><b>Does Nava upload my videos?</b></summary>
+
+No. Your files never leave your PC. Only subtitle text goes to the translation engine you choose, and translated lines go to the speech service for the voice-over — see [Privacy](#privacy).
+</details>
+
+<details>
+<summary><b>Which languages are supported?</b></summary>
+
+The interface is in English and Persian (فارسی). Subtitles and the voice-over can target 20 languages: English, Persian, Arabic, Spanish, French, German, Italian, Portuguese, Russian, Ukrainian, Polish, Dutch, Turkish, Hindi, Urdu, Indonesian, Vietnamese, Chinese, Japanese and Korean.
+</details>
+
 ## License
 
 Nava Player is free software under the **GNU General Public License v3.0** — see [LICENSE](LICENSE). It uses [mpv](https://mpv.io) (libmpv, GPL), [FFmpeg](https://ffmpeg.org), [yt-dlp](https://github.com/yt-dlp/yt-dlp), QuickJS-NG, Anime4K, ArtCNN, FSRCNNX, RAVU, KrigBilateral and the Vazirmatn font; their licenses are listed in [installer/THIRD-PARTY-NOTICES.txt](installer/THIRD-PARTY-NOTICES.txt).
 
 YouTube, Gemini and Google Translate are services of Google LLC; NVIDIA RTX Video, Intel VSR and Microsoft neural voices belong to their owners. Nava Player is an independent project and is not affiliated with any of them.
+
+---
+
+<p align="center">
+  <img src="src/NavaPlayer/Assets/logo-256.png" width="48" alt=""><br>
+  <sub>If Nava helps you watch in your language, a ⭐ helps others find it.</sub><br>
+  <sub><a href="../../issues/new">Report a problem</a> · <a href="CHANGELOG.md">Changelog</a> · <a href="../../releases">All releases</a></sub>
+</p>
