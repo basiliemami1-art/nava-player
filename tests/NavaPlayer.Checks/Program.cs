@@ -807,6 +807,11 @@ internal static class Program
         SettingsService.Current.MediaFolders = new() { folder, Path.Combine(_root, "music") };
         MediaCatalog.Initialize(); Pump(MediaCatalog.RefreshAsync());
         Check(MediaCatalog.Entries.Count(e => !e.Missing && !e.Audio) == 2 && MediaCatalog.Entries.Count(e => e.Audio) == 4, "Catalog indexes supported video and music without text files");
+        // a scan that resumes late must not cancel a newer one, and an awaited scan returns only when the newest is done
+        var racing = new[] { MediaCatalog.RefreshAsync(), MediaCatalog.RefreshAsync(), MediaCatalog.RefreshAsync() };
+        Pump(racing[0]);
+        Check(racing.All(t => t.IsCompleted) && !MediaCatalog.IsScanning && MediaCatalog.Entries.Count(e => !e.Missing && !e.Audio) == 2,
+            "Overlapping catalog scans finish together with the newest result");
         Check(MediaCatalog.Entries.First(e => e.Path == file).Episode == 1, "Catalog parses series episodes");
         var history = HistoryService.Touch(file, "Example", "file", 100); history.Position = 35; MediaProgressStore.Remember(history);
         var renamed = Path.Combine(folder, "Example.Show.S01E01.renamed.1080p.mkv"); File.Move(file, renamed);
@@ -1243,8 +1248,12 @@ internal static class Program
         Check((vm.DialogueBoost, vm.LoudnessMode) == audio && vm.EqBands[4].Gain == 4, "Undo restores audio mode and preserves manual EQ");
         vm.EqBands[4].Gain = gain;
         page.OpenDrawer("video");
+        // what Cinema asks for, without the frame-time guard (a machine without a GPU, such as a CI runner,
+        // drops frames and the guard correctly lightens the scalers)
+        bool adaptive = vm.Adaptive; vm.Adaptive = false;
         drawer.VideoCinema.IsChecked = true;
         Until(() => vm.Mpv.GetString("dscale") == "lanczos" && vm.Mpv.GetString("linear-downscaling") == "yes", "Cinema activates linear-light SDR downscaling");
+        vm.Adaptive = adaptive;
         Shot(Window.GetWindow(drawer), "modes-video");
         var modes = drawer.Anime4KPanel.Children.OfType<RadioButton>().ToList();
         Check(modes.Count == 7 && modes.All(b => b.ToolTip is string { Length: > 0 and < 64 }),

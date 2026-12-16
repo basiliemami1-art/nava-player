@@ -286,10 +286,33 @@ public static class MediaCatalog
         public int Compare(CatalogEntry? a, CatalogEntry? b) => NaturalComparer.Instance.Compare(a?.Path, b?.Path);
     }
 
-    public static async Task RefreshAsync()
+    private static int _refreshGeneration;
+    private static Task _latestRefresh = Task.CompletedTask;
+
+    /// <summary>
+    /// Rescans the folders. The newest request wins: an older one that has not started yet steps aside, and
+    /// every caller's task completes only when the newest scan has finished.
+    /// </summary>
+    public static Task RefreshAsync()
+    {
+        int generation = Interlocked.Increment(ref _refreshGeneration);
+        var task = RefreshCoreAsync(generation);
+        _latestRefresh = task;
+        return UntilLatestAsync(task);
+    }
+
+    private static async Task UntilLatestAsync(Task task)
+    {
+        await task;
+        while (_latestRefresh != task) { task = _latestRefresh; await task; }
+    }
+
+    private static async Task RefreshCoreAsync(int generation)
     {
         // what was indexed before is the base of the scan (unchanged files are not read again)
         if (!_load.IsCompleted) await _load;
+        // a newer request came in while this one waited: that one scans
+        if (generation != Volatile.Read(ref _refreshGeneration)) return;
         _scan?.Cancel();
         var cts = _scan = new CancellationTokenSource();
         var roots = SettingsService.Current.MediaFolders.Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
