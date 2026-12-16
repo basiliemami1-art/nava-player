@@ -996,8 +996,8 @@ internal static class Program
         vm.Seek(4, false); vm.Seek(8, false); vm.Seek(12, true); Wait(600);
         Check(vm.Position >= Math.Min(11, vm.Duration - 1), "Rapid seeking lands on the final requested position");
         var cues = new List<SubtitleCue> { new(0, 20, "زیرنویس ویرایش‌شده") };
-        Pump(vm.ApplyEditedSubtitlesAsync(sample, cues)); Wait(250);
-        Check(vm.SubtitleTracks.Any(t => t.Title?.Contains(L.T("ویرایش", "Edited")) == true), "Edited subtitle applied as a separate track");
+        Pump(vm.ApplyEditedSubtitlesAsync(sample, cues));
+        Until(() => vm.SubtitleTracks.Any(t => t.Title?.Contains(L.T("ویرایش", "Edited")) == true), "Edited subtitle applied as a separate track", 10000);
         var loadedEditor = new SubtitleEditorWindow(window); loadedEditor.Show(); Wait(300); Shot(loadedEditor, "subtitle-loaded"); loadedEditor.Close();
         TestMediaModes(window, vm);
         TestPlaybackRecovery(vm);

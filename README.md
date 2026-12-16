@@ -222,7 +222,7 @@ powershell -ExecutionPolicy Bypass -File tests\make-test-media.ps1
 dotnet run --project tests/NavaPlayer.Checks/NavaPlayer.Checks.csproj -c Release
 ```
 
-Set `NAVA_LANG=fa` to run them with the Persian interface (and `NAVA_TEST_AO=null` on a PC without a sound card). GitHub Actions runs them in both languages on every push (`.github/workflows/checks.yml`).
+Set `NAVA_LANG=fa` to run them with the Persian interface (and `NAVA_TEST_AO=null` on a PC without a sound card, `NAVA_TEST_NO_GPU=1` without a graphics card). GitHub Actions runs them in both languages on every push (`.github/workflows/checks.yml`).
 
 ### Release build
 
