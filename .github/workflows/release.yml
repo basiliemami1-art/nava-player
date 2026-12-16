@@ -159,7 +159,15 @@ jobs:
           $sums = Get-Content "dist/SHA256SUMS-$v.txt" -Raw
           $signed = if ($env:SIGNING -eq 'true') { "Both files are code-signed. Free code signing provided by SignPath.io, certificate by SignPath Foundation ([code signing policy](https://github.com/${env:GITHUB_REPOSITORY}#code-signing-policy))." } else { "These files are not code-signed yet, so Windows SmartScreen may warn before the first run." }
           @"
+          ![Nava Player](https://raw.githubusercontent.com/$env:GITHUB_REPOSITORY/$env:TAG/docs/images/social.jpg)
+
+          **[Windows installer](https://github.com/$env:GITHUB_REPOSITORY/releases/download/$env:TAG/NavaPlayer-Setup-$v.exe)** · **[Portable ZIP](https://github.com/$env:GITHUB_REPOSITORY/releases/download/$env:TAG/NavaPlayer-Portable-$v.zip)**
+
+          Windows 10 (1809+) or 11 · x64 · .NET included · [Installation and verification](https://github.com/$env:GITHUB_REPOSITORY#install)
+
           $body
+
+          [Changelog](https://github.com/$env:GITHUB_REPOSITORY/blob/$env:TAG/CHANGELOG.md) · [Privacy](https://github.com/$env:GITHUB_REPOSITORY#privacy)
 
           <details><summary>Checksums and provenance</summary>
 

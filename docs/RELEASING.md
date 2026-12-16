@@ -70,3 +70,10 @@ After the first winget version is accepted, `winget install Nava.NavaPlayer` wor
 ## Pinned third-party files
 
 `.github/scripts/fetch-deps.ps1` lists the URL and SHA-256 of libmpv, yt-dlp, QuickJS-NG, ffmpeg (used only for the test clips) and Inno Setup. To update one, change its URL, file name and SHA-256 together. GitHub shows each release file's SHA-256 on the release page.
+
+
+## Publication checklist
+
+Include a screenshot or short demo of the main improvement in the version notes. The draft template adds the cover, installer, portable ZIP and verification links. After publication, **Refresh download links** checks the latest stable release and updates only the versioned download URLs on main. Run that workflow manually after repairing missing assets or changing which release is latest. Update the editorial highlights separately when a new tour or feature ships.
+
+The 1280 × 640 repository social preview is in [images/social.jpg](images/social.jpg).

@@ -4,3 +4,6 @@
 *.ico binary
 *.ttf binary
 *.mp4 binary
+
+*.webp binary
+.github/scripts/downloads.py text eol=lf
