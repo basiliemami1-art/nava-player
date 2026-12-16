@@ -62,7 +62,8 @@ public sealed partial class PlayerViewModel
     }
     /// <summary>
     /// Automated checks on a machine without a GPU (CI runners, NAVA_TEST_NO_GPU=1): every frame is slow there,
-    /// so the guard would lighten everything and the checks could not see what each setting asks for.
+    /// so the guard would lighten everything and the checks could not see what each setting asks for. The guard
+    /// then sees the frame times of a fast GPU.
     /// </summary>
     private static bool SoftwareRenderedTest => MainWindow.IsTestMode && Environment.GetEnvironmentVariable("NAVA_TEST_NO_GPU") is "1";
     private bool _performanceLimited => Adaptive && _budget.Level == RenderBudget.Quality.Minimal;
@@ -176,7 +177,8 @@ public sealed partial class PlayerViewModel
                 _starvedSamples = 0;
                 WatchSync(s.Av, now);
                 var before = _budget.Steps.ToArray();
-                if (Adaptive && !IsAudioOnly && !SoftwareRenderedTest && _budget.Sample(s.RenderMs, s.Fps, delta, s.P99Ms, s.Costs, ShedWouldChange))
+                if (SoftwareRenderedTest) { s = s with { RenderMs = 1, P99Ms = 1 }; delta = 0; }
+                if (Adaptive && !IsAudioOnly && _budget.Sample(s.RenderMs, s.Fps, delta, s.P99Ms, s.Costs, ShedWouldChange))
                 {
                     var added = _budget.Steps.Except(before).ToArray();
                     var removed = before.Except(_budget.Steps).ToArray();
