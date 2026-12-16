@@ -5,6 +5,7 @@
 - **Changes are always kept.** If saved data can't be read (a key from another PC, a damaged file, a file held by another program), Nava keeps the old file as a backup and tells you once. Saving then continues as usual; before, it stopped without notice.
 - **In-app updates.** *Install update* downloads the new installer, checks it against GitHub's published SHA-256 (and its signature once releases are signed), and updates and reopens Nava. Portable copies get the verified ZIP.
 - **Welcome screen** on a new installation: interface language, opt-in online features (each says what it sends), optional Gemini key.
+- **Library.** Overlapping folder scans no longer leave the library empty until the next scan.
 - **Screen readers.** Every button, icon-only ones included, has an accessible name.
 - **Builds.**
   - GitHub Actions runs the automated checks in English and Persian.
