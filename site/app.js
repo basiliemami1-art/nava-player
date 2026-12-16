@@ -1,0 +1,557 @@
+import { REPO, LANGS, HERO, CUES, DEMO_LENGTH, GLOSS, CHAPTERS, SKINS, KEYS, ONLINE, FA, UI } from './data.js';
+
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const root = document.documentElement;
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const store = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* private mode */ } } };
+
+let lang = root.lang === 'fa' ? 'fa' : 'en';
+const ui = () => UI[lang];
+const langInfo = (code) => LANGS.find((l) => l.code === code);
+const nf = () => new Intl.NumberFormat(lang === 'fa' ? 'fa-IR' : 'en-US');
+const digits = (s) => (lang === 'fa' ? String(s).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[d]) : String(s));
+const clock = (sec) => { const s = Math.max(0, Math.floor(sec)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+/** Runs a DOM change as a view transition where the browser has them (and motion is welcome). */
+const transition = (fn) => {
+  if (!document.startViewTransition || reduceMotion.matches || document.hidden) return fn();
+  const vt = document.startViewTransition(fn);
+  // a transition that is skipped (another one started) still applies the change; nothing to report
+  for (const p of [vt.ready, vt.finished, vt.updateCallbackDone]) p.catch(() => {});
+  return vt;
+};
+
+/* ============================================================== language of the page */
+function applyLanguage() {
+  root.lang = lang;
+  root.dir = lang === 'fa' ? 'rtl' : 'ltr';
+  for (const el of $$('[data-i18n]')) {
+    el.dataset.en ??= el.textContent;
+    el.textContent = lang === 'fa' ? FA[el.dataset.i18n] ?? el.dataset.en : el.dataset.en;
+  }
+  for (const el of $$('[data-i18n-html]')) {
+    el.dataset.en ??= el.innerHTML;
+    el.innerHTML = lang === 'fa' ? FA[el.dataset.i18nHtml] ?? el.dataset.en : el.dataset.en;
+  }
+  for (const el of $$('[data-i18n-attr]')) {
+    for (const pair of el.dataset.i18nAttr.split(';')) {
+      const [attr, key] = pair.split(':');
+      const keep = `en${attr.replace(/(^|-)(\w)/g, (_, __, c) => c.toUpperCase())}`;
+      el.dataset[keep] ??= el.getAttribute(attr) ?? '';
+      el.setAttribute(attr, lang === 'fa' ? FA[key] ?? el.dataset[keep] : el.dataset[keep]);
+    }
+  }
+  document.title = lang === 'fa'
+    ? 'نوا پلیر: پخش‌کنندهٔ رایگان ویندوز که زیرنویس را هنگام تماشا ترجمه می‌کند'
+    : 'Nava Player: a free Windows media player that translates subtitles as you watch';
+  const button = $('#langButton');
+  button.textContent = lang === 'fa' ? 'EN' : 'فا';
+  button.lang = lang === 'fa' ? 'en' : 'fa';
+  button.setAttribute('aria-label', lang === 'fa' ? 'English' : 'فارسی');
+  renderRail(); renderTargets(); renderChapters(); renderSkins(); renderKeys(); renderPrivacy(); renderRelease(); renderPlayer(true);
+  hero.show(hero.current, false);
+}
+
+$('#langButton').addEventListener('click', () => {
+  lang = lang === 'fa' ? 'en' : 'fa';
+  store.set('nava.lang', lang);
+  const url = new URL(location.href);
+  url.searchParams.set('lang', lang);
+  history.replaceState(null, '', url);
+  transition(applyLanguage);
+});
+
+/* ============================================================== hero: the headline is a subtitle */
+const hero = {
+  order: ['en', 'fa', 'es', 'ja', 'fr', 'ar', 'de', 'zh', 'hi', 'ru', 'ko', 'pt', 'tr', 'it', 'uk', 'id', 'vi', 'pl', 'nl', 'ur'],
+  current: 'en', timer: 0, paused: false, visible: true, userChose: false,
+  show(code, animate = true) {
+    this.current = code;
+    const main = $('[data-main]'), orig = $('[data-orig]');
+    const apply = () => {
+      main.textContent = HERO[code];
+      main.lang = code;
+      main.dir = langInfo(code).rtl ? 'rtl' : 'ltr';
+      // like Nava's bilingual mode: the page's own language above, the chosen language below
+      const showOrig = code !== lang;
+      orig.textContent = showOrig ? HERO[lang] : '';
+      orig.lang = lang;
+      for (const chip of $$('.chip')) chip.setAttribute('aria-checked', String(chip.dataset.code === code));
+    };
+    animate ? transition(apply) : apply();
+  },
+  next() {
+    const i = this.order.indexOf(this.current);
+    this.show(this.order[(i + 1) % this.order.length]);
+    const chip = $(`.chip[data-code="${this.current}"]`);
+    chip?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: reduceMotion.matches ? 'auto' : 'smooth' });
+  },
+  schedule() {
+    clearTimeout(this.timer);
+    if (this.paused || !this.visible || document.hidden || this.userChose) return;
+    this.timer = setTimeout(() => { this.next(); this.schedule(); }, 3400);
+  },
+  setPaused(p) {
+    this.paused = p;
+    const b = $('[data-rail-pause]');
+    b.setAttribute('aria-pressed', String(p));
+    b.setAttribute('aria-label', p ? ui().railPlay : ui().railPause);
+    this.schedule();
+  },
+};
+
+function renderRail() {
+  const rail = $('[data-rail]');
+  rail.replaceChildren(...LANGS.map((l) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'chip'; b.dataset.code = l.code; b.lang = l.code;
+    b.setAttribute('role', 'radio');
+    b.setAttribute('aria-checked', String(l.code === hero.current));
+    b.setAttribute('aria-label', `${l.name} (${l[lang]})`);
+    b.textContent = l.name;
+    b.addEventListener('click', () => { hero.userChose = true; hero.setPaused(true); hero.show(l.code); });
+    return b;
+  }));
+}
+$('[data-rail]').addEventListener('keydown', (e) => {
+  if (!['ArrowLeft', 'ArrowRight'].includes(e.key)) return;
+  const chips = $$('.chip'), i = chips.indexOf(document.activeElement);
+  if (i < 0) return;
+  const forward = (e.key === 'ArrowRight') !== (root.dir === 'rtl');
+  const next = chips[(i + (forward ? 1 : -1) + chips.length) % chips.length];
+  next.focus(); next.click(); e.preventDefault();
+});
+$('[data-rail-pause]').addEventListener('click', () => { hero.userChose = false; hero.setPaused(!hero.paused); });
+document.addEventListener('visibilitychange', () => hero.schedule());
+new IntersectionObserver(([e]) => { hero.visible = e.isIntersecting; hero.schedule(); $('.bar').classList.toggle('is-solid', !e.isIntersecting); },
+  { rootMargin: '-80px 0px 0px 0px', threshold: 0.35 }).observe($('.hero'));
+
+/* ============================================================== demo player */
+const player = {
+  el: $('[data-player]'), t: 0, playing: !reduceMotion.matches, last: 0, cue: -2, visible: false,
+  target: null, mode: 'translated', cc: true, learn: false, voice: false, userPaused: false,
+};
+function defaultTarget() {
+  const nav = (navigator.languages || [navigator.language]).map((l) => l.slice(0, 2));
+  const pick = nav.find((c) => c !== 'es' && LANGS.some((l) => l.code === c));
+  return lang === 'fa' ? 'fa' : pick || 'en';
+}
+function renderTargets() {
+  const select = $('[data-target]');
+  player.target ??= defaultTarget();
+  const label = (l) => (l.name === l[lang] ? l.name : l.code === 'es' ? `${l.name} (${l[lang]})` : `${l[lang]} (${l.name})`);
+  select.replaceChildren(...LANGS.map((l) => new Option(label(l), l.code, false, l.code === player.target)));
+}
+$('[data-target]').addEventListener('change', (e) => { player.target = e.target.value; renderPlayer(true); speakCurrent(); });
+for (const r of $$('input[name="mode"]')) r.addEventListener('change', () => { player.mode = r.value; renderPlayer(true); });
+$('[data-learn]').addEventListener('change', (e) => { player.learn = e.target.checked; renderPlayer(true); });
+$('[data-voice]').addEventListener('change', (e) => {
+  player.voice = e.target.checked;
+  const note = $('[data-voice-note]');
+  if (player.voice && !('speechSynthesis' in window)) { note.hidden = false; note.textContent = ui().noSpeech; return; }
+  if (!player.voice) speechSynthesis?.cancel();
+  note.hidden = true;
+  speakCurrent();
+});
+
+function cueAt(t) { return CUES.findIndex((c) => t >= c.from && t < c.to); }
+
+function wordsOf(line) {
+  const frag = document.createDocumentFragment();
+  for (const part of line.split(/(\s+)/)) {
+    const bare = part.toLowerCase().replace(/[.,¿?¡!]/g, '');
+    if (!part.trim() || !GLOSS[bare]) { frag.append(part); continue; }
+    const w = document.createElement('span');
+    w.className = 'word'; w.tabIndex = 0; w.dataset.word = bare;
+    w.setAttribute('role', 'button'); w.setAttribute('aria-expanded', 'false');
+    w.textContent = part;
+    frag.append(w);
+  }
+  return frag;
+}
+
+function renderPlayer(force = false) {
+  const i = cueAt(player.t);
+  if (!force && i === player.cue) return;
+  player.cue = i;
+  hideGloss();
+  const main = $('[data-psub-main]'), orig = $('[data-psub-orig]');
+  main.replaceChildren(); orig.replaceChildren(); main.classList.remove('is-solo');
+  if (i < 0) return;
+  const cue = CUES[i], target = player.target;
+  // C (the CC button) shows the film's own line, as in Nava
+  let mode = player.cc ? player.mode : 'original';
+  if (target === 'es') mode = 'original';
+  if (player.learn && mode === 'translated') mode = 'bilingual';
+  const original = () => (player.learn ? wordsOf(cue.es) : cue.es);
+  if (mode === 'original') {
+    main.lang = 'es'; main.dir = 'ltr';
+    main.append(original());
+  } else {
+    main.lang = target; main.dir = langInfo(target).rtl ? 'rtl' : 'ltr';
+    main.textContent = cue.tr[target];
+    if (mode === 'bilingual') orig.append(original());
+  }
+}
+
+function speakCurrent() {
+  if (!player.voice || !player.playing || !('speechSynthesis' in window)) return;
+  speechSynthesis.cancel();
+  const i = cueAt(player.t);
+  if (i < 0) return;
+  const code = player.cc && player.mode !== 'original' ? player.target : 'es';
+  const info = langInfo(code);
+  const text = code === 'es' ? CUES[i].es : CUES[i].tr[code];
+  const voices = speechSynthesis.getVoices();
+  const voice = voices.find((v) => v.lang.replace('_', '-').toLowerCase() === info.tts.toLowerCase())
+    || voices.find((v) => v.lang.toLowerCase().startsWith(code));
+  const note = $('[data-voice-note]');
+  if (voices.length && !voice) { note.hidden = false; note.textContent = ui().noVoice(info[lang]); return; }
+  note.hidden = true;
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = info.tts; if (voice) u.voice = voice; u.rate = 0.95;
+  speechSynthesis.speak(u);
+}
+if ('speechSynthesis' in window) speechSynthesis.addEventListener?.('voiceschanged', () => {});
+
+function setTime(t) {
+  player.t = ((t % DEMO_LENGTH) + DEMO_LENGTH) % DEMO_LENGTH;
+  $('[data-time]').textContent = `00:${String(Math.floor(player.t)).padStart(2, '0')}`;
+  $('[data-seek-fill]').style.inlineSize = `${(player.t / DEMO_LENGTH) * 100}%`;
+  $('[data-seek]').setAttribute('aria-valuenow', String(Math.floor(player.t)));
+  const before = player.cue;
+  renderPlayer();
+  if (player.cue !== before && player.cue >= 0) speakCurrent();
+}
+// a 4 Hz clock is plenty for subtitles that change every few seconds
+function tick() {
+  const now = performance.now();
+  if (player.playing && player.visible && !document.hidden) {
+    const dt = player.last ? Math.min(0.5, (now - player.last) / 1000) : 0;
+    setTime(player.t + dt);
+  }
+  player.last = now;
+}
+function setPlaying(p) {
+  player.playing = p;
+  player.el.classList.toggle('is-paused', !p);
+  const b = $('[data-play]');
+  b.setAttribute('aria-label', p ? ui().pause : ui().play);
+  if (!p) speechSynthesis?.cancel?.();
+}
+function jumpCue(step) {
+  const i = cueAt(player.t);
+  const from = i >= 0 ? i : CUES.findIndex((c) => c.from > player.t) - (step > 0 ? 1 : 0);
+  const next = CUES[(from + step + CUES.length) % CUES.length];
+  setTime(next.from + 0.01);
+}
+$('[data-play]').addEventListener('click', () => { player.userPaused = player.playing; setPlaying(!player.playing); });
+$('[data-cc]').addEventListener('click', (e) => { player.cc = !player.cc; e.currentTarget.setAttribute('aria-pressed', String(player.cc)); renderPlayer(true); });
+const seek = $('[data-seek]');
+seek.addEventListener('pointerdown', (e) => {
+  const r = seek.getBoundingClientRect();
+  setTime(((e.clientX - r.left) / r.width) * DEMO_LENGTH);
+});
+seek.addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { setTime(player.t + (e.key === 'ArrowRight' ? 1 : -1)); e.preventDefault(); e.stopPropagation(); }
+});
+player.el.addEventListener('keydown', (e) => {
+  if (e.ctrlKey || e.metaKey || e.altKey || e.target.closest('[data-seek]')) return;
+  const k = e.key.toLowerCase();
+  if (k === ' ' || k === 'k') { if (e.target.classList.contains('word')) return; setPlaying(!player.playing); player.userPaused = !player.playing; }
+  else if (k === 'c') $('[data-cc]').click();
+  else if (k === 'w') { const box = $('[data-learn]'); box.checked = !box.checked; box.dispatchEvent(new Event('change')); }
+  else if (e.key === 'ArrowRight') jumpCue(1);
+  else if (e.key === 'ArrowLeft') jumpCue(-1);
+  else if (e.key === 'Escape') hideGloss();
+  else return;
+  e.preventDefault();
+});
+
+// learning mode: a word's meaning
+function showGloss(w) {
+  const g = GLOSS[w.dataset.word], box = $('[data-gloss]');
+  setPlaying(false);
+  $$('.word[aria-expanded="true"]').forEach((x) => x.setAttribute('aria-expanded', 'false'));
+  w.setAttribute('aria-expanded', 'true');
+  box.replaceChildren();
+  const b = document.createElement('b'); b.lang = 'es'; b.textContent = w.textContent.replace(/[.,¿?¡!]/g, '');
+  const meaning = document.createElement('div'); meaning.textContent = g[lang];
+  const base = document.createElement('small'); base.textContent = `${ui().glossBase}: `;
+  const baseWord = document.createElement('span'); baseWord.lang = 'es'; baseWord.textContent = g.base; base.append(baseWord);
+  box.append(b, meaning, base);
+  box.hidden = false;
+}
+function hideGloss() {
+  const box = $('[data-gloss]');
+  if (box) box.hidden = true;
+  $$('.word[aria-expanded="true"]').forEach((x) => x.setAttribute('aria-expanded', 'false'));
+}
+player.el.addEventListener('click', (e) => {
+  const w = e.target.closest('.word');
+  if (w) showGloss(w); else if (!e.target.closest('[data-gloss], .player-bar')) hideGloss();
+});
+player.el.addEventListener('keydown', (e) => {
+  const w = e.target.closest?.('.word');
+  if (w && (e.key === 'Enter' || e.key === ' ')) { showGloss(w); e.preventDefault(); e.stopImmediatePropagation(); }
+}, true);
+new IntersectionObserver(([e]) => { player.visible = e.isIntersecting; if (!e.isIntersecting) speechSynthesis?.cancel?.(); }, { threshold: 0.4 }).observe(player.el);
+
+/* ============================================================== tour chapters and video */
+let chapter = 0;
+function renderChapters() {
+  const list = $('[data-chapters]');
+  list.replaceChildren(...CHAPTERS.map((c, i) => {
+    const li = document.createElement('li');
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'chapter'; b.id = `ch-${c.id}`;
+    b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(i === chapter)); b.tabIndex = i === chapter ? 0 : -1;
+    b.setAttribute('aria-controls', 'chapterStage');
+    const time = document.createElement('time'); time.dateTime = `PT${Math.floor(c.t)}S`; time.textContent = digits(clock(c.t));
+    const name = document.createElement('span'); name.textContent = c[lang][0];
+    b.append(time, name);
+    b.addEventListener('click', () => selectChapter(i, true));
+    li.append(b);
+    return li;
+  }));
+  $('[data-chapter-stage]').id = 'chapterStage';
+  showChapter(chapter);
+}
+function showChapter(i) {
+  const c = CHAPTERS[i], [title, text, more] = c[lang];
+  const stage = $('[data-chapter-stage]');
+  stage.setAttribute('aria-labelledby', `ch-${c.id}`);
+  $('[data-chapter-img]').src = `media/tour/${c.id}.webp`;
+  $('[data-chapter-img]').alt = `${title}: ${text}`;
+  $('[data-chapter-still]').srcset = `media/tour/${c.id}.jpg`;
+  $('[data-chapter-title]').textContent = title;
+  $('[data-chapter-text]').textContent = text;
+  $('[data-chapter-more]').textContent = more;
+  $('[data-chapter-play-label]').textContent = ui().playFrom(digits(clock(c.t)));
+  $('[data-chapter-play]').dataset.openTour = String(c.t);
+}
+function selectChapter(i, focus) {
+  chapter = i;
+  $$('.chapter').forEach((b, j) => { b.setAttribute('aria-selected', String(j === i)); b.tabIndex = j === i ? 0 : -1; });
+  if (focus) $$('.chapter')[i].focus();
+  transition(() => showChapter(i));
+}
+$('[data-chapters]').addEventListener('keydown', (e) => {
+  const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
+  if (e.key === 'Home') { selectChapter(0, true); e.preventDefault(); }
+  else if (e.key === 'End') { selectChapter(CHAPTERS.length - 1, true); e.preventDefault(); }
+  else if (step) { selectChapter((chapter + step + CHAPTERS.length) % CHAPTERS.length, true); e.preventDefault(); }
+});
+// warm the next pictures once the tour is near
+new IntersectionObserver(([e], o) => {
+  if (!e.isIntersecting) return;
+  o.disconnect();
+  for (const c of CHAPTERS) { const img = new Image(); img.src = `media/tour/${c.id}.${reduceMotion.matches ? 'jpg' : 'webp'}`; }
+}, { rootMargin: '400px' }).observe($('#tour'));
+
+const dialog = $('[data-video]'), video = $('[data-video-el]');
+function openTour(at = 0) {
+  const src = `media/video/nava-tour-${lang}.mp4`;
+  if (!video.src.endsWith(src)) { video.src = src; }
+  for (const tr of video.textTracks) tr.mode = tr.language === lang ? 'showing' : 'disabled';
+  dialog.showModal();
+  const start = () => { video.currentTime = at; video.play().catch(() => {}); };
+  video.readyState >= 1 ? start() : video.addEventListener('loadedmetadata', start, { once: true });
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-open-tour]');
+  if (b) { setPlaying(false); openTour(parseFloat(b.dataset.openTour) || 0); }
+});
+$('[data-video-close]').addEventListener('click', () => dialog.close());
+dialog.addEventListener('close', () => video.pause());
+dialog.addEventListener('click', (e) => { if (e.target === dialog) dialog.close(); });
+
+/* ============================================================== skins */
+function renderSkins() {
+  const current = root.dataset.skin || 'midnight';
+  for (const holder of $$('[data-skins]')) {
+    holder.setAttribute('role', 'radiogroup');
+    holder.replaceChildren(...SKINS.map((s) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'skin'; b.dataset.skin = s.id;
+      b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String(s.id === current));
+      b.style.setProperty('--s-bg', s.bg); b.style.setProperty('--s-text', s.text); b.style.setProperty('--s-a', s.a); b.style.setProperty('--s-b', s.b);
+      const chip = document.createElement('span'); chip.className = 'skin-chip'; chip.setAttribute('aria-hidden', 'true'); chip.append(document.createElement('i'));
+      const name = document.createElement('span'); name.textContent = s[lang];
+      b.append(chip, name);
+      b.addEventListener('click', () => setSkin(s.id));
+      return b;
+    }));
+  }
+}
+function setSkin(id) {
+  transition(() => {
+    root.dataset.skin = id;
+    $$('.skin').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.skin === id)));
+  });
+  store.set('nava.skin', id);
+  $('meta[name="theme-color"]').content = SKINS.find((s) => s.id === id).meta;
+}
+
+/* ============================================================== keyboard */
+let keysInView = false;
+function renderKeys() {
+  const board = $('[data-keyboard]');
+  board.replaceChildren(...KEYS.map((g) => {
+    const group = document.createElement('div'); group.className = 'key-group';
+    const h = document.createElement('h3'); h.textContent = g[lang];
+    const list = document.createElement('ul'); list.className = 'key-list';
+    for (const k of g.items) {
+      const li = document.createElement('li'); li.className = 'key';
+      if (k.keys) li.dataset.keys = k.keys.join('\u0001');
+      const caps = document.createElement('span'); caps.className = 'key-caps';
+      for (const c of k.shown) { const kbd = document.createElement('kbd'); kbd.className = 'cap'; kbd.textContent = c; caps.append(kbd); }
+      const what = document.createElement('span'); what.textContent = k[lang];
+      li.append(caps, what);
+      list.append(li);
+    }
+    group.append(h, list);
+    return group;
+  }));
+  const note = document.createElement('p'); note.className = 'note'; note.style.gridColumn = '1 / -1'; note.textContent = ui().ctrlNote;
+  board.append(note);
+}
+let osdTimer = 0;
+document.addEventListener('keydown', (e) => {
+  if (!keysInView || e.ctrlKey || e.metaKey || e.altKey || dialog.open) return;
+  if (e.target.closest('input, select, textarea, [data-player], [contenteditable]')) return;
+  const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+  const li = $$('.key[data-keys]').find((x) => x.dataset.keys.split('\u0001').includes(key));
+  if (!li) return;
+  if ([' ', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(key)) e.preventDefault();
+  if (key === ' ' && e.target.closest('button, a, summary')) return;
+  $$('.key.is-hit').forEach((x) => x.classList.remove('is-hit'));
+  void li.offsetWidth;
+  li.classList.add('is-hit');
+  const osd = $('[data-osd]');
+  osd.textContent = `${$$('.cap', li).map((c) => c.textContent).join(' ')}   ${li.lastChild.textContent}`;
+  osd.classList.add('is-on');
+  clearTimeout(osdTimer);
+  osdTimer = setTimeout(() => { osd.classList.remove('is-on'); li.classList.remove('is-hit'); }, 1600);
+});
+new IntersectionObserver(([e]) => { keysInView = e.isIntersecting; }, { threshold: 0.3 }).observe($('#keys'));
+
+/* ============================================================== privacy */
+const online = new Set();
+function renderPrivacy() {
+  const list = $('[data-privacy]');
+  list.replaceChildren(...ONLINE.map((f) => {
+    const label = document.createElement('label'); label.className = 'switch';
+    const input = document.createElement('input'); input.type = 'checkbox'; input.checked = online.has(f.id);
+    input.addEventListener('change', () => { input.checked ? online.add(f.id) : online.delete(f.id); renderLeaves(); });
+    const track = document.createElement('span'); track.className = 'switch-track'; track.setAttribute('aria-hidden', 'true');
+    const text = document.createElement('span');
+    const strong = document.createElement('strong'); strong.textContent = f[lang][0];
+    text.append(strong);
+    label.append(input, track, text);
+    return label;
+  }));
+  renderLeaves();
+}
+function renderLeaves() {
+  const box = $('[data-leaves]');
+  const on = ONLINE.filter((f) => online.has(f.id));
+  if (!on.length) {
+    const p = document.createElement('p'); p.className = 'leave-none';
+    const s = document.createElement('strong'); s.textContent = ui().nothingTitle;
+    p.append(s, ui().nothingText);
+    box.replaceChildren(p);
+    return;
+  }
+  box.replaceChildren(...on.map((f) => {
+    const d = document.createElement('div'); d.className = 'leave';
+    const b = document.createElement('b'); b.textContent = f[lang][0];
+    const s = document.createElement('span'); s.textContent = f[lang][1];
+    d.append(b, s);
+    return d;
+  }));
+}
+
+/* ============================================================== release, live from GitHub */
+let release = {
+  version: '2.2.0', date: '2026-12-16T17:48:00Z', downloads: null,
+  setup: { name: 'NavaPlayer-Setup-2.2.0.exe', size: 110666089, sha: '3cb07265260ac79d827cbdc6515aef8275aeb7be3c3c1d1a821ba8cde9510042', url: `https://github.com/${REPO}/releases/download/v2.2.0/NavaPlayer-Setup-2.2.0.exe` },
+  zip: { name: 'NavaPlayer-Portable-2.2.0.zip', size: 149882160, sha: '28921befc0b60504b884f3e6d7d42ec30b6ad0311805fc944901749a0a0a0243', url: `https://github.com/${REPO}/releases/download/v2.2.0/NavaPlayer-Portable-2.2.0.zip` },
+};
+async function loadRelease() {
+  const KEY = 'nava.release.v1';
+  try {
+    const cached = JSON.parse(sessionStorage.getItem(KEY) || 'null');
+    if (cached && Date.now() - cached.at < 10 * 60 * 1000) { release = cached.release; renderRelease(); return; }
+  } catch { /* ignore */ }
+  try {
+    const res = await fetch(`https://api.github.com/repos/${REPO}/releases?per_page=50`, { headers: { Accept: 'application/vnd.github+json' } });
+    if (!res.ok) return;
+    const list = (await res.json()).filter((r) => !r.draft && !r.prerelease);
+    if (!list.length) return;
+    const latest = list[0];
+    const asset = (re) => {
+      const a = latest.assets.find((x) => re.test(x.name));
+      return a && { name: a.name, size: a.size, url: a.browser_download_url, sha: /^sha256:([0-9a-f]{64})$/.exec(a.digest || '')?.[1] ?? null };
+    };
+    const programs = (r) => r.assets.filter((a) => /\.(exe|zip)$/i.test(a.name)).reduce((n, a) => n + a.download_count, 0);
+    release = {
+      version: latest.tag_name.replace(/^v/, ''), date: latest.published_at,
+      setup: asset(/^NavaPlayer-Setup-.*\.exe$/i) ?? release.setup, zip: asset(/^NavaPlayer-Portable-.*\.zip$/i) ?? release.zip,
+      downloads: list.reduce((n, r) => n + programs(r), 0),
+    };
+    try { sessionStorage.setItem(KEY, JSON.stringify({ at: Date.now(), release })); } catch { /* ignore */ }
+    renderRelease();
+  } catch { /* offline or rate-limited: the built-in values stay */ }
+}
+function megabytes(bytes) {
+  return new Intl.NumberFormat(lang === 'fa' ? 'fa-IR' : 'en-US', { style: 'unit', unit: 'megabyte', maximumFractionDigits: 0 }).format(bytes / 1048576);
+}
+function renderRelease() {
+  const r = release, u = ui();
+  const date = new Intl.DateTimeFormat(lang === 'fa' ? 'fa-IR' : 'en-GB', { dateStyle: 'long' }).format(new Date(r.date));
+  const v = digits(r.version).replace(/\./g, lang === 'fa' ? '٫' : '.');
+  $('[data-release-line]').textContent = u.release(v, date);
+  for (const kind of ['setup', 'zip']) {
+    const a = r[kind];
+    $(`[data-asset="${kind}"]`).href = a.url;
+    $(`[data-size="${kind}"]`).textContent = megabytes(a.size);
+    const hash = $(`[data-hash="${kind}"]`);
+    hash.hidden = !a.sha;
+    if (a.sha) { $('code', hash).textContent = a.sha; $('code', hash).title = a.sha; }
+  }
+  const primary = $('[data-dl-primary]');
+  primary.href = r.setup.url;
+  let small = $('small', primary);
+  if (!small) { small = document.createElement('small'); primary.append(small); }
+  small.textContent = u.heroSize(v, megabytes(r.setup.size));
+  $('[data-verify-cmd]').textContent = `(Get-FileHash .\\${r.setup.name} -Algorithm SHA256).Hash`;
+  $('[data-downloads]').textContent = r.downloads ? u.downloads(nf().format(r.downloads)) : '';
+}
+async function copy(text, button) {
+  try { await navigator.clipboard.writeText(text); } catch { return; }
+  const before = button.textContent;
+  button.textContent = ui().copied; button.classList.add('is-done');
+  setTimeout(() => { button.textContent = before; button.classList.remove('is-done'); }, 1500);
+}
+for (const b of $$('.hash .copy')) b.addEventListener('click', () => copy($('code', b.parentElement).textContent, b));
+$('[data-copy-cmd]').addEventListener('click', (e) => copy($('[data-verify-cmd]').textContent, e.currentTarget));
+
+/* ============================================================== nav: the section in view */
+const links = new Map($$('.bar-nav a').map((a) => [a.getAttribute('href').slice(1), a]));
+for (const section of $$('section[id]')) {
+  new IntersectionObserver(([e]) => {
+    if (!e.isIntersecting) return;
+    links.forEach((a, key) => (key === section.id ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')));
+  }, { rootMargin: '-45% 0px -50% 0px' }).observe(section);
+}
+$('#skinMenu').addEventListener('click', (e) => { if (e.target.closest('.skin')) e.currentTarget.hidePopover?.(); });
+
+/* ============================================================== start */
+hero.current = lang;
+renderTargets();
+applyLanguage();
+setPlaying(player.playing);
+if (reduceMotion.matches) hero.setPaused(true); else hero.schedule();
+setInterval(tick, 250);
+loadRelease();

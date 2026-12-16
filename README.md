@@ -18,7 +18,7 @@
 <a href="https://github.com/basiliemami1-art/nava-player/releases"><img src="https://img.shields.io/github/downloads/basiliemami1-art/nava-player/total?label=downloads&amp;color=146885" alt="Total release asset downloads"></a>
 </p>
 
-<p align="center"><a href="#-see-it-in-two-minutes">Watch the tour</a> · <a href="#highlights">Highlights</a> · <a href="#install">Get started</a> · <a href="#privacy">Privacy</a> · <a href="#faq">FAQ</a> · <a href="#build-from-source">Developers</a></p>
+<p align="center"><a href="https://basiliemami1-art.github.io/nava-player/"><strong>Website</strong></a> · <a href="#-see-it-in-two-minutes">Watch the tour</a> · <a href="#highlights">Highlights</a> · <a href="#install">Get started</a> · <a href="#privacy">Privacy</a> · <a href="#faq">FAQ</a> · <a href="#build-from-source">Developers</a></p>
 
 ## ▶ See it in two minutes
 

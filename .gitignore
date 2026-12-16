@@ -9,3 +9,4 @@ dist/
 native/*.dll
 tools/*.exe
 test-media/
+_site/

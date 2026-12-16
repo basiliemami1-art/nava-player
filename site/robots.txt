@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://basiliemami1-art.github.io/nava-player/sitemap.xml

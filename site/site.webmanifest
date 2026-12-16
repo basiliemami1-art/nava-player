@@ -1,0 +1,10 @@
+{
+  "name": "Nava Player",
+  "short_name": "Nava",
+  "description": "A free, open-source media player for Windows that translates subtitles as you watch.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#08090E",
+  "theme_color": "#0E1017",
+  "icons": [{ "src": "img/logo-256.png", "sizes": "256x256", "type": "image/png" }]
+}
