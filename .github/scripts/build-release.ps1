@@ -68,6 +68,7 @@ if ($Stage -in "package", "all") {
 
     $sums = Join-Path $dist "SHA256SUMS-$Version.txt"
     $lines = foreach ($file in $setup, $zip) { "{0}  {1}" -f (Get-FileHash $file -Algorithm SHA256).Hash.ToLowerInvariant(), (Split-Path $file -Leaf) }
-    [IO.File]::WriteAllLines($sums, [string[]]$lines)
+    # LF line ends, so that `sha256sum -c` also works on Linux and macOS
+    [IO.File]::WriteAllText($sums, (($lines -join "`n") + "`n"))
     Get-Content $sums
 }
