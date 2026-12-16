@@ -226,12 +226,9 @@ footer{text-align:center;color:rgba(244,245,251,.35);font-size:11.5px;margin-top
 
 <script>
 (function () {
-  var qs = new URLSearchParams(location.search);
-  var key = qs.get('k');
-  try {
-    if (key) { localStorage.setItem('navaKey', key); history.replaceState(null, '', '/'); }
-    else key = localStorage.getItem('navaKey');
-  } catch (e) {}
+  var key = new URLSearchParams(location.hash.slice(1)).get('k');
+  try { localStorage.removeItem('navaKey'); } catch {}
+  history.replaceState(null, '', '/');
   var $ = function (id) { return document.getElementById(id); };
   var st = null, seeking = false, volDrag = false, fails = 0, timer = 0, artKey = '', listsKey = '';
   var FA = '۰۱۲۳۴۵۶۷۸۹';
@@ -242,20 +239,35 @@ footer{text-align:center;color:rgba(244,245,251,.35);font-size:11.5px;margin-top
     function p(v) { return (v < 10 ? '0' : '') + v; }
     return fa(h ? h + ':' + p(m) + ':' + p(x) : m + ':' + p(x));
   }
-  function url(path) { return path + (path.indexOf('?') >= 0 ? '&' : '?') + 'k=' + encodeURIComponent(key || ''); }
+  function api(path, opts = {}) {
+    opts.headers = Object.assign({}, opts.headers, { 'X-Nava-Key': key });
+    opts.cache = 'no-store';
+    opts.redirect = 'error';
+    return fetch(path, opts);
+  }
+  function picture(el, path) {
+    el.dataset.picture = path;
+    el.style.backgroundImage = '';
+    api(path).then(r => { if (!r.ok) throw 0; return r.blob(); }).then(blob => {
+      if (el.dataset.picture !== path || !el.isConnected) return;
+      const reader = new FileReader();
+      reader.onload = () => { if (el.dataset.picture === path) el.style.backgroundImage = 'url("' + reader.result + '")'; };
+      reader.readAsDataURL(blob);
+    }).catch(() => {});
+  }
   function setConn(state, text) { var c = $('conn'); c.className = state; c.lastElementChild.textContent = text; }
 
   if (!key) { $('pair').classList.add('show'); $('ui').classList.add('hidden'); setConn('off', 'متصل نیست'); return; }
 
   function cmd(a, v, s) {
     if (navigator.vibrate) try { navigator.vibrate(8); } catch (e) {}
-    fetch(url('/api/cmd'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ a: a, v: v, s: s }), cache: 'no-store' })
+    api('/api/cmd', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ a: a, v: v, s: s }), cache: 'no-store' })
       .then(function () { setTimeout(poll, 120); }).catch(function () {});
   }
 
   function poll() {
     clearTimeout(timer);
-    fetch(url('/api/state'), { cache: 'no-store' }).then(function (r) {
+    api('/api/state', { cache: 'no-store' }).then(function (r) {
       if (r.status === 403) { setConn('off', 'کلید نامعتبر'); $('pair').classList.add('show'); $('ui').classList.add('hidden'); throw 0; }
       if (!r.ok) throw 0;
       return r.json();
@@ -276,12 +288,10 @@ footer{text-align:center;color:rgba(244,245,251,.35);font-size:11.5px;margin-top
   function fill(el) { var p = (el.value - el.min) / (el.max - el.min) * 100; el.style.setProperty('--p', p + '%'); }
 
   function options(sel, list, noneLabel) {
-    var html = noneLabel ? '<option value="-1">' + noneLabel + '</option>' : '';
-    var any = false;
-    list.forEach(function (t) { html += '<option value="' + t.id + '"' + (t.on ? ' selected' : '') + '></option>'; if (t.on) any = true; });
-    sel.innerHTML = html;
-    var i = noneLabel ? 1 : 0;
-    list.forEach(function (t) { sel.options[i++].textContent = t.name; });
+    sel.replaceChildren();
+    if (noneLabel) sel.add(new Option(noneLabel, '-1'));
+    let any = false;
+    list.forEach(t => { sel.add(new Option(t.name, t.id, false, t.on)); any ||= t.on; });
     if (!any && noneLabel) sel.value = '-1';
   }
 
@@ -296,8 +306,8 @@ footer{text-align:center;color:rgba(244,245,251,.35);font-size:11.5px;margin-top
     if (ak !== artKey) {
       artKey = ak;
       var art = $('art'), bg = $('bg');
-      if (s.art) { var u = 'url("' + url('/api/art?v=' + s.artV) + '")'; art.style.backgroundImage = u; art.classList.add('has'); bg.style.backgroundImage = u; bg.classList.add('art'); }
-      else { art.style.backgroundImage = ''; art.classList.remove('has'); bg.style.backgroundImage = ''; bg.classList.remove('art'); }
+      if (s.art) { const path = '/api/art?v=' + s.artV; picture(art,path); picture(bg,path); art.classList.add('has'); bg.classList.add('art'); }
+      else { art.dataset.picture = bg.dataset.picture = ''; art.style.backgroundImage = ''; art.classList.remove('has'); bg.style.backgroundImage = ''; bg.classList.remove('art'); }
     }
 
     var seek = $('seek');
@@ -365,7 +375,7 @@ footer{text-align:center;color:rgba(244,245,251,.35);font-size:11.5px;margin-top
     list.forEach(function (h) {
       var b = document.createElement('button'); b.className = 'hi';
       var th = document.createElement('div'); th.className = 'th';
-      if (h.art) th.style.backgroundImage = 'url("' + url('/api/art?h=' + h.i + '&v=' + h.v) + '")';
+      if (h.art) picture(th, '/api/art?h=' + h.i + '&v=' + h.v);
       var bar = document.createElement('i'); bar.style.width = Math.round(h.progress * 100) + '%'; th.appendChild(bar);
       var tx = document.createElement('div'); tx.className = 'tx';
       var n = document.createElement('div'); n.className = 'n'; n.textContent = h.title;
@@ -408,7 +418,7 @@ footer{text-align:center;color:rgba(244,245,251,.35);font-size:11.5px;margin-top
   }
   function sendLink(text, title, queue) {
     if (navigator.vibrate) try { navigator.vibrate(10); } catch (e) {}
-    fetch(url('/api/cmd'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ a: queue ? 'queue' : 'open', s: text, t: title || '' }), cache: 'no-store' })
+    api('/api/cmd', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ a: queue ? 'queue' : 'open', s: text, t: title || '' }), cache: 'no-store' })
       .then(function (r) { return r.json(); })
       .then(function (j) {
         if (!j.ok) { toast('این لینک قابل پخش نیست'); return; }
@@ -426,7 +436,7 @@ footer{text-align:center;color:rgba(244,245,251,.35);font-size:11.5px;margin-top
   function search(q) {
     var hint = $('ytHint'), host = $('ytResults');
     hint.style.display = 'flex'; hint.innerHTML = '<div class="spin"></div><span>در حال جستجو…</span>';
-    fetch(url('/api/yt/search?q=' + encodeURIComponent(q)), { cache: 'no-store' })
+    api('/api/yt/search?q=' + encodeURIComponent(q), { cache: 'no-store' })
       .then(function (r) { return r.json(); })
       .then(function (j) {
         host.innerHTML = '';
@@ -436,7 +446,7 @@ footer{text-align:center;color:rgba(244,245,251,.35);font-size:11.5px;margin-top
         j.results.forEach(function (x) {
           var row = document.createElement('div'); row.className = 'yr'; row.setAttribute('role', 'button');
           var th = document.createElement('div'); th.className = 'th';
-          th.style.backgroundImage = 'url("' + url('/api/yt/thumb?id=' + encodeURIComponent(x.id)) + '")';
+          picture(th, '/api/yt/thumb?id=' + encodeURIComponent(x.id));
           var badge = document.createElement('b');
           if (x.live) { badge.className = 'live'; badge.textContent = 'زنده'; } else if (x.dur > 0) badge.textContent = tm(x.dur);
           if (badge.textContent) th.appendChild(badge);

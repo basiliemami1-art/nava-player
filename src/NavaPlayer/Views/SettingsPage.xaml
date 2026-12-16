@@ -1,4 +1,5 @@
 <UserControl x:Class="NavaPlayer.Views.SettingsPage"
+             xmlns:c="clr-namespace:NavaPlayer.Controls"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:l="clr-namespace:NavaPlayer.Services">
@@ -20,7 +21,7 @@
             <RadioButton Style="{StaticResource SectionTab}" GroupName="sec" Click="OnSection" Tag="PersianCard" Margin="0,2">
                 <StackPanel Orientation="Horizontal">
                     <TextBlock Text="{l:T 'فا', 'CC'}" FontWeight="Black" FontSize="13" Width="22" TextAlignment="Center" Foreground="{DynamicResource Accent2}" VerticalAlignment="Center" Margin="0,0,10,1" />
-                    <TextBlock Text="{l:T 'زیرنویس فارسی', 'Smart subtitles'}" VerticalAlignment="Center" />
+                    <TextBlock Text="{l:T 'زیرنویس هوشمند', 'Smart subtitles'}" VerticalAlignment="Center" />
                 </StackPanel>
             </RadioButton>
             <RadioButton Style="{StaticResource SectionTab}" GroupName="sec" Click="OnSection" Tag="PlaybackCard" Margin="0,2">
@@ -68,7 +69,7 @@
             <RadioButton Style="{StaticResource SectionTab}" GroupName="sec" Click="OnSection" Tag="AboutCard" Margin="0,2">
                 <StackPanel Orientation="Horizontal">
                     <TextBlock Text="&#xE946;" FontFamily="{StaticResource IconFont}" FontSize="15" Width="22" TextAlignment="Center" Foreground="{DynamicResource Accent2}" VerticalAlignment="Center" Margin="0,0,10,0" />
-                    <TextBlock Text="{l:T 'درباره', 'About'}" VerticalAlignment="Center" />
+                    <TextBlock Text="{l:T 'درباره و به‌روزرسانی', 'About &amp; updates'}" VerticalAlignment="Center" />
                 </StackPanel>
             </RadioButton>
         </StackPanel>
@@ -79,7 +80,11 @@
                 <!-- ================================================= look -->
                 <Border x:Name="LookCard" Style="{StaticResource Card}" Margin="0,0,0,16">
                     <StackPanel>
-                        <TextBlock Text="{l:T 'ظاهر، زبان و پوسته‌ها', 'Appearance and language'}" Style="{StaticResource H2}" />
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" Margin="0">
+                            <TextBlock Text="{l:T 'ظاهر، زبان و پوسته‌ها', 'Appearance and language'}" Style="{StaticResource H2}" Margin="0" VerticalAlignment="Center" />
+                            <c:HelpButton x:Name="Help82" Margin="6,0,0,0" Heading="{l:T 'ظاهر، زبان و پوسته‌ها', 'Appearance and language'}"
+                                          Explanation="{l:T 'پوسته، رنگ و زبان رابط را اینجا تنظیم کنید. زبان ترجمهٔ زیرنویس جداگانه انتخاب می‌شود.', 'Choose the interface language, theme and color here. The subtitle language is set separately.'}" />
+                        </StackPanel>
                         <Grid Margin="0,12,0,16">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
@@ -118,7 +123,11 @@
                                 <TextBlock Text="{l:T 'فا', 'CC'}" FontWeight="Black" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,0,0,2" />
                             </Border>
                             <StackPanel Margin="12,0,0,0">
-                                <TextBlock Text="{l:T 'زیرنویس فارسی هوشمند', 'Smart subtitles'}" Style="{StaticResource H2}" />
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" Margin="0">
+                                    <TextBlock Text="{l:T 'زیرنویس هوشمند', 'Smart subtitles'}" Style="{StaticResource H2}" Margin="0" VerticalAlignment="Center" />
+                                    <c:HelpButton x:Name="Help121" Margin="6,0,0,0" Heading="{l:T 'زیرنویس هوشمند', 'Smart subtitles'}"
+                                                  Explanation="{l:T 'زبان مقصد برای ترجمه، دوبله و جست‌وجوی زیرنویس است. گوگل برای ترجمهٔ سریع است و Gemini به کلید نیاز دارد. پردازش آنلاین است.', 'The target language applies to translation, voice-over and subtitle search. Google offers instant translation. Gemini needs a key. Processing is online.'}" />
+                                </StackPanel>
                                 <TextBlock Text="{l:T 'برای فایل‌ها، لینک‌ها و یوتیوب — با موتورهای افزونهٔ شما', 'For files, links and YouTube — translated into your language'}" Style="{StaticResource Dim}" />
                             </StackPanel>
                         </StackPanel>
@@ -127,7 +136,7 @@
                             <CheckBox x:Name="AutoTranslateBox" Style="{StaticResource Switch}" Click="OnPersianChanged">
                                 <StackPanel>
                                     <TextBlock Text="{l:T 'ترجمهٔ خودکار زیرنویس‌های غیرفارسی', 'Translate subtitles automatically'}" />
-                                    <TextBlock Text="{l:T 'وقتی ویدیو زیرنویس فارسی ندارد، زیرنویس موجود خودکار ترجمه و نمایش داده می‌شود.', 'When a video has no subtitles in your language, the available ones are translated and shown automatically.'}" Style="{StaticResource Faint}" />
+                                    <TextBlock Text="{l:T 'ترجمهٔ خودکار در نبود زیرنویس به زبان شما', 'Auto-translate when your language is missing.'}" Style="{StaticResource Faint}" />
                                 </StackPanel>
                             </CheckBox>
                         </Grid>
@@ -138,7 +147,7 @@
                             </Grid.ColumnDefinitions>
                             <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
                                 <TextBlock Text="{l:T 'زبان ترجمه', 'Translate subtitles into'}" />
-                                <TextBlock Text="{l:T 'زیرنویس هوشمند، دوبلهٔ هوشمند و جستجوی زیرنویس از اینترنت به این زبان کار می‌کنند.', 'Smart subtitles, the AI voice-over and the online subtitle search use this language.'}" Style="{StaticResource Faint}" TextWrapping="Wrap" />
+                                <TextBlock Text="{l:T 'برای زیرنویس، دوبله و جست‌وجو', 'Used for subtitles, voice-over and search.'}" Style="{StaticResource Faint}" TextWrapping="Wrap" />
                             </StackPanel>
                             <ComboBox x:Name="TranslateToBox" Grid.Column="1" Width="230" VerticalAlignment="Center" SelectionChanged="OnTranslateToChanged" />
                         </Grid>
@@ -148,13 +157,13 @@
                             <RadioButton x:Name="EngInstant" GroupName="eng" Tag="instant" Click="OnEngine" Margin="5" Style="{StaticResource EngineCard}">
                                 <StackPanel>
                                     <TextBlock Text="{l:T '⚡ نمایش فوری', '⚡ Instant'}" FontWeight="Bold" FontSize="14" />
-                                    <TextBlock Text="{l:T 'گوگل بی‌درنگ نمایش می‌دهد، Gemini نسخهٔ روان و دقیق را جایگزین می‌کند. (پیشنهادی)', 'Google shows a translation at once, then Gemini replaces it with a fluent, accurate one. (Recommended)'}" Style="{StaticResource Dim}" Margin="0,6,0,0" />
+                                    <TextBlock Text="{l:T 'ترجمهٔ فوری گوگل با بازبینی Gemini', 'Instant Google translation refined by Gemini.'}" Style="{StaticResource Dim}" Margin="0,6,0,0" />
                                 </StackPanel>
                             </RadioButton>
                             <RadioButton x:Name="EngGemini" GroupName="eng" Tag="gemini" Click="OnEngine" Margin="5" Style="{StaticResource EngineCard}">
                                 <StackPanel>
                                     <TextBlock Text="✦ Gemini Flash" FontWeight="Bold" FontSize="14" FlowDirection="LeftToRight" HorizontalAlignment="Left" />
-                                    <TextBlock Text="{l:T 'ترجمهٔ زمینه‌محور با واژه‌نامهٔ خودکار ویدیو؛ بهترین کیفیت.', 'Context-aware translation with an automatic glossary for each video; the best quality.'}" Style="{StaticResource Dim}" Margin="0,6,0,0" />
+                                    <TextBlock Text="{l:T 'ترجمه با واژه‌نامهٔ اختصاصی ویدیو', 'Uses a glossary for each video.'}" Style="{StaticResource Dim}" Margin="0,6,0,0" />
                                 </StackPanel>
                             </RadioButton>
                             <RadioButton x:Name="EngGoogle" GroupName="eng" Tag="google" Click="OnEngine" Margin="5" Style="{StaticResource EngineCard}">
@@ -186,9 +195,9 @@
 
                         <TextBlock Text="{l:T 'موتورهای پشتیبان', 'Fallback engines'}" Style="{StaticResource H3}" Margin="0,18,0,4" />
                         <TextBlock Style="{StaticResource Dim}" TextWrapping="Wrap" Margin="0,0,0,8">
-                            <Run Text="{l:T 'وقتی سهمیهٔ روزانهٔ Gemini تمام شود، ترجمهٔ روان خودکار ادامه می‌یابد: اول Gemma (با همین کلید Gemini و سهمیه‌ای جدا و بسیار بیشتر)، سپس Groq، سپس Hydrogen و در آخر Cerebras. ترجمهٔ ماشینی گوگل فقط وقتی می‌آید که هیچ‌کدام نماند. کلید Groq رایگان و بدون کارت بانکی است:', 'When Gemini\'s daily quota runs out, fluent translation carries on automatically: first Gemma (same Gemini key, a separate and much larger quota), then Groq, then Hydrogen and finally Cerebras. Google\'s machine translation is used only when none of them is left. A Groq key is free, with no credit card:'}" />
+                            <Run Text="{l:T 'پس از پایان سهمیهٔ Gemini، ترجمه با سرویس‌های جایگزین ادامه می‌یابد. دریافت کلید رایگان Groq از', 'When Gemini reaches its limit, other services take over. Get a free Groq key at'}" />
                             <Hyperlink NavigateUri="https://console.groq.com/keys" RequestNavigate="OnLink" Foreground="{DynamicResource Accent}">console.groq.com</Hyperlink>
-                            <Run Text="{l:T '— Cerebras دیگر طرح رایگان ندارد و فقط با اعتبار خریداری‌شده کار می‌کند:', '— Cerebras no longer has a free plan and works only with purchased credit:'}" />
+                            <Run Text="{l:T '· خرید اعتبار Cerebras از', '· Paid Cerebras credits at'}" />
                             <Hyperlink NavigateUri="https://cloud.cerebras.ai" RequestNavigate="OnLink" Foreground="{DynamicResource Accent}">cloud.cerebras.ai</Hyperlink>
                         </TextBlock>
                         <Grid Margin="0,0,0,6">
@@ -210,7 +219,7 @@
                             <Button x:Name="TestEnginesButton" Grid.Column="2" Style="{StaticResource SecondaryButton}" Content="{l:T 'آزمایش موتورها', 'Test engines'}" Margin="6,0,0,0" Click="OnTestEngines" />
                         </Grid>
                         <TextBlock Style="{StaticResource Dim}" TextWrapping="Wrap" Margin="2,8,0,0"
-                                   Text="{l:T 'کلید Groq یک کار دیگر هم می‌کند: برای ویدیویی که زیرنویس ندارد، Whisper روی سرورهای Groq گفتار را می‌شنود و زمان دقیق هر جمله را می‌دهد، بعد به فارسی ترجمه می‌شود (دکمهٔ «فا» روی چنین ویدیویی). سهمیهٔ Gemini را مصرف نمی‌کند و چیزی روی رایانهٔ شما اجرا نمی‌شود.', 'The Groq key does one more thing: for a video with no subtitles, Whisper on Groq\'s servers listens to the speech and times every sentence, which is then translated into your language (the subtitle button on such a video). It doesn\'t use your Gemini quota, and nothing runs on your PC.'}" />
+                                   Text="{l:T 'برای ساخت زیرنویس با Whisper، صدای ویدیو به Groq ارسال می‌شود.', 'Whisper sends audio to Groq to generate subtitles.'}" />
                         <TextBlock x:Name="EnginesStatus" Style="{StaticResource Dim}" TextWrapping="Wrap" Margin="2,8,0,0" Visibility="Collapsed" />
 
                         <Grid Style="{StaticResource SettingRow}" Margin="0,14,0,0">
@@ -237,7 +246,7 @@
                             <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
                                 <TextBlock Text="Gemini 4 Hydrogen" />
                                 <TextBlock Style="{StaticResource Faint}" TextWrapping="Wrap"
-                                           Text="{l:T 'مدل تازهٔ رایگان گوگل با همین کلید و سهمیه‌ای جدا. «کمکی»: واژه‌نامهٔ ویدیو، جمله‌هایی که موتور اول از پسشان برنیامد و آخرین پشتیبان. «اصلی»: همهٔ جمله‌ها اول با Hydrogen؛ سقف روزانه‌اش اعلام نشده و وقتی تمام شود Flash ادامه می‌دهد.', 'Google\'s new free model, with the same key and a separate quota. “Assist”: the video glossary, lines the first engine couldn\'t handle, and the last fallback. “Main”: every line goes to Hydrogen first; its daily limit isn\'t published, and Flash takes over when it runs out.'}" />
+                                           Text="{l:T 'حالت کمکی برای واژه‌نامه و رفع خطا، حالت اصلی برای همهٔ سطرهاست.', 'Assist handles glossary and retries. Main translates every line.'}" />
                             </StackPanel>
                             <Border Grid.Column="1" Style="{StaticResource SegmentHost}" VerticalAlignment="Center">
                                 <StackPanel Orientation="Horizontal">
@@ -261,7 +270,7 @@
                                 </StackPanel>
                             </Border>
                         </Grid>
-                        <TextBlock Text="{l:T 'واژه‌نامهٔ شخصی', 'Personal glossary'}" Style="{StaticResource H3}" Margin="0,12,0,4" />
+                        <TextBlock Text="{l:T 'واژه‌نامهٔ شخصی برای زبان انتخاب‌شده', 'Personal glossary for this language'}" Style="{StaticResource H3}" Margin="0,12,0,4" />
                         <TextBlock Text="{l:T 'هر خط یک مورد، مثلاً:  shell = پوسته', 'One entry per line, e.g.:  term = translation'}" Style="{StaticResource Faint}" Margin="0,0,0,6" />
                         <TextBox x:Name="GlossaryBox" AcceptsReturn="True" MinHeight="84" VerticalContentAlignment="Top" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" LostFocus="OnGlossaryLost" />
 
@@ -285,7 +294,7 @@
                                 </LinearGradientBrush>
                             </Border.Background>
                             <Border x:Name="PreviewBox" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,14" CornerRadius="10" Padding="16,5,16,7">
-                                <TextBlock x:Name="PreviewText" Text="{l:T 'این یک نمونه از زیرنویس فارسی هوشمند است.', 'This is a sample of smart subtitles.'}" Foreground="White" FontWeight="Bold" FlowDirection="{x:Static l:L.Flow}">
+                                <TextBlock x:Name="PreviewText" Text="{l:T 'این یک نمونه از زیرنویس هوشمند است.', 'This is a sample of smart subtitles.'}" Foreground="White" FontWeight="Bold" FlowDirection="{x:Static l:L.Flow}">
                                     <TextBlock.Effect>
                                         <DropShadowEffect BlurRadius="7" ShadowDepth="0" Opacity="0.95" />
                                     </TextBlock.Effect>
@@ -321,7 +330,11 @@
                 <!-- ================================================= playback -->
                 <Border x:Name="PlaybackCard" Style="{StaticResource Card}" Margin="0,0,0,16">
                     <StackPanel>
-                        <TextBlock Text="{l:T 'پخش', 'Playback'}" Style="{StaticResource H2}" Margin="0,0,0,8" />
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" Margin="0,0,0,8">
+                            <TextBlock Text="{l:T 'پخش', 'Playback'}" Style="{StaticResource H2}" Margin="0" VerticalAlignment="Center" />
+                            <c:HelpButton x:Name="Help324" Margin="6,0,0,0" Heading="{l:T 'پخش', 'Playback'}"
+                                          Explanation="{l:T 'برای مصرف کمتر روی باتری از حالت خودکار استفاده کنید. اگر پخش روان نیست، کیفیت سبک را امتحان کنید.', 'Use Auto on battery. If playback stutters, try Light quality.'}" />
+                        </StackPanel>
                         <Grid Style="{StaticResource SettingRow}">
                             <CheckBox x:Name="HwBox" Style="{StaticResource Switch}" Click="OnPlaybackChanged">
                                 <StackPanel>
@@ -334,7 +347,7 @@
                             <StackPanel>
                                 <TextBlock Text="{l:T 'کیفیت تصویر', 'Picture quality'}" />
                                 <TextBlock Style="{StaticResource Faint}" TextWrapping="Wrap"
-                                           Text="{l:T 'خودکار (بالا با برق، سبک روی باتری)، سبک یا بالا — هنگام پخش از پنل «تصویر» انتخاب می‌شود و همان‌جا می‌بینید برای هر ویدیو چه کاری انجام شده است.', 'Automatic (high when plugged in, light on battery), light or high — chosen from the Picture panel during playback, where you can also see what was done for each video.'}" />
+                                           Text="{l:T 'حالت خودکار روی باتری سبک‌تر است.', 'Auto reduces processing on battery.'}" />
                             </StackPanel>
                         </Grid>
                         <Grid Style="{StaticResource SettingRow}">
@@ -346,7 +359,7 @@
                                             <TextBlock Text="RTX VSR" FontSize="10" FontWeight="Bold" Foreground="White" />
                                         </Border>
                                     </StackPanel>
-                                    <TextBlock x:Name="AiHint" Text="{l:T 'ویدیوهای کم‌وضوح (مثل ۴۸۰p و ۷۲۰p) با هستهٔ هوش مصنوعی کارت گرافیک NVIDIA RTX یا Intel شفاف‌تر می‌شوند.', 'Low-resolution videos (such as 480p and 720p) are made sharper by the AI engine of an NVIDIA RTX or Intel graphics card.'}" Style="{StaticResource Faint}" TextWrapping="Wrap" />
+                                    <TextBlock x:Name="AiHint" Text="{l:T 'برای ویدیوهای کم‌وضوح با گرافیک RTX یا Intel', 'Sharpen low-resolution video with RTX or Intel graphics.'}" Style="{StaticResource Faint}" TextWrapping="Wrap" />
                                 </StackPanel>
                             </CheckBox>
                         </Grid>
@@ -354,7 +367,7 @@
                             <CheckBox x:Name="SmoothBox" Style="{StaticResource Switch}" Click="OnPlaybackChanged">
                                 <StackPanel>
                                     <TextBlock Text="{l:T 'حرکت نرم (حذف لرزش تصویر)', 'Smooth motion (no judder)'}" />
-                                    <TextBlock Text="{l:T 'فیلم‌های ۲۴ فریمی روی نمایشگرهای ۶۰ و ۱۴۴ هرتز بدون تکان‌های ریز پخش می‌شوند؛ فریم مصنوعی ساخته نمی‌شود. کارت گرافیک کمی بیشتر کار می‌کند.', '24 fps films play on 60 and 144 Hz displays without micro-stutter; no fake frames are made. The graphics card works a little harder.'}" Style="{StaticResource Faint}" TextWrapping="Wrap" />
+                                    <TextBlock Text="{l:T 'کاهش لرزش با مصرف بیشتر گرافیک', 'Less judder with higher GPU usage.'}" Style="{StaticResource Faint}" TextWrapping="Wrap" />
                                 </StackPanel>
                             </CheckBox>
                         </Grid>
@@ -362,12 +375,15 @@
                             <CheckBox x:Name="SeekPreviewBox" Style="{StaticResource Switch}" Click="OnPlaybackChanged">
                                 <StackPanel>
                                     <TextBlock Text="{l:T 'پیش‌نمایش تصویر روی نوار زمان', 'Thumbnail preview on the seek bar'}" />
-                                    <TextBlock Text="{l:T 'با نگه داشتن نشانگر روی نوار، تصویر همان لحظه دیده می‌شود (فایل‌ها و یوتیوب).', 'Hover over the bar to see the picture at that moment (files and YouTube).'}" Style="{StaticResource Faint}" />
+                                    <TextBlock Text="{l:T 'نشانگر را روی نوار زمان نگه دارید.', 'Hover over the timeline.'}" Style="{StaticResource Faint}" />
                                 </StackPanel>
                             </CheckBox>
                         </Grid>
                         <Grid Style="{StaticResource SettingRow}">
                             <CheckBox x:Name="ResumeBox" Style="{StaticResource Switch}" Content="{l:T 'ادامهٔ پخش از جایی که متوقف شده بود', 'Resume playback where you left off'}" Click="OnPlaybackChanged" />
+                        </Grid>
+                        <Grid Style="{StaticResource SettingRow}">
+                            <CheckBox x:Name="ShowRecentFilesBox" Style="{StaticResource Switch}" Content="{l:T 'نمایش فایل‌های محلی اخیر در نوار وظیفهٔ ویندوز', 'Show recent local files on the Windows taskbar'}" Click="OnPlaybackChanged" />
                         </Grid>
                         <Grid Style="{StaticResource SettingRow}">
                             <CheckBox x:Name="AutoNextBox" Style="{StaticResource Switch}" Content="{l:T 'پخش خودکار مورد بعدی فهرست', 'Play the next item in the list automatically'}" Click="OnPlaybackChanged" />
@@ -406,14 +422,18 @@
                 <!-- ================================================= movie / series recognition -->
                 <Border x:Name="LibraryCard" Style="{StaticResource Card}" Margin="0,0,0,16">
                     <StackPanel>
-                        <TextBlock Text="{l:T 'شناسایی فیلم و سریال', 'Movie &amp; series info'}" Style="{StaticResource H2}" />
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" Margin="0">
+                            <TextBlock Text="{l:T 'شناسایی فیلم و سریال', 'Movie &amp; series info'}" Style="{StaticResource H2}" Margin="0" VerticalAlignment="Center" />
+                            <c:HelpButton x:Name="Help412" Margin="6,0,0,0" Heading="{l:T 'شناسایی فیلم و سریال', 'Movie &amp; series info'}"
+                                          Explanation="{l:T 'برای پیدا کردن پوستر و خلاصه، عنوان از نام فایل استخراج و برای جست‌وجو ارسال می‌شود. کلید TMDB اختیاری است.', 'The title is extracted from the file name and sent to look up artwork and summaries. A TMDB key is optional.'}" />
+                        </StackPanel>
                         <TextBlock Style="{StaticResource Dim}" TextWrapping="Wrap" Margin="0,6,0,0"
-                                   Text="{l:T 'نوا از روی نام فایل تشخیص می‌دهد چه فیلم یا سریالی است و پوستر، خلاصه، امتیاز و نام قسمت‌ها را می‌آورد. بدون نیاز به کلید از IMDb، TVmaze و ویکی‌پدیا (برای نام و خلاصهٔ فارسی) استفاده می‌شود.', 'Nava recognizes the movie or series from the file name and fetches its poster, synopsis, rating and episode titles. No key is needed: it uses IMDb, TVmaze and Wikipedia.'}" />
+                                   Text="{l:T 'دریافت پوستر و مشخصات فیلم و سریال', 'Fetch posters and details for movies and series.'}" />
                         <Grid Style="{StaticResource SettingRow}" Margin="0,12,0,0">
                             <CheckBox x:Name="RecognizeBox" Style="{StaticResource Switch}" Click="OnLibraryChanged">
                                 <StackPanel>
                                     <TextBlock Text="{l:T 'شناسایی خودکار فیلم و سریال', 'Recognize movies and series automatically'}" />
-                                    <TextBlock Text="{l:T 'فقط نامِ استخراج‌شده از نام فایل برای جستجو فرستاده می‌شود؛ خود فایل هیچ‌جا نمی‌رود.', 'Only the title taken from the file name is sent for the search; the file itself never leaves your PC.'}" Style="{StaticResource Faint}" TextWrapping="Wrap" />
+                                    <TextBlock Text="{l:T 'فقط عنوان استخراج‌شده از نام فایل ارسال می‌شود.', 'Only the title extracted from the file name is sent.'}" Style="{StaticResource Faint}" TextWrapping="Wrap" />
                                 </StackPanel>
                             </CheckBox>
                         </Grid>
@@ -424,14 +444,14 @@
                             <CheckBox x:Name="TranslateOverviewBox" Style="{StaticResource Switch}" Click="OnLibraryChanged">
                                 <StackPanel>
                                     <TextBlock Text="{l:T 'ترجمهٔ خلاصه به فارسی وقتی خلاصهٔ فارسی پیدا نشود', 'Translate the synopsis into Persian when no Persian one is found'}" />
-                                    <TextBlock Text="{l:T 'با مترجم گوگل؛ کنار این خلاصه‌ها «ترجمهٔ ماشینی» نوشته می‌شود.', 'With Google Translate; these synopses are marked “machine translation”.'}" Style="{StaticResource Faint}" />
+                                    <TextBlock Text="{l:T 'ترجمهٔ ماشینی با گوگل', 'Machine translation by Google.'}" Style="{StaticResource Faint}" />
                                 </StackPanel>
                             </CheckBox>
                         </Grid>
 
                         <TextBlock Text="{l:T 'کلید TMDB (اختیاری)', 'TMDB key (optional)'}" Style="{StaticResource H3}" Margin="0,18,0,4" />
                         <TextBlock Style="{StaticResource Dim}" TextWrapping="Wrap" Margin="0,0,0,10">
-                            <Run Text="{l:T 'با کلید رایگان TMDB، تصویر پس‌زمینهٔ عریض، امتیاز فیلم‌ها، ژانر، کارگردان و ترجمهٔ فارسیِ رسمی هم اضافه می‌شود. کلید («API Key» یا «API Read Access Token») را از', 'A free TMDB key adds wide backdrop images, ratings, genres and the director. Get the key (“API Key” or “API Read Access Token”) from'}" />
+                            <Run Text="{l:T 'کلید رایگان TMDB را از', 'For more movie details, get a free TMDB key from'}" />
                             <Hyperlink NavigateUri="https://www.themoviedb.org/settings/api" RequestNavigate="OnLink" Foreground="{DynamicResource Accent}">themoviedb.org/settings/api</Hyperlink>
                             <Run Text="{l:T 'بگیرید. کلید فقط روی همین کامپیوتر و رمزگذاری‌شده ذخیره می‌شود.', '. The key is stored only on this PC, encrypted.'}" />
                         </TextBlock>
@@ -462,14 +482,18 @@
                 <!-- ================================================= phone remote -->
                 <Border x:Name="RemoteCard" Style="{StaticResource Card}" Margin="0,0,0,16">
                     <StackPanel>
-                        <TextBlock Text="{l:T 'کنترل با گوشی', 'Phone remote'}" Style="{StaticResource H2}" />
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" Margin="0">
+                            <TextBlock Text="{l:T 'کنترل با گوشی', 'Phone remote'}" Style="{StaticResource H2}" Margin="0" VerticalAlignment="Center" />
+                            <c:HelpButton x:Name="Help468" Margin="6,0,0,0" Heading="{l:T 'کنترل با گوشی', 'Phone remote'}"
+                                          Explanation="{l:T 'گوشی و رایانه باید در یک شبکهٔ مورد اعتماد باشند. با دوربین گوشی کد را اسکن کنید. ارتباط رمزگذاری نشده است.', 'Connect both devices to the same trusted network and scan the code with your phone camera. The connection is unencrypted.'}" />
+                        </StackPanel>
                         <TextBlock Style="{StaticResource Dim}" TextWrapping="Wrap" Margin="0,6,0,0"
-                                   Text="{l:T 'پخش را از روی مبل با گوشی کنترل کنید: مکث، جلو و عقب، صدا، زیرنویس، قسمت بعد و تایمر خواب. برنامه‌ای لازم نیست؛ کد را با دوربین گوشی اسکن کنید. گوشی و کامپیوتر باید به یک مودم وصل باشند.', 'Control playback from the couch with your phone: pause, seek, volume, subtitles, next episode and the sleep timer. No app needed — scan the code with your phone\'s camera. The phone and the PC must be on the same network.'}" />
+                                   Text="{l:T 'گوشی و رایانه را به یک شبکه وصل کنید و کد را اسکن کنید.', 'Connect both devices to the same network and scan the code.'}" />
                         <Grid Style="{StaticResource SettingRow}" Margin="0,12,0,0">
                             <CheckBox x:Name="RemoteBox" Style="{StaticResource Switch}" Click="OnRemoteChanged">
                                 <StackPanel>
                                     <TextBlock Text="{l:T 'روشن کردن کنترل با گوشی', 'Turn on the phone remote'}" />
-                                    <TextBlock Text="{l:T 'فقط دستگاه‌های همین شبکه، آن هم با کد QR، می‌توانند وصل شوند.', 'Only devices on this network, and only with the QR code, can connect.'}" Style="{StaticResource Faint}" TextWrapping="Wrap" />
+                                    <TextBlock Text="{l:T 'فقط در شبکهٔ مورد اعتماد استفاده کنید. ارتباط رمزگذاری نشده است. بعد از بستن صفحه، کد را دوباره اسکن کنید.', 'Use a trusted network. The connection is unencrypted. Scan the code again after closing the page.'}" Style="{StaticResource Faint}" TextWrapping="Wrap" />
                                 </StackPanel>
                             </CheckBox>
                         </Grid>
@@ -485,7 +509,7 @@
                                 <TextBlock x:Name="RemoteStatus" FontWeight="SemiBold" TextWrapping="Wrap" />
                                 <TextBlock x:Name="RemoteUrl" Style="{StaticResource Dim}" FlowDirection="LeftToRight" HorizontalAlignment="{x:Static l:L.LatinStart}" Margin="0,6,0,0" />
                                 <TextBlock Style="{StaticResource Faint}" TextWrapping="Wrap" Margin="0,8,0,0"
-                                           Text="{l:T 'نسخهٔ نصبی اجازهٔ لازم را خودش در دیوار آتش ویندوز می‌گیرد. اگر نسخهٔ قابل‌حمل را اجرا کرده‌اید و ویندوز پرسید، «اجازه دادن» را بزنید.', 'The installed version adds the Windows Firewall permission itself. If you run the portable version and Windows asks, choose “Allow”.'}" />
+                                           Text="{l:T 'در نسخهٔ قابل‌حمل، در صورت درخواست ویندوز اجازهٔ دسترسی شبکه را بدهید.', 'For portable use, allow network access if Windows asks.'}" />
                                 <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
                                     <Button Style="{StaticResource SecondaryButton}" Content="{l:T 'کپی نشانی', 'Copy address'}" Click="OnCopyRemoteUrl" />
                                     <Button Style="{StaticResource GhostButton}" Content="{l:T 'ساخت کد تازه', 'New code'}" Margin="8,0,0,0" Click="OnNewRemoteKey" Foreground="{DynamicResource Accent}"
@@ -499,7 +523,11 @@
                 <!-- ================================================= languages -->
                 <Border x:Name="LangCard" Style="{StaticResource Card}" Margin="0,0,0,16">
                     <StackPanel>
-                        <TextBlock Text="{l:T 'صدا و زیرنویس فایل', 'Audio &amp; subtitles'}" Style="{StaticResource H2}" Margin="0,0,0,8" />
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" Margin="0,0,0,8">
+                            <TextBlock Text="{l:T 'صدا و زیرنویس فایل', 'Audio &amp; subtitles'}" Style="{StaticResource H2}" Margin="0" VerticalAlignment="Center" />
+                            <c:HelpButton x:Name="Help505" Margin="6,0,0,0" Heading="{l:T 'صدا و زیرنویس فایل', 'Audio &amp; subtitles'}"
+                                          Explanation="{l:T 'زبان ترجیحی برای انتخاب ترک‌های موجود است. اگر زیرنویس مناسب نباشد، می‌توانید جست‌وجوی آنلاین را فعال کنید.', 'Choose preferred track languages. Enable online search if a matching subtitle is missing.'}" />
+                        </StackPanel>
                         <Grid Style="{StaticResource SettingRow}">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
@@ -507,7 +535,7 @@
                             </Grid.ColumnDefinitions>
                             <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
                                 <TextBlock Text="{l:T 'تقویت دیالوگ', 'Dialogue boost'}" />
-                                <TextBlock Text="{l:T 'گفتار از موسیقی و صدای صحنه جدا و بلندتر می‌شود؛ روش کار با نوع صدا (استریو، ۵٫۱، تک‌کاناله) تنظیم می‌شود. میان‌بر: E', 'Speech is separated from music and effects and made louder; the method adapts to the audio (stereo, 5.1, mono). Shortcut: E'}" Style="{StaticResource Faint}" TextWrapping="Wrap" />
+                                <TextBlock Text="{l:T 'تقویت گفتار نسبت به موسیقی و صدای محیط', 'Make speech stand out over music and effects.'}" Style="{StaticResource Faint}" TextWrapping="Wrap" />
                             </StackPanel>
                             <Border Grid.Column="1" Style="{StaticResource SegmentHost}" VerticalAlignment="Center">
                                 <StackPanel Orientation="Horizontal">
@@ -524,7 +552,7 @@
                             </Grid.ColumnDefinitions>
                             <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
                                 <TextBlock Text="{l:T 'یکسان‌سازی بلندی صدا', 'Volume leveling'}" />
-                                <TextBlock Text="{l:T '«یکسان‌سازی» فاصلهٔ گفتار آرام و صحنه‌های پرسروصدا را کم می‌کند (EBU R128)؛ «حالت شب» انفجار و موسیقی را مهار می‌کند. میان‌بر: Q', '“Leveling” narrows the gap between quiet speech and loud scenes (EBU R128); “Night mode” tames explosions and music. Shortcut: Q'}" Style="{StaticResource Faint}" TextWrapping="Wrap" />
+                                <TextBlock Text="{l:T 'حالت شب صداهای بلند را بیشتر کاهش می‌دهد.', 'Night mode reduces loud sounds further.'}" Style="{StaticResource Faint}" TextWrapping="Wrap" />
                             </StackPanel>
                             <Border Grid.Column="1" Style="{StaticResource SegmentHost}" VerticalAlignment="Center">
                                 <StackPanel Orientation="Horizontal">
@@ -552,12 +580,12 @@
                             <TextBlock x:Name="MpvSubValue" Grid.Column="2" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource TextDim}" />
                         </Grid>
 
-                        <TextBlock Text="{l:T 'زیرنویس فارسی از اینترنت', 'Online subtitles'}" Style="{StaticResource H3}" Margin="0,20,0,4" />
+                        <TextBlock Text="{l:T 'زیرنویس از اینترنت', 'Online subtitles'}" Style="{StaticResource H3}" Margin="0,20,0,4" />
                         <Grid Style="{StaticResource SettingRow}">
                             <CheckBox x:Name="OnlineSubsBox" Style="{StaticResource Switch}" Click="OnOnlineSubsChanged">
                                 <StackPanel>
-                                    <TextBlock Text="{l:T 'جستجوی خودکار زیرنویس فارسی برای فیلم و سریالی که زیرنویس فارسی ندارد', 'Search online for subtitles in your language when a movie or episode has none'}" TextWrapping="Wrap" />
-                                    <TextBlock Text="{l:T 'بهترین زیرنویس (ساخته‌شده برای همین فایل، یا نزدیک‌ترین نسخه به نام فایل) از OpenSubtitles دریافت و به‌جای ترجمهٔ ماشینی نمایش داده می‌شود. فقط نام فیلم و اثر انگشت فایل فرستاده می‌شود.', 'The best match (made for this exact file, or the release closest to its name) is downloaded from OpenSubtitles and shown instead of a machine translation. Only the title and the file\'s fingerprint are sent.'}" Style="{StaticResource Faint}" TextWrapping="Wrap" />
+                                    <TextBlock Text="{l:T 'جست‌وجوی آنلاین زیرنویس در صورت نبود ترجمه', 'Search online when your subtitle language is missing'}" TextWrapping="Wrap" />
+                                    <TextBlock Text="{l:T 'برای دانلود از OpenSubtitles فقط عنوان و اثر انگشت فایل ارسال می‌شود.', 'Only the title and file fingerprint are sent to OpenSubtitles.'}" Style="{StaticResource Faint}" TextWrapping="Wrap" />
                                 </StackPanel>
                             </CheckBox>
                         </Grid>
@@ -565,7 +593,7 @@
                             <CheckBox x:Name="AutoSyncBox" Style="{StaticResource Switch}" Click="OnOnlineSubsChanged">
                                 <StackPanel>
                                     <TextBlock Text="{l:T 'هم‌زمان‌سازی خودکار زیرنویس با صدای فیلم', 'Sync subtitles to the audio automatically'}" />
-                                    <TextBlock Text="{l:T 'گفتار فیلم خوانده می‌شود و زیرنویس روی آن چیده می‌شود (جابه‌جایی و اختلاف نرخ فریم ۲۳٫۹۷۶/۲۴/۲۵). برای فایل‌های روی کامپیوتر چند ثانیه طول می‌کشد.', 'The film\'s speech is analyzed and the subtitles are laid onto it (offset and 23.976/24/25 fps differences). Takes a few seconds for files on your PC.'}" Style="{StaticResource Faint}" TextWrapping="Wrap" />
+                                    <TextBlock Text="{l:T 'تنظیم زمان زیرنویس بر اساس گفتار فیلم', 'Match subtitle timing to speech.'}" Style="{StaticResource Faint}" TextWrapping="Wrap" />
                                 </StackPanel>
                             </CheckBox>
                         </Grid>
@@ -584,7 +612,7 @@
                         </Grid>
                         <TextBlock x:Name="SubdlStatus" Style="{StaticResource Dim}" Margin="2,8,0,0" Visibility="Collapsed" TextWrapping="Wrap" />
                         <TextBlock Style="{StaticResource Dim}" TextWrapping="Wrap" Margin="0,14,0,8">
-                            <Run Text="{l:T 'کلید SubSource (اختیاری): کتابخانهٔ بزرگ دیگری از زیرنویس فارسی (فیلم و سریال). پس از ورود به سایت، کلید رایگان را از بخش API حساب کاربری در', 'SubSource key (optional): another large subtitle library (movies and series). After signing in, get a free key from the API section of your account at'}" />
+                            <Run Text="{l:T 'کلید اختیاری SubSource را از', 'Get an optional SubSource key from'}" />
                             <Hyperlink NavigateUri="https://subsource.net" RequestNavigate="OnLink" Foreground="{DynamicResource Accent}">subsource.net</Hyperlink>
                             <Run Text="{l:T 'بگیرید. بدون کلید هم OpenSubtitles، iSubtitles (آرشیو Subscene) و YIFY جستجو می‌شوند.', '. Without a key, OpenSubtitles, iSubtitles (the Subscene archive) and YIFY are still searched.'}" />
                         </TextBlock>
@@ -612,12 +640,16 @@
                 <!-- ================================================= YouTube -->
                 <Border x:Name="YouTubeCard" Style="{StaticResource Card}" Margin="0,0,0,16">
                     <StackPanel>
-                        <TextBlock Text="{l:T 'یوتیوب', 'YouTube'}" Style="{StaticResource H2}" Margin="0,0,0,8" />
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" Margin="0,0,0,8">
+                            <TextBlock Text="{l:T 'یوتیوب', 'YouTube'}" Style="{StaticResource H2}" Margin="0" VerticalAlignment="Center" />
+                            <c:HelpButton x:Name="Help618" Margin="6,0,0,0" Heading="{l:T 'یوتیوب', 'YouTube'}"
+                                          Explanation="{l:T 'حالت خودکار کیفیت را با نمایشگر هماهنگ می‌کند. روی اینترنت کند، وضوح پایین‌تر را انتخاب کنید.', 'Auto matches your screen. Select a lower resolution on slower connections.'}" />
+                        </StackPanel>
                         <Grid Style="{StaticResource SettingRow}">
                             <CheckBox x:Name="ExtBox" Style="{StaticResource Switch}" Click="OnYouTubeChanged">
                                 <StackPanel>
                                     <TextBlock Text="{l:T 'افزونهٔ زیرنویس فارسی روی سایت یوتیوب', 'Persian subtitles extension on youtube.com'}" />
-                                    <TextBlock Text="{l:T 'همان افزونهٔ کروم شما، داخل نوا — با موتورهای Gemini، گوگل و نمایش فوری.', 'The “YouTube Persian Subtitles” extension, built in — with the Gemini, Google and instant engines.'}" Style="{StaticResource Faint}" />
+                                    <TextBlock Text="{l:T 'ترجمهٔ زیرنویس با گوگل یا Gemini', 'Subtitle translation with Google or Gemini.'}" Style="{StaticResource Faint}" />
                                 </StackPanel>
                             </CheckBox>
                         </Grid>
@@ -628,7 +660,7 @@
                             </Grid.ColumnDefinitions>
                             <StackPanel VerticalAlignment="Center">
                                 <TextBlock Text="{l:T 'بیشترین کیفیت در پخش‌کنندهٔ نوا', 'Maximum quality in the Nava player'}" />
-                                <TextBlock Text="{l:T '«خودکار» به اندازهٔ صفحهٔ نمایش است (صفحهٔ 4K، ویدیوی 4K). برای اینترنت کند، کیفیت کمتر روان‌تر است.', '“Automatic” matches your screen (4K screen, 4K video). On a slow connection a lower quality plays more smoothly.'}" Style="{StaticResource Faint}" />
+                                <TextBlock Text="{l:T 'حالت خودکار با وضوح نمایشگر هماهنگ می‌شود.', 'Auto matches the display resolution.'}" Style="{StaticResource Faint}" />
                             </StackPanel>
                             <Border Grid.Column="1" Style="{StaticResource SegmentHost}">
                                 <StackPanel Orientation="Horizontal" x:Name="QualityPanel" />
@@ -638,7 +670,7 @@
                             <CheckBox x:Name="CookiesBox" Style="{StaticResource Switch}" Click="OnYouTubeChanged">
                                 <StackPanel>
                                     <TextBlock Text="{l:T 'استفاده از ورود یوتیوب برای پخش در نوا', 'Use your YouTube sign-in for playback in Nava'}" />
-                                    <TextBlock Text="{l:T 'ویدیوهای محدودیت‌سنی، اعضا و Premium هم در پخش‌کنندهٔ نوا باز می‌شوند.', 'Age-restricted, members-only and Premium videos also open in the Nava player.'}" Style="{StaticResource Faint}" />
+                                    <TextBlock Text="{l:T 'برای محتوای محدود به حساب کاربری', 'For videos that require sign-in.'}" Style="{StaticResource Faint}" />
                                 </StackPanel>
                             </CheckBox>
                         </Grid>
@@ -646,7 +678,7 @@
                             <CheckBox x:Name="SponsorBox" Style="{StaticResource Switch}" Click="OnYouTubeChanged">
                                 <StackPanel>
                                     <TextBlock Text="{l:T 'رد کردن خودکار تبلیغ‌های داخل ویدیو (SponsorBlock)', 'Skip sponsor segments automatically (SponsorBlock)'}" />
-                                    <TextBlock Text="{l:T 'بخش‌های اسپانسر و «سابسکرایب کنید» که کاربران علامت زده‌اند در پخش‌کنندهٔ نوا خودکار رد می‌شوند. فقط بخشی از شناسهٔ رمزنگاری‌شدهٔ ویدیو به sponsor.ajay.app فرستاده می‌شود.', 'Sponsor and “please subscribe” segments marked by other viewers are skipped in the Nava player. Only part of the video\'s hashed ID is sent to sponsor.ajay.app.'}" Style="{StaticResource Faint}" TextWrapping="Wrap" />
+                                    <TextBlock Text="{l:T 'فقط بخشی از هش شناسهٔ ویدیو به sponsor.ajay.app ارسال می‌شود.', 'Only part of the hashed video ID is sent to sponsor.ajay.app.'}" Style="{StaticResource Faint}" TextWrapping="Wrap" />
                                 </StackPanel>
                             </CheckBox>
                         </Grid>
@@ -654,7 +686,7 @@
                             <CheckBox x:Name="AltSignInBox" Style="{StaticResource Switch}" Click="OnYouTubeChanged">
                                 <StackPanel>
                                     <TextBlock Text="{l:T 'حالت ورود جایگزین', 'Alternative sign-in mode'}" />
-                                    <TextBlock Text="{l:T 'اگر گوگل پیام «این مرورگر ممکن است امن نباشد» نشان داد، این گزینه را روشن کنید و دوباره وارد شوید.', 'If Google says “This browser or app may not be secure”, turn this on and sign in again.'}" Style="{StaticResource Faint}" />
+                                    <TextBlock Text="{l:T 'در صورت خطای امنیت مرورگر گوگل، فعال کنید و دوباره وارد شوید.', 'Enable and retry if Google rejects your browser.'}" Style="{StaticResource Faint}" />
                                 </StackPanel>
                             </CheckBox>
                         </Grid>
@@ -665,7 +697,11 @@
                 <!-- ================================================= network -->
                 <Border x:Name="NetworkCard" Style="{StaticResource Card}" Margin="0,0,0,16">
                     <StackPanel>
-                        <TextBlock Text="{l:T 'شبکه و ابزارها', 'Network &amp; tools'}" Style="{StaticResource H2}" Margin="0,0,0,8" />
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" Margin="0,0,0,8">
+                            <TextBlock Text="{l:T 'شبکه و ابزارها', 'Network &amp; tools'}" Style="{StaticResource H2}" Margin="0" VerticalAlignment="Center" />
+                            <c:HelpButton x:Name="Help671" Margin="6,0,0,0" Heading="{l:T 'شبکه و ابزارها', 'Network &amp; tools'}"
+                                          Explanation="{l:T 'پراکسی و ابزارهای پخش آنلاین را اینجا تنظیم کنید. برای به‌روزرسانی خود نوا به «درباره و به‌روزرسانی» بروید.', 'Configure proxy and online playback tools here. To update Nava itself, open About and updates.'}" />
+                        </StackPanel>
                         <Grid Style="{StaticResource SettingRow}">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
@@ -713,8 +749,12 @@
                 <!-- ================================================= windows -->
                 <Border x:Name="WindowsCard" Style="{StaticResource Card}" Margin="0,0,0,16">
                     <StackPanel>
-                        <TextBlock Text="{l:T 'ویندوز', 'Windows'}" Style="{StaticResource H2}" Margin="0,0,0,8" />
-                        <TextBlock Text="{l:T 'نوا را به فهرست «Open with» ویندوز اضافه کنید و سپس آن را پخش‌کنندهٔ پیش‌فرض کنید.', 'Add Nava to the Windows “Open with” list, then make it your default player.'}" Style="{StaticResource Dim}" />
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" Margin="0,0,0,8">
+                            <TextBlock Text="{l:T 'ویندوز', 'Windows'}" Style="{StaticResource H2}" Margin="0" VerticalAlignment="Center" />
+                            <c:HelpButton x:Name="Help719" Margin="6,0,0,0" Heading="{l:T 'ویندوز', 'Windows'}"
+                                          Explanation="{l:T 'ابتدا نوا را به فهرست برنامه‌ها بیفزایید، سپس در تنظیمات ویندوز آن را برای قالب‌های دلخواه پیش‌فرض کنید.', 'Register Nava first, then choose it for your preferred file types in Windows default apps.'}" />
+                        </StackPanel>
+                        <TextBlock Text="{l:T 'افزودن نوا به فهرست «باز کردن با» در ویندوز', 'Add Nava to the Windows Open with menu.'}" Style="{StaticResource Dim}" />
                         <WrapPanel Margin="0,12,0,0">
                             <Button Style="{StaticResource PrimaryButton}" Content="{l:T 'ثبت نوا برای همهٔ فایل‌های ویدیو و صوت', 'Register Nava for all video and audio files'}" Click="OnRegister" Margin="0,0,8,8" />
                             <Button Style="{StaticResource SecondaryButton}" Content="{l:T 'باز کردن تنظیمات برنامه‌های پیش‌فرض', 'Open default apps settings'}" Click="OnDefaultApps" Margin="0,0,8,8" />
@@ -733,10 +773,38 @@
                         </Grid.ColumnDefinitions>
                         <ContentControl x:Name="AboutLogo" Width="64" Height="64" VerticalAlignment="Top" />
                         <StackPanel Grid.Column="1" Margin="18,0,0,0">
-                            <TextBlock Text="{l:T 'نوا پلیر', 'Nava Player'}" Style="{StaticResource H2}" />
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" Margin="0">
+                                <TextBlock Text="{l:T 'نوا پلیر', 'Nava Player'}" Style="{StaticResource H2}" Margin="0" VerticalAlignment="Center" />
+                                <c:HelpButton x:Name="Help739" Margin="6,0,0,0" Heading="{l:T 'نوا پلیر', 'Nava Player'}"
+                                              Explanation="{l:T 'بررسی نسخه با درخواست شما به GitHub متصل می‌شود. نسخهٔ نصبی برای نصب معمولی و فایل ZIP برای اجرای قابل‌حمل است.', 'Checking for updates contacts GitHub on request. Choose the installer for regular installation or the ZIP for portable use.'}" />
+                            </StackPanel>
                             <TextBlock x:Name="VersionText" Style="{StaticResource Faint}" FlowDirection="LeftToRight" HorizontalAlignment="Left" />
+                            <WrapPanel Margin="0,12,0,0">
+                                <Button x:Name="CheckAppUpdate" Style="{StaticResource SecondaryButton}" Click="OnCheckAppUpdate" Margin="0,0,8,6"
+                                        Content="{l:T 'بررسی به‌روزرسانی نوا', 'Check for Nava updates'}" />
+                                <Button Style="{StaticResource SecondaryButton}" Click="OnOpenRelease" Margin="0,0,8,6" Content="{l:T 'نسخه‌ها در GitHub', 'GitHub releases'}" />
+                            </WrapPanel>
+                            <TextBlock x:Name="AppUpdateStatus" TextWrapping="Wrap" Style="{StaticResource Dim}" AutomationProperties.LiveSetting="Polite"
+                                       Text="{l:T 'با انتخاب بررسی، نوا به GitHub متصل می‌شود. هر به‌روزرسانی پیش از نصب با اثر انگشت SHA-256 منتشرشده در GitHub مقایسه می‌شود.', 'Checking connects to GitHub. Every update is checked against the SHA-256 fingerprint GitHub publishes before it is installed.'}" />
+                            <WrapPanel>
+                                <Button x:Name="DownloadSetup" Style="{StaticResource PrimaryButton}" Visibility="Collapsed" Click="OnUpdatePackage" Margin="0,8,8,0"
+                                        Content="{l:T 'دانلود نسخهٔ نصبی', 'Download installer'}" />
+                                <Button x:Name="DownloadPortable" Style="{StaticResource SecondaryButton}" Visibility="Collapsed" Click="OnUpdatePackage" Margin="0,8,8,0"
+                                        Content="{l:T 'دانلود نسخهٔ قابل‌حمل', 'Download portable ZIP'}" />
+                                <Button x:Name="CancelUpdate" Style="{StaticResource GhostButton}" Visibility="Collapsed" Click="OnCancelUpdate" Margin="0,8,8,0"
+                                        Content="{l:T 'لغو', 'Cancel'}" />
+                            </WrapPanel>
+                            <Grid x:Name="UpdateProgress" Visibility="Collapsed" Height="6" Margin="0,10,0,0" MaxWidth="420" HorizontalAlignment="Stretch"
+                                  AutomationProperties.Name="{l:T 'پیشرفت دانلود به‌روزرسانی', 'Update download progress'}">
+                                <Border CornerRadius="3" Background="{DynamicResource Bg3}" />
+                                <Border CornerRadius="3" Background="{DynamicResource AccentGradientH}" RenderTransformOrigin="0,0.5">
+                                    <Border.RenderTransform>
+                                        <ScaleTransform x:Name="UpdateProgressScale" ScaleX="0" />
+                                    </Border.RenderTransform>
+                                </Border>
+                            </Grid>
                             <TextBlock Style="{StaticResource Dim}" Margin="0,10,0,0"
-                                       Text="{l:T 'پخش با موتور mpv/FFmpeg (همهٔ کدک‌ها)، یوتیوب با WebView2، استخراج لینک با yt-dlp، فونت وزیرمتن. ترجمهٔ زیرنویس: Gemini Flash و Google Translate — برگرفته از افزونهٔ «زیرنویس فارسی یوتیوب».', 'Playback by mpv/FFmpeg (every codec), YouTube via WebView2, link extraction by yt-dlp, Vazirmatn font. Subtitle translation: Gemini and Google Translate — based on the “YouTube Persian Subtitles” extension.'}" />
+                                       Text="{l:T 'پخش با mpv و FFmpeg · یوتیوب با WebView2 و yt-dlp', 'Playback by mpv and FFmpeg · YouTube via WebView2 and yt-dlp'}" />
                             <WrapPanel Margin="0,12,0,0">
                                 <Button Style="{StaticResource SecondaryButton}" Content="{l:T 'پوشهٔ گزارش‌ها', 'Logs folder'}" Click="OnOpenLogs" Margin="0,0,8,0" />
                                 <Button Style="{StaticResource SecondaryButton}" Content="{l:T 'پوشهٔ داده‌ها', 'Data folder'}" Click="OnOpenData" />

@@ -22,6 +22,7 @@ public sealed partial class PlayerViewModel
     private const double SpeechChunk = 90, SpeechOverlap = 1.5;
     private CancellationTokenSource? _speechCts;
     private string? _speechLanguage;
+    private long? _speechTrack;
     private string _speechEngine = "";
 
     /// <summary>Some engine can listen now: Whisper with a Groq key, or Gemini with quota left.</summary>
@@ -44,6 +45,7 @@ public sealed partial class PlayerViewModel
     private void StartSpeechSubs(int gen, PlaylistItem item, (string Url, IReadOnlyDictionary<string, string>? Headers) src)
     {
         _speechLanguage = null;
+        _speechTrack = SpeechAudioTrack();
         _speechEngine = GroqSpeech.Ready ? "Whisper" : ModelCatalog.GeminiLabel;
         var session = new TranslationSession(Title, null, "gemini") { FromSpeech = true };
         _session = session;
@@ -68,13 +70,15 @@ public sealed partial class PlayerViewModel
     private async Task SpeechLoopAsync(int gen, PlaylistItem item, TranslationSession session,
         (string Url, IReadOnlyDictionary<string, string>? Headers) src, CancellationToken ct)
     {
-        var key = SpeechCacheKey(item);
-        var done = await Task.Run(() => LoadSpeechCache(key), ct);
-        foreach (var l in done.Values.SelectMany(x => x)) session.AddFinished(l.Start, l.End, l.Text, l.Fa);
-        if (done.Count > 0) Log.Info($"speech: {done.Count} part(s) from the cache");
+        var track = _speechTrack;
         int failures = 0;
         try
         {
+            var key = SpeechCacheKey(item, session.Target, track);
+            var done = await Task.Run(() => LoadSpeechCache(key), ct);
+            ct.ThrowIfCancellationRequested();
+            foreach (var l in done.Values.SelectMany(x => x)) session.AddFinished(l.Start, l.End, l.Text, l.Fa);
+            if (done.Count > 0) Log.Info($"speech: {done.Count} part(s) from the cache");
             while (!ct.IsCancellationRequested && gen == _persianGen && _session == session)
             {
                 int total = (int)Math.Ceiling(Duration / SpeechChunk);
@@ -94,7 +98,7 @@ public sealed partial class PlayerViewModel
                 if (done.Count == 0 || next == here)
                     session.SetSpeechStatus(L.T("ساخت زیرنویس از روی گفتار با ", "Making subtitles from the speech with ") + _speechEngine + " · " + Fa.Time(from, Duration >= 3600) + "…");
 
-                var clip = await AudioClipper.CutAsync(src.Url, clipStart, length, SpeechAudioTrack(), src.Headers, ct);
+                var clip = await AudioClipper.CutAsync(src.Url, clipStart, length, track, src.Headers, ct);
                 if (ct.IsCancellationRequested) break;
                 if (clip == null)
                 {
@@ -108,6 +112,7 @@ public sealed partial class PlayerViewModel
                 {
                     string engine;
                     (heard, engine) = await HearAsync(clip, length, done.TryGetValue(next - 1, out var before) ? before : null, ct);
+                    ct.ThrowIfCancellationRequested();
                     if (engine != _speechEngine)
                     {
                         _speechEngine = engine;
@@ -138,7 +143,7 @@ public sealed partial class PlayerViewModel
                 foreach (var l in lines) session.AddFinished(l.Start, l.End, l.Text, l.Fa);
                 Log.Info($"speech: part {next} ({from:0}s, {clip.Length / 1024} KB) → {lines.Count} lines ({_speechEngine})");
                 var snapshot = new Dictionary<int, List<SpeechLine>>(done);
-                _ = Task.Run(() => SaveSpeechCache(key, snapshot));
+                await Task.Run(() => SaveSpeechCache(key, snapshot), ct);
             }
         }
         catch (OperationCanceledException) { /* subtitles off, another video */ }
@@ -159,6 +164,7 @@ public sealed partial class PlayerViewModel
             try
             {
                 var (heard, language) = await GroqSpeech.TranscribeAsync(clip, _speechLanguage, Title, ct);
+                ct.ThrowIfCancellationRequested();
                 // the language of a clip with enough speech holds for the whole video
                 if (language != null && heard.Count >= 3) _speechLanguage ??= language;
                 return (await ToPersianAsync(heard, language ?? _speechLanguage, before, ct), "Whisper");
@@ -182,6 +188,7 @@ public sealed partial class PlayerViewModel
             var ctx = new TranslationContext
             {
                 Title = Title,
+                Style = SettingsService.Current.TranslationStyle,
                 SourceLangName = LangName(language),
                 PrevContext = before is { Count: > 0 } ? string.Join("\n", before.TakeLast(4).Select(l => l.Text + " → " + l.Fa)) : null,
             };
@@ -191,10 +198,12 @@ public sealed partial class PlayerViewModel
                 Log.Info("speech: " + ex.Message + "; Google translates these lines");
                 fa = new string?[texts.Count];
             }
+            ct.ThrowIfCancellationRequested();
             var missing = Enumerable.Range(0, texts.Count).Where(i => string.IsNullOrWhiteSpace(fa[i])).ToList();
             if (missing.Count > 0)
             {
                 var google = await GoogleTranslator.TranslateAsync(missing.Select(i => texts[i]).ToList(), language ?? "auto", TargetLanguage.Code, ct);
+                ct.ThrowIfCancellationRequested();
                 for (int k = 0; k < missing.Count; k++) fa[missing[k]] = google[k];
             }
         }
@@ -210,7 +219,7 @@ public sealed partial class PlayerViewModel
     /// <summary>The sound the viewer hears, when it is one of the file's own tracks (a separate dub file is not).</summary>
     private long? SpeechAudioTrack() => AudioTracks.FirstOrDefault(t => t.IsSelected && !t.IsExternal)?.Id;
 
-    private static string SpeechCacheKey(PlaylistItem item)
+    internal static string SpeechCacheKey(PlaylistItem item, TargetLang target, long? track)
     {
         string id;
         if (item.Kind == MediaKind.File && File.Exists(item.Source))
@@ -218,8 +227,8 @@ public sealed partial class PlayerViewModel
             var fi = new FileInfo(item.Source);
             id = $"{fi.FullName}|{fi.Length}|{fi.LastWriteTimeUtc.Ticks}";
         }
-        else id = HistoryService.MediaIdentity(item.Source) ?? item.Source;
-        return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes("speech|" + SpeechChunk + "|" + id)))[..32];
+        else id = HistoryService.KeyFor(item.Source);
+        return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes($"speech-v2|{target.Code}|{track}|{SpeechChunk}|{SettingsService.Current.TranslationStyle}|{id}")))[..32];
     }
 
     private static string SpeechCacheFile(string key) => Path.Combine(AppPaths.SubtitleCacheDir, "speech-" + key + ".json");
@@ -229,7 +238,7 @@ public sealed partial class PlayerViewModel
         try
         {
             var f = SpeechCacheFile(key);
-            if (File.Exists(f)) return JsonSerializer.Deserialize<Dictionary<int, List<SpeechLine>>>(File.ReadAllText(f)) ?? new();
+            if (File.Exists(f)) return JsonSerializer.Deserialize<Dictionary<int, List<SpeechLine>>>(PrivateStore.Read(f)) ?? new();
         }
         catch (Exception ex) { Log.Info("speech: cache unreadable: " + ex.Message); }
         return new();
@@ -237,7 +246,7 @@ public sealed partial class PlayerViewModel
 
     private static void SaveSpeechCache(string key, Dictionary<int, List<SpeechLine>> parts)
     {
-        try { File.WriteAllText(SpeechCacheFile(key), JsonSerializer.Serialize(parts)); }
+        try { PrivateStore.Write(SpeechCacheFile(key), JsonSerializer.Serialize(parts)); }
         catch (Exception ex) { Log.Info("speech: cache not saved: " + ex.Message); }
     }
 }

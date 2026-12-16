@@ -1,0 +1,37 @@
+name: winget
+
+# When a release is published, propose it to the Windows Package Manager (microsoft/winget-pkgs).
+# Needs a repository secret WINGET_TOKEN (a classic token with the public_repo scope, from an account
+# with a fork of microsoft/winget-pkgs) and the package's first version already accepted there
+# (see docs/RELEASING.md). Without the secret this workflow does nothing.
+on:
+  release:
+    types: [released]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Published release tag, e.g. v2.2.0"
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  winget:
+    name: Submit to winget
+    runs-on: windows-latest
+    timeout-minutes: 15
+    env:
+      HAS_TOKEN: ${{ secrets.WINGET_TOKEN != '' }}
+    steps:
+      - name: No token, nothing to do
+        if: env.HAS_TOKEN != 'true'
+        run: echo "WINGET_TOKEN is not set; skipping the winget submission."
+
+      - uses: vedantmgoyal9/winget-releaser@b7370d4d152efdce803a26cc6ca9eee58cb2ad54 # v2
+        if: env.HAS_TOKEN == 'true'
+        with:
+          identifier: Nava.NavaPlayer
+          installers-regex: 'NavaPlayer-Setup-[0-9.]+\.exe$'
+          release-tag: ${{ github.event.inputs.tag || github.event.release.tag_name }}
+          token: ${{ secrets.WINGET_TOKEN }}

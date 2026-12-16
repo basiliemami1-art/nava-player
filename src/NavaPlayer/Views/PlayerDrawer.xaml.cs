@@ -1,3 +1,4 @@
+using NavaPlayer.Controls;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
@@ -43,6 +44,37 @@ public partial class PlayerDrawer : UserControl
         SettingsService.Changed += () => { LoadAppearance(); UpdateEngineHint(); };
     }
 
+    // This overlay never activates. Tab follows only visible help buttons in the current pane.
+    internal bool HandleHelpKey(Key key, ModifierKeys mods)
+    {
+        if (key == Key.Escape && HelpButton.Active is { } open)
+        {
+            open.Dismiss();
+            return true;
+        }
+        if (key != Key.Tab || mods is not (ModifierKeys.None or ModifierKeys.Shift)) return false;
+        var buttons = FindHelp(this).ToList();
+        if (buttons.Count == 0) return false;
+        int current = HelpButton.Active is { } active ? buttons.IndexOf(active) : -1;
+        int next = mods == ModifierKeys.Shift ? (current <= 0 ? buttons.Count - 1 : current - 1) : (current + 1) % buttons.Count;
+        var target = buttons[next];
+        target.BringIntoView(new Rect(0, -30, target.ActualWidth, 100));
+        UpdateLayout();
+        target.ShowHelp();
+        return true;
+
+        static IEnumerable<HelpButton> FindHelp(DependencyObject root)
+        {
+            foreach (var child in LogicalTreeHelper.GetChildren(root).OfType<FrameworkElement>())
+            {
+                if (!child.IsVisible) continue;
+                if (child is HelpButton button) yield return button;
+                else if (child is Panel or Border or ScrollViewer or UserControl)
+                    foreach (var nested in FindHelp(child)) yield return nested;
+            }
+        }
+    }
+
     public void ShowTab(string tab)
     {
         var rb = tab switch
@@ -53,8 +85,8 @@ public partial class PlayerDrawer : UserControl
             "info" => TabInfo,
             _ => TabPlaylist,
         };
-        rb.IsChecked = true;
-        OnTab(rb, new RoutedEventArgs());
+        if (rb.IsChecked == true) OnTab(rb, new RoutedEventArgs());
+        else rb.IsChecked = true;
     }
 
     private void OnTab(object sender, RoutedEventArgs e)
@@ -72,9 +104,9 @@ public partial class PlayerDrawer : UserControl
             HwSwitch.IsChecked = SettingsService.Current.HwDec != "no";
             VsrHint.Text = _vm == null ? "" : _vm.VsrVendor switch
             {
-                "nvidia" => L.T("ویدیوهای کم‌وضوح با هستهٔ هوش مصنوعی کارت گرافیک بازسازی می‌شوند. برای بهترین نتیجه در NVIDIA App › System › Video بخش «RTX Video Enhancement» گزینهٔ Super Resolution را روشن و کیفیت را روی ۴ بگذارید (کیفیت پایین‌تر، فیلم‌های قدیمی را کمتر بازسازی می‌کند).", "Low-resolution videos are restored by the graphics card's AI engine. For the best result, in NVIDIA App › System › Video › “RTX Video Enhancement”, turn on Super Resolution and set the quality to 4 (lower qualities restore old films less)."),
-                "intel" => L.T("ویدیوهای کم‌وضوح با Intel Video Super Resolution بازسازی می‌شوند (پردازندهٔ گرافیکی Arc یا نسل ۱۱ به بعد).", "Low-resolution videos are restored with Intel Video Super Resolution (Arc or 11th-gen-and-later graphics)."),
-                _ => L.T("این قابلیت به کارت گرافیک NVIDIA RTX یا Intel Arc/Iris Xe نیاز دارد.", "This feature needs an NVIDIA RTX or Intel Arc/Iris Xe graphics card."),
+                "nvidia" => L.T("در برنامهٔ NVIDIA گزینهٔ Super Resolution را روشن کنید.", "Enable Super Resolution in the NVIDIA app."),
+                "intel" => "Intel Video Super Resolution",
+                _ => L.T("نیازمند NVIDIA RTX یا Intel Arc/Iris Xe", "Requires NVIDIA RTX or Intel Arc/Iris Xe"),
             };
         }
     }
@@ -98,7 +130,7 @@ public partial class PlayerDrawer : UserControl
     private void OnExportBilingual(object sender, RoutedEventArgs e)
     {
         if (Application.Current.MainWindow is not MainWindow window) return;
-        if (!window.Vm.PersianOn) { window.Vm.ShowMessage("", L.T("اول زیرنویس فارسی هوشمند را روشن کنید (C)؛ خروجی از همان ترجمه ساخته می‌شود", "Turn on smart subtitles first (C); the export is made from that translation")); return; }
+        if (!window.Vm.PersianOn) { window.Vm.ShowMessage("", L.T("اول زیرنویس هوشمند را روشن کنید (C)؛ خروجی از همان ترجمه ساخته می‌شود", "Turn on smart subtitles first (C); the export is made from that translation")); return; }
         window.Player.ExportBilingual();
     }
 
@@ -365,9 +397,9 @@ public partial class PlayerDrawer : UserControl
         if (_vm == null) return;
         EngineHint.Text = _vm.PersianEngine switch
         {
-            "gemini" => L.T("ترجمهٔ زمینه‌محور و طبیعی با Gemini Flash؛ نخستین خط‌ها چند ثانیه بعد آماده می‌شوند.", "Context-aware, natural translation with Gemini Flash; the first lines are ready a few seconds later."),
-            "google" => L.T("ترجمهٔ ماشینی رایگان و بسیار سریع، بدون کلید.", "Free, very fast machine translation, no key needed."),
-            _ => L.T("زیرنویس بی‌درنگ با گوگل نمایش داده می‌شود و هم‌زمان Gemini نسخهٔ دقیق و روان را جایگزین می‌کند.", "Subtitles appear at once with Google, while Gemini replaces them with an accurate, fluent version."),
+            "gemini" => L.T("ترجمه با توجه به بافت گفت‌وگو", "Context-aware translation"),
+            "google" => L.T("ترجمهٔ فوری بدون کلید", "Instant translation without a key"),
+            _ => L.T("ترجمهٔ فوری گوگل با بازبینی Gemini", "Instant Google translation refined by Gemini"),
         };
         KeyWarning.Visibility = _vm.PersianEngine != "google" && string.IsNullOrWhiteSpace(SettingsService.Current.GeminiApiKey)
             ? Visibility.Visible : Visibility.Collapsed;
@@ -397,7 +429,7 @@ public partial class PlayerDrawer : UserControl
         var (dir, name) = _vm.SuggestPersianSrtPath();
         var dlg = new SaveFileDialog
         {
-            Title = L.T("ذخیرهٔ زیرنویس فارسی", "Save translated subtitles"),
+            Title = L.T("ذخیرهٔ زیرنویس ترجمه‌شده", "Save translated subtitles"),
             FileName = name,
             Filter = L.T("زیرنویس SRT|*.srt", "SRT subtitles|*.srt"),
             InitialDirectory = dir ?? Environment.GetFolderPath(Environment.SpecialFolder.MyVideos),
@@ -410,7 +442,7 @@ public partial class PlayerDrawer : UserControl
             var (_, done, total) = srt.Value;
             window?.ShowToast("", done < total
                 ? L.T($"{Fa.Digits(done.ToString())} از {Fa.Digits(total.ToString())} خط ذخیره شد (ترجمه هنوز کامل نشده)", $"{Fa.Digits(done.ToString())} of {Fa.Digits(total.ToString())} lines saved (the translation isn't finished yet)")
-                : L.T("زیرنویس فارسی ذخیره شد", "Translated subtitles saved"));
+                : L.T("زیرنویس ترجمه‌شده ذخیره شد", "Translated subtitles saved"));
         }
         catch (Exception ex) { window?.ShowToast("", L.T("ذخیره نشد: ", "Not saved: ") + ex.Message, true); }
     }
@@ -656,6 +688,17 @@ public partial class PlayerDrawer : UserControl
             var rb = new RadioButton { Style = (Style)FindResource("PillOption"), GroupName = "anime4k", Content = label };
             var v = val;
             rb.Checked += (_, _) => { if (!_syncing && _vm != null && _vm.Anime4KMode != v) _vm.SetAnime4KMode(v); };
+            rb.ToolTip = v switch
+            {
+                "A" => L.T("رفع تاری و بازسازی خطوط", "Restore blurry lines"),
+                "B" => L.T("صاف کردن لبه‌های دندانه‌دار", "Smooth jagged edges"),
+                "C" => L.T("بزرگ‌نمایی تصویر کوچک و تمیز", "Enlarge clean, low-resolution images"),
+                "N" => L.T("حفظ جزئیات و سبک تصویر اصلی", "Preserve the original artwork"),
+                "ND" => L.T("کاهش نویز فشرده‌سازی", "Reduce compression noise"),
+                "auto" => L.T("انتخاب حالت متناسب با ویدیو", "Choose a mode for this video"),
+                _ => L.T("بدون ارتقای انیمه", "Disable anime upscaling")
+            };
+            System.Windows.Automation.AutomationProperties.SetHelpText(rb, (string)rb.ToolTip);
             Anime4KPanel.Children.Add(rb);
             _anime4KPills.Add((rb, val));
         }
@@ -685,11 +728,11 @@ public partial class PlayerDrawer : UserControl
         }
         (string, string)[] keys =
         {
-            ("Ctrl + K", L.T("جستجوی سریع: فرمان، شبکه، تاریخچه", "Quick search: commands, channels, history")), ("Ctrl + D", L.T("دوبلهٔ هوشمند فارسی", "AI voice-over")), ("G", L.T("دستیار هوشمند ویدیو", "Smart video assistant")),
+            ("Ctrl + K", L.T("جستجوی سریع: فرمان، شبکه، تاریخچه", "Quick search: commands, channels, history")), ("Ctrl + D", L.T("دوبلهٔ هوشمند", "AI voice-over")), ("G", L.T("دستیار هوشمند ویدیو", "Smart video assistant")),
             ("Space / K", L.T("پخش و مکث", "Play / pause")), ("← / →", L.T("۵ ثانیه عقب / جلو", "Back / forward 5 seconds")), ("Ctrl + ← / →", L.T("۳۰ ثانیه عقب / جلو", "Back / forward 30 seconds")), ("J / L", L.T("۱۰ ثانیه عقب / جلو", "Back / forward 10 seconds")),
             ("↑ / ↓", L.T("بلندی صدا", "Volume")), ("M", L.T("بی‌صدا", "Mute")), (L.T("F / دوبار کلیک", "F / double-click"), L.T("تمام‌صفحه", "Full screen")), ("Esc", L.T("خروج از تمام‌صفحه", "Exit full screen")),
             ("N / P", L.T("بعدی / قبلی", "Next / previous")), ("[ / ]", L.T("کند / تند کردن", "Slower / faster")), ("Backspace", L.T("سرعت عادی", "Normal speed")), (", / .", L.T("فریم به فریم", "Frame by frame")),
-            ("C", L.T("زیرنویس فارسی", "Smart subtitles")), ("V", L.T("ترک زیرنویس بعدی", "Next subtitle track")), ("A", L.T("ترک صدای بعدی", "Next audio track")), ("Z / X", L.T("تأخیر زیرنویس", "Subtitle delay")), ("Shift + Z / X", L.T("تأخیر صدا (با Ctrl: یک ثانیه)", "Audio delay (with Ctrl: one second)")), ("Ctrl + Shift + A", L.T("افزودن فایل دوبله", "Add dub file")), ("Ctrl + 0…4", L.T("ارتقای کارتون: خاموش / A / B / C / خودکار", "Cartoon upscaling: off / A / B / C / auto")), ("Ctrl + Shift + F", L.T("جستجوی زیرنویس فارسی در اینترنت", "Search subtitles online")), (L.T("تلویزیون: ↑ / ↓", "TV: ↑ / ↓"), L.T("شبکهٔ بعد / قبل", "Next / previous channel")), (L.T("تلویزیون: عدد", "TV: number"), L.T("رفتن به شمارهٔ شبکه", "Go to channel number")), (L.T("تلویزیون: Backspace", "TV: Backspace"), L.T("شبکهٔ قبلی", "Previous channel")), (L.T("تلویزیون: Enter / I", "TV: Enter / I"), L.T("فهرست شبکه‌ها / اطلاعات برنامه", "Channel list / programme info")), (L.T("تلویزیون: Esc", "TV: Esc"), L.T("برگشت به راهنمای شبکه‌ها", "Back to the channel guide")),
+            ("C", L.T("زیرنویس ترجمه‌شده", "Smart subtitles")), ("V", L.T("ترک زیرنویس بعدی", "Next subtitle track")), ("A", L.T("ترک صدای بعدی", "Next audio track")), ("Z / X", L.T("تأخیر زیرنویس", "Subtitle delay")), ("Shift + Z / X", L.T("تأخیر صدا (با Ctrl: یک ثانیه)", "Audio delay (with Ctrl: one second)")), ("Ctrl + Shift + A", L.T("افزودن فایل دوبله", "Add dub file")), ("Ctrl + 0…4", L.T("ارتقای کارتون: خاموش / A / B / C / خودکار", "Cartoon upscaling: off / A / B / C / auto")), ("Ctrl + Shift + F", L.T("جست‌وجوی زیرنویس در اینترنت", "Search subtitles online")), (L.T("تلویزیون: ↑ / ↓", "TV: ↑ / ↓"), L.T("شبکهٔ بعد / قبل", "Next / previous channel")), (L.T("تلویزیون: عدد", "TV: number"), L.T("رفتن به شمارهٔ شبکه", "Go to channel number")), (L.T("تلویزیون: Backspace", "TV: Backspace"), L.T("شبکهٔ قبلی", "Previous channel")), (L.T("تلویزیون: Enter / I", "TV: Enter / I"), L.T("فهرست شبکه‌ها / اطلاعات برنامه", "Channel list / programme info")), (L.T("تلویزیون: Esc", "TV: Esc"), L.T("برگشت به راهنمای شبکه‌ها", "Back to the channel guide")),
             ("S", L.T("عکس از تصویر", "Screenshot")), ("0 … 9", L.T("پرش به ۰٪ تا ۹۰٪", "Jump to 0%–90%")), ("B", L.T("تکرار A-B", "A-B repeat")), (L.T("L (با Ctrl)", "L (with Ctrl)"), L.T("فهرست پخش", "Play queue")),
             ("E", L.T("تقویت دیالوگ", "Dialogue boost")), ("Q", L.T("یکسان‌سازی صدا / حالت شب", "Volume leveling / night mode")), ("T", L.T("تایمر خواب", "Sleep timer")), ("Ctrl + Delete", L.T("توقف", "Stop")),
             ("Ctrl + O", L.T("باز کردن فایل", "Open file")), ("Ctrl + U", L.T("پخش لینک", "Play a link")), ("Ctrl + T", L.T("همیشه رو", "Always on top")), ("I", L.T("اطلاعات رسانه", "Media info")),
@@ -714,10 +757,79 @@ public partial class PlayerDrawer : UserControl
 
     private bool _syncing;
 
+    private (string Dialogue, string Loudness)? _previousAudio;
+    private (string Quality, string Detail)? _previousVideo;
+
+    // The video overlay deliberately never takes keyboard focus. Route from the owner.
+    internal bool HandleModeKey(Key key)
+    {
+        bool audio = TabAudio.IsChecked == true;
+        if (!audio && TabVideo.IsChecked != true) return false;
+        if (key == Key.Back)
+        {
+            var undo = audio ? UndoAudio : UndoVideo;
+            if (undo.IsEnabled) OnUndoMode(undo, new RoutedEventArgs());
+            return true;
+        }
+        RadioButton? mode = key switch
+        {
+            Key.D1 => audio ? AudioNatural : VideoAuto,
+            Key.D2 => audio ? AudioVoice : VideoCinema,
+            Key.D3 => audio ? AudioNight : VideoLight,
+            _ => null
+        };
+        if (mode == null) return false;
+        mode.IsChecked = true;
+        mode.BringIntoView();
+        return true;
+    }
+
+    private void OnQuickMode(object sender, RoutedEventArgs e)
+    {
+        if (_syncing || _vm == null) return;
+        if (sender == AudioNatural || sender == AudioVoice || sender == AudioNight)
+        {
+            _previousAudio = (_vm.DialogueBoost, _vm.LoudnessMode);
+            UndoAudio.IsEnabled = true;
+            _vm.DialogueBoost = sender == AudioVoice ? "strong" : sender == AudioNight ? "mild" : "off";
+            _vm.LoudnessMode = sender == AudioNight ? "night" : "off";
+        }
+        else
+        {
+            _previousVideo = (_vm.PictureQuality, _vm.PictureDetail);
+            UndoVideo.IsEnabled = true;
+            _vm.PictureQuality = sender == VideoCinema ? "high" : sender == VideoLight ? "eco" : "auto";
+            _vm.PictureDetail = sender == VideoCinema ? "mild" : "off";
+        }
+    }
+
+    private void OnUndoMode(object sender, RoutedEventArgs e)
+    {
+        if (_vm == null) return;
+        if (sender == UndoAudio && _previousAudio is { } sound)
+        {
+            (_vm.DialogueBoost, _vm.LoudnessMode) = sound;
+            _previousAudio = null;
+            UndoAudio.IsEnabled = false;
+        }
+        if (sender == UndoVideo && _previousVideo is { } picture)
+        {
+            (_vm.PictureQuality, _vm.PictureDetail) = picture;
+            _previousVideo = null;
+            UndoVideo.IsEnabled = false;
+        }
+    }
+
     private void SyncPills()
     {
         if (_vm == null) return;
         _syncing = true;
+        AudioNatural.IsChecked = (_vm.DialogueBoost, _vm.LoudnessMode) == ("off", "off");
+        AudioVoice.IsChecked = (_vm.DialogueBoost, _vm.LoudnessMode) == ("strong", "off");
+        AudioNight.IsChecked = (_vm.DialogueBoost, _vm.LoudnessMode) == ("mild", "night");
+        VideoAuto.IsChecked = (_vm.PictureQuality, _vm.PictureDetail) == ("auto", "off");
+        VideoCinema.IsChecked = (_vm.PictureQuality, _vm.PictureDetail) == ("high", "mild");
+        VideoLight.IsChecked = (_vm.PictureQuality, _vm.PictureDetail) == ("eco", "off");
         foreach (var (b, v) in _aspectPills) b.IsChecked = v == _vm.Aspect;
         foreach (var (b, v) in _speedPills) b.IsChecked = Math.Abs(v - _vm.Speed) < 0.001;
         foreach (var (b, v) in _dialoguePills) b.IsChecked = v == _vm.DialogueBoost;

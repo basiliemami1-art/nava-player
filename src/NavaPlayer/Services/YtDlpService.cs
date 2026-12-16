@@ -117,7 +117,7 @@ public static class YtDlpService
     private static readonly SemaphoreSlim UpdateGate = new(1, 1);
 
     public static string ExePath => Path.Combine(AppPaths.ToolsDir, "yt-dlp.exe");
-    public static string CookiesFile => Path.Combine(AppPaths.DataDir, "youtube-cookies.txt");
+
 
     public static bool IsAvailable => File.Exists(ExePath);
 
@@ -518,7 +518,7 @@ public static class YtDlpService
     private sealed record RunResult(int ExitCode, string Output, string Error);
 
     /// <summary>yt-dlp process with our standard options (UTF-8, proxy, JavaScript runtime, cookies).</summary>
-    internal static ProcessStartInfo CreateStartInfo(IEnumerable<string> args, bool withNetworkArgs, bool withCookies)
+    internal static ProcessStartInfo CreateStartInfo(IEnumerable<string> args, bool withNetworkArgs, bool withCookies, out YouTubeCookies.Lease? cookies)
     {
         var psi = new ProcessStartInfo(ExePath)
         {
@@ -533,6 +533,7 @@ public static class YtDlpService
         psi.Environment["PYTHONIOENCODING"] = "utf-8";
         psi.Environment["PYTHONUTF8"] = "1";
         psi.Environment["PATH"] = SafePath.Value;
+        psi.ArgumentList.Add("--ignore-config");
         psi.ArgumentList.Add("--no-warnings");
         psi.ArgumentList.Add("--encoding");
         psi.ArgumentList.Add("utf-8");
@@ -541,12 +542,13 @@ public static class YtDlpService
             if (Net.ProxyUrl is { } proxy) { psi.ArgumentList.Add("--proxy"); psi.ArgumentList.Add(proxy); }
             foreach (var rt in JsRuntimes()) { psi.ArgumentList.Add("--js-runtimes"); psi.ArgumentList.Add(rt); }
         }
-        if (withCookies && SettingsService.Current.YouTubeUseCookies && File.Exists(CookiesFile))
+        var options = args.ToArray();
+        cookies = withCookies ? YouTubeCookies.Attach(psi, options.LastOrDefault()) : null;
+        for (int i = 0; i < options.Length; i++)
         {
-            psi.ArgumentList.Add("--cookies");
-            psi.ArgumentList.Add(CookiesFile);
+            if (i == options.Length - 1 && options.Length > 1) psi.ArgumentList.Add("--");
+            psi.ArgumentList.Add(options[i]);
         }
-        foreach (var a in args) psi.ArgumentList.Add(a);
         return psi;
     }
 
@@ -577,7 +579,8 @@ public static class YtDlpService
 
     private static async Task<RunResult> RunAsync(string[] args, TimeSpan timeout, CancellationToken ct, bool withNetworkArgs = false, bool withCookies = false)
     {
-        var psi = CreateStartInfo(args, withNetworkArgs, withCookies);
+        var psi = CreateStartInfo(args, withNetworkArgs, withCookies, out var cookies);
+        using var lease = cookies;
         using var p = new Process { StartInfo = psi };
         var stdout = new StringBuilder();
         var stderr = new StringBuilder();
@@ -595,7 +598,7 @@ public static class YtDlpService
         }
         catch (OperationCanceledException)
         {
-            try { p.Kill(true); } catch { /* already gone */ }
+            try { p.Kill(true); p.WaitForExit(2000); } catch { /* already gone */ }
             if (ct.IsCancellationRequested) throw;
             throw new YtDlpException(L.T("زمان پاسخ‌گویی تمام شد (اینترنت یا فیلترشکن را بررسی کنید).", "The server took too long to respond (check the internet or your VPN)."));
         }

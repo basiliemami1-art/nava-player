@@ -106,7 +106,7 @@ public static class IptvService
             try
             {
                 text = File.Exists(src.Url) ? await File.ReadAllTextAsync(src.Url, ct) : await DownloadAsync(src.Url, ct);
-                await File.WriteAllTextAsync(cache, text, new UTF8Encoding(false), ct);
+                await PrivateStore.WriteAsync(cache, text, ct);
             }
             catch (Exception ex) when (ex is HttpRequestException or IOException or TaskCanceledException && !ct.IsCancellationRequested)
             {
@@ -116,7 +116,7 @@ public static class IptvService
         if (text == null)
         {
             if (!File.Exists(cache)) throw new IOException(L.T("فهرست شبکه‌ها دریافت نشد و نسخهٔ ذخیره‌شده‌ای هم نیست (اینترنت را بررسی کنید).", "The channel list couldn't be downloaded and there's no saved copy (check the internet)."));
-            text = await File.ReadAllTextAsync(cache, ct);
+            text = await PrivateStore.ReadAsync(cache, ct);
             fromCache = true;
         }
         var (channels, epg) = Parse(text);

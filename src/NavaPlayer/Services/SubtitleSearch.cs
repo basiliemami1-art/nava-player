@@ -14,6 +14,8 @@ namespace NavaPlayer.Services;
 /// <summary>What is known about the video a subtitle is wanted for.</summary>
 public sealed record SubtitleQuery
 {
+    // Capture once so a language change cannot mix providers or decode a file as another language.
+    public TargetLang Target { get; init; } = TargetLanguage.Current;
     public string Title { get; init; } = "";
     public int? Year { get; init; }
     public int? Season { get; init; }
@@ -32,6 +34,7 @@ public sealed record SubtitleQuery
 /// <summary>One downloadable subtitle.</summary>
 public sealed record SubtitleCandidate
 {
+    public TargetLang Target { get; init; } = TargetLanguage.Current;
     public string Source { get; init; } = "";      // OpenSubtitles | SubDL | SubSource | YIFY | iSubtitles
     public string Id { get; init; } = "";
     public string Release { get; init; } = "";
@@ -53,7 +56,7 @@ public sealed record SubtitleCandidate
 }
 
 /// <summary>
-/// Persian subtitles from the internet, from five libraries searched together:
+/// Subtitles from the internet, from five libraries searched together:
 /// OpenSubtitles (no key; its REST interface also matches by file hash, so a hit is made for exactly
 /// this file), iSubtitles (no key; the archive of Subscene, the old home of Persian subtitles, films
 /// and series), YIFY Subtitles (no key; films, by IMDb id), and SubDL and SubSource — the two largest
@@ -77,26 +80,27 @@ public static class SubtitleSearch
 
     public static async Task<List<SubtitleCandidate>> SearchAsync(SubtitleQuery q, CancellationToken ct)
     {
+        var osLang = q.Target.Tags.First(t => t.Length == 3);
         var tasks = new List<Task<List<SubtitleCandidate>>>();
-        if (q.FileHash != null && q.FileSize > 0) tasks.Add(OpenSubtitlesAsync($"moviebytesize-{q.FileSize}/moviehash-{q.FileHash}/sublanguageid-{OsLang}", true, ct));
+        if (q.FileHash != null && q.FileSize > 0) tasks.Add(OpenSubtitlesAsync(q.Target, $"moviebytesize-{q.FileSize}/moviehash-{q.FileHash}/sublanguageid-{osLang}", true, ct));
         var imdb = q.ImdbId is { Length: > 2 } id && id.StartsWith("tt", StringComparison.OrdinalIgnoreCase) ? id[2..] : null;
         // the REST interface wants its parameters in alphabetical order
         if (imdb != null)
-            tasks.Add(OpenSubtitlesAsync(q.IsSeries ? $"episode-{q.Episode}/imdbid-{imdb}/season-{q.Season ?? 1}/sublanguageid-{OsLang}" : $"imdbid-{imdb}/sublanguageid-{OsLang}", false, ct));
+            tasks.Add(OpenSubtitlesAsync(q.Target, q.IsSeries ? $"episode-{q.Episode}/imdbid-{imdb}/season-{q.Season ?? 1}/sublanguageid-{osLang}" : $"imdbid-{imdb}/sublanguageid-{osLang}", false, ct));
         if (q.Title.Length > 1)
         {
             var title = Uri.EscapeDataString(q.Title.ToLowerInvariant());
-            tasks.Add(OpenSubtitlesAsync(q.IsSeries ? $"episode-{q.Episode}/query-{title}/season-{q.Season ?? 1}/sublanguageid-{OsLang}" : $"query-{title}/sublanguageid-{OsLang}", false, ct));
+            tasks.Add(OpenSubtitlesAsync(q.Target, q.IsSeries ? $"episode-{q.Episode}/query-{title}/season-{q.Season ?? 1}/sublanguageid-{osLang}" : $"query-{title}/sublanguageid-{osLang}", false, ct));
         }
         if (SettingsService.Current.SubdlApiKey is { Length: > 0 } key) tasks.Add(SubdlAsync(q, key, ct));
         if (SettingsService.Current.SubSourceApiKey is { Length: > 0 } ssKey) tasks.Add(SubSourceAsync(q, ssKey, ct));
         if (q.Title.Length > 1) tasks.Add(ISubtitlesAsync(q, ct));
-        if (!q.IsSeries && imdb != null) tasks.Add(YifyAsync("tt" + imdb, ct));
+        if (!q.IsSeries && imdb != null) tasks.Add(YifyAsync(q.Target, "tt" + imdb, ct));
 
         var all = new List<SubtitleCandidate>();
         foreach (var t in tasks)
         {
-            try { all.AddRange(await t); }
+            try { all.AddRange((await t).Select(c => c with { Target = q.Target })); }
             catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
             catch (Exception ex) { Log.Info("subtitles: a source failed: " + ex.Message); }
         }
@@ -104,7 +108,7 @@ public static class SubtitleSearch
         var list = all.GroupBy(c => c.Source + ":" + c.Id).Select(g => g.OrderByDescending(c => c.HashMatch).First()).ToList();
         foreach (var c in list) c.Score = ScoreOf(c, q);
         list = list.Where(c => c.Score > -500).OrderByDescending(c => c.Score).ToList();
-        Log.Info($"subtitles: {list.Count} {Want.Code} for '{q.Title}'{(q.IsSeries ? $" S{q.Season}E{q.Episode}" : "")} (hash {(q.FileHash != null ? "yes" : "no")}, sources {tasks.Count})");
+        Log.Info($"subtitles: {list.Count} {q.Target.Code}{(q.IsSeries ? $" S{q.Season}E{q.Episode}" : "")} (hash {(q.FileHash != null ? "yes" : "no")}, sources {tasks.Count})");
         return list;
     }
 
@@ -149,7 +153,7 @@ public static class SubtitleSearch
 
     // ------------------------------------------------------------ OpenSubtitles
 
-    private static async Task<List<SubtitleCandidate>> OpenSubtitlesAsync(string path, bool byHash, CancellationToken ct)
+    private static async Task<List<SubtitleCandidate>> OpenSubtitlesAsync(TargetLang target, string path, bool byHash, CancellationToken ct)
     {
         using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
         cts.CancelAfter(TimeSpan.FromSeconds(20));
@@ -164,6 +168,7 @@ public static class SubtitleSearch
         foreach (var e in doc.RootElement.EnumerateArray())
         {
             if (Str(e, "SubBad") == "1") continue;
+            if (Str(e, "SubLanguageID") is { Length: > 0 } tag && !TargetLanguage.Matches(target, tag)) continue;
             var format = (Str(e, "SubFormat") ?? "").ToLowerInvariant();
             if (format is not ("srt" or "ass" or "ssa" or "vtt" or "sub")) continue;
             if (format == "sub") continue; // MicroDVD frame-based: timing depends on a frame rate we may not know
@@ -192,7 +197,7 @@ public static class SubtitleSearch
 
     private static async Task<List<SubtitleCandidate>> SubdlAsync(SubtitleQuery q, string key, CancellationToken ct)
     {
-        var p = new List<string> { "api_key=" + Uri.EscapeDataString(key), "languages=" + SubDlLang, "subs_per_page=30", "client=other" };
+        var p = new List<string> { "api_key=" + Uri.EscapeDataString(key), "languages=" + q.Target.Short.ToUpperInvariant(), "subs_per_page=30", "client=other" };
         if (q.ImdbId != null) p.Add("imdb_id=" + q.ImdbId); else p.Add("film_name=" + Uri.EscapeDataString(q.Title));
         p.Add("type=" + (q.IsSeries ? "tv" : "movie"));
         if (q.IsSeries) { p.Add("season_number=" + (q.Season ?? 1)); p.Add("episode_number=" + q.Episode); }
@@ -208,6 +213,7 @@ public static class SubtitleSearch
         if (!root.TryGetProperty("subtitles", out var subs) || subs.ValueKind != JsonValueKind.Array) return list;
         foreach (var e in subs.EnumerateArray())
         {
+            if (Str(e, "lang") is { Length: 2 } tag && !TargetLanguage.Matches(q.Target, tag)) continue;
             var url = Str(e, "url");
             if (string.IsNullOrEmpty(url)) continue;
             list.Add(new SubtitleCandidate
@@ -284,14 +290,14 @@ public static class SubtitleSearch
         }
         foreach (var (movieId, year) in ids.Take(2))
         {
-            using var doc = await SubSourceGetAsync($"/subtitles?movieId={Uri.EscapeDataString(movieId)}&language={SubSourceLang}&limit=100", key, ct);
+            using var doc = await SubSourceGetAsync($"/subtitles?movieId={Uri.EscapeDataString(movieId)}&language={LibraryName(q.Target).Replace('-', '_')}&limit=100", key, ct);
             if (!doc.RootElement.TryGetProperty("data", out var data) || data.ValueKind != JsonValueKind.Array) continue;
             foreach (var e in data.EnumerateArray())
             {
                 var id = Str(e, "subtitleId") ?? Str(e, "id");
                 if (id == null) continue;
                 var lang = Str(e, "language");
-                if (lang != null && !LangWords.Any(w => lang.Contains(w, StringComparison.OrdinalIgnoreCase))) continue;
+                if (lang != null && !MatchesLabel(q.Target, lang)) continue;
                 string release = "";
                 if (e.TryGetProperty("releaseInfo", out var ri))
                     release = ri.ValueKind == JsonValueKind.Array
@@ -334,29 +340,27 @@ public static class SubtitleSearch
     // ------------------------------------------------------------ the language asked for
 
     // Each library names languages its own way; all follow the language smart subtitles translate into.
-    private static TargetLang Want => TargetLanguage.Current;
-    /// <summary>OpenSubtitles: ISO 639-2/B (per, eng, fre, ger, chi …).</summary>
-    private static string OsLang => Want.Tags.First(t => t.Length == 3);
-    /// <summary>SubDL: two letters, upper case (FA, EN, ZH …).</summary>
-    private static string SubDlLang => Want.Short.ToUpperInvariant();
-    /// <summary>SubSource: farsi_persian, english, chinese …</summary>
-    private static string SubSourceLang => Want.Code switch { "fa" => "farsi_persian", "zh-CN" => "chinese", _ => Want.Name.ToLowerInvariant().Replace(' ', '_') };
-    /// <summary>Words a library's language label contains.</summary>
-    private static string[] LangWords => Want.Code == "fa" ? new[] { "farsi", "persian" } : new[] { Want.Name.Split(' ').Last().ToLowerInvariant() };
-    /// <summary>iSubtitles page slug: farsi-persian, english, chinese …</summary>
-    private static string IsSlug => Want.Code switch { "fa" => "farsi-persian", "zh-CN" => "chinese", _ => Want.Name.ToLowerInvariant().Replace(' ', '-') };
-    /// <summary>YIFY's language label: Farsi/Persian, English, Chinese …</summary>
-    private static string YifyLabel => Want.Code switch { "fa" => "Farsi/Persian", "zh-CN" => "Chinese", _ => Want.Name };
+    private static string LibraryName(TargetLang target) => target.Code switch
+    {
+        "fa" => "farsi-persian",
+        "zh-CN" => "chinese",
+        _ => target.Name.ToLowerInvariant().Replace(' ', '-'),
+    };
+
+    private static bool MatchesLabel(TargetLang target, string label) =>
+        TargetLanguage.Matches(target, label) ||
+        LibraryName(target).Split('-').Any(w => label.Contains(w, StringComparison.OrdinalIgnoreCase));
 
     private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, Regex> Rows = new();
     private static Regex RowFor(string key, Func<Regex> make) => Rows.GetOrAdd(key, _ => make());
 
     private const string IsBase = "https://isubtitles.org";
     private static readonly Regex IsResult = new(@"<a href=""/([a-z0-9-]+)-subtitles"" title=""([^""]+?)\s*(?:-\s*\((\d{4})\)\s*)?Subtitles""", RegexOptions.CultureInvariant);
-    private static Regex IsRow => RowFor("is|" + IsSlug, () => new Regex(@"href=""/download/([a-z0-9-]+)/farsi-persian/(\d+)""[\s\S]*?data-title=""Release / Movie"">\s*<a[^>]*>([^<]*)</a>[\s\S]*?data-title=""File"">\s*(\d+)".Replace("farsi-persian", Regex.Escape(IsSlug)), RegexOptions.CultureInvariant));
+    private static Regex IsRow(string slug) => RowFor("is|" + slug, () => new Regex(@"href=""/download/([a-z0-9-]+)/farsi-persian/(\d+)""[\s\S]*?data-title=""Release / Movie"">\s*<a[^>]*>([^<]*)</a>[\s\S]*?data-title=""File"">\s*(\d+)".Replace("farsi-persian", Regex.Escape(slug)), RegexOptions.CultureInvariant));
 
     private static async Task<List<SubtitleCandidate>> ISubtitlesAsync(SubtitleQuery q, CancellationToken ct)
     {
+        var slug = LibraryName(q.Target);
         var list = new List<SubtitleCandidate>();
         var search = await HtmlAsync(IsBase + "/search?kwd=" + Uri.EscapeDataString(q.Title), ct);
         if (search == null) return list;
@@ -374,16 +378,16 @@ public static class SubtitleSearch
         var hits = (q.IsSeries ? dated.Concat(undated) : dated.Count > 0 ? dated : q.Year == null ? undated : []).Take(q.IsSeries ? 1 : 2).ToList();
         foreach (var h in hits)
         {
-            var page = await HtmlAsync($"{IsBase}/{h.Slug}/{IsSlug}-subtitles", ct);
+            var page = await HtmlAsync($"{IsBase}/{h.Slug}/{slug}-subtitles", ct);
             if (page == null) continue;
-            foreach (Match m in IsRow.Matches(page))
+            foreach (Match m in IsRow(slug).Matches(page))
             {
                 var c = new SubtitleCandidate
                 {
                     Source = "iSubtitles",
                     Id = m.Groups[2].Value,
                     Release = WebUtility.HtmlDecode(m.Groups[3].Value).Trim(),
-                    DownloadUrl = $"{IsBase}/download/{m.Groups[1].Value}/{IsSlug}/{m.Groups[2].Value}",
+                    DownloadUrl = $"{IsBase}/download/{m.Groups[1].Value}/{slug}/{m.Groups[2].Value}",
                     FullSeason = int.Parse(m.Groups[4].Value, CultureInfo.InvariantCulture) > 1,
                     Year = q.IsSeries ? null : h.Year,
                 };
@@ -397,15 +401,16 @@ public static class SubtitleSearch
     // ------------------------------------------------------------ YIFY Subtitles (films, no key)
 
     private const string YifyBase = "https://yifysubtitles.ch";
-    private static Regex YifyRow => RowFor("yify|" + YifyLabel, () => new Regex(@"<tr data-id=""\d+"">\s*<td class=""rating-cell""><span class=""label[^""]*"">(-?\d+)</span></td>\s*<td class=""flag-cell"">(?:(?!</td>).)*<span class=""sub-lang"">Farsi/Persian</span></td>\s*<td>\s*<a href=""/subtitles/([a-z0-9-]+)""><span class=""text-muted"">subtitle</span>([\s\S]*?)</a>[\s\S]*?<td class=""uploader-cell"">(?:<a[^>]*>([^<]*)</a>)?".Replace("Farsi/Persian", Regex.Escape(YifyLabel)),
+    private static Regex YifyRow(string label) => RowFor("yify|" + label, () => new Regex(@"<tr data-id=""\d+"">\s*<td class=""rating-cell""><span class=""label[^""]*"">(-?\d+)</span></td>\s*<td class=""flag-cell"">(?:(?!</td>).)*<span class=""sub-lang"">Farsi/Persian</span></td>\s*<td>\s*<a href=""/subtitles/([a-z0-9-]+)""><span class=""text-muted"">subtitle</span>([\s\S]*?)</a>[\s\S]*?<td class=""uploader-cell"">(?:<a[^>]*>([^<]*)</a>)?".Replace("Farsi/Persian", Regex.Escape(label)),
         RegexOptions.CultureInvariant));
 
-    private static async Task<List<SubtitleCandidate>> YifyAsync(string imdbId, CancellationToken ct)
+    private static async Task<List<SubtitleCandidate>> YifyAsync(TargetLang target, string imdbId, CancellationToken ct)
     {
+        var label = target.Code switch { "fa" => "Farsi/Persian", "zh-CN" => "Chinese", _ => target.Name };
         var list = new List<SubtitleCandidate>();
         var page = await HtmlAsync($"{YifyBase}/movie-imdb/{imdbId}", ct);
         if (page == null) return list;
-        foreach (Match m in YifyRow.Matches(page))
+        foreach (Match m in YifyRow(label).Matches(page))
         {
             var slug = m.Groups[2].Value;
             var release = Regex.Replace(m.Groups[3].Value, @"<br\s*/?>", " / ");
@@ -510,7 +515,7 @@ public static class SubtitleSearch
             bytes = ms.ToArray();
         }
         var ext = Path.GetExtension(name).ToLowerInvariant() is ".ass" or ".ssa" ? ".ass" : Path.GetExtension(name).ToLowerInvariant() == ".vtt" ? ".vtt" : ".srt";
-        var text = NormalizePersian(SubtitleParser.DecodeBytes(bytes));
+        var text = NormalizeSubtitle(SubtitleParser.DecodeBytes(bytes, c.Target), c.Target);
         var cues = SubtitleParser.Parse(text, ext);
         if (cues.Count < 5) throw new InvalidDataException("the file holds no usable subtitle lines");
         // sites put their own adverts in as lines ("…one app: tryray.app")
@@ -535,7 +540,7 @@ public static class SubtitleSearch
 
     /// <summary>No BOM; for Persian, Arabic yeh/kaf (common in old Persian subtitles) as the Persian letters
     /// (never for other languages: Arabic subtitles need their own letters).</summary>
-    public static string NormalizePersian(string s) => !TargetLanguage.IsFa ? s.TrimStart('﻿') :
+    internal static string NormalizeSubtitle(string s, TargetLang target) => target.Code != "fa" ? s.TrimStart('﻿') :
         s.TrimStart('﻿').Replace('ي', 'ی').Replace('ك', 'ک').Replace('ى', 'ی');
 
     // ------------------------------------------------------------ OpenSubtitles hash

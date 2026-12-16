@@ -94,8 +94,8 @@ public partial class PlayerPage
         var burn = _vm.BurnSource();
         var dlg = new SaveFileDialog
         {
-            Filter = L.T("زیرنویس دوزبانهٔ SRT|*.srt|زیرنویس دوزبانهٔ ASS (فارسی و اصلی با دو اندازه)|*.ass", "Bilingual SRT subtitles|*.srt|Bilingual ASS subtitles (translation and original in two sizes)|*.ass") + (burn != null ? L.T("|ویدیو MP4 با زیرنویس دوزبانهٔ چسبیده|*.mp4|ویدیو MP4 با زیرنویس فارسی چسبیده|*.mp4", "|MP4 video with burned-in bilingual subtitles|*.mp4|MP4 video with burned-in translated subtitles|*.mp4") : ""),
-            FileName = stem + ".fa-en",
+            Filter = L.T("زیرنویس دوزبانهٔ SRT|*.srt|زیرنویس دوزبانهٔ ASS (ترجمه و متن اصلی با دو اندازه)|*.ass", "Bilingual SRT subtitles|*.srt|Bilingual ASS subtitles (translation and original in two sizes)|*.ass") + (burn != null ? L.T("|ویدیو MP4 با زیرنویس دوزبانهٔ چسبیده|*.mp4|ویدیو MP4 با زیرنویس ترجمه‌شدهٔ چسبیده|*.mp4", "|MP4 video with burned-in bilingual subtitles|*.mp4|MP4 video with burned-in translated subtitles|*.mp4") : ""),
+            FileName = stem + ".bilingual." + TargetLanguage.Current.Short,
             InitialDirectory = dir ?? "",
         };
         if (dlg.ShowDialog(_window) != true) return;

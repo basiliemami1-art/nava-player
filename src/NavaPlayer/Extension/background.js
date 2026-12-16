@@ -1648,7 +1648,8 @@ function geminiFallbackNotice(msg) {
  * خروجی با responseSchema در سطح API قفل می‌شود تا حتماً JSON معتبر برگردد.
  */
 async function callGeminiModel(system, user, model, msg, schema) {
-  const apiKey = (msg.geminiApiKey || '').trim();
+  const { nava } = await chrome.storage.session.get('nava');
+  const apiKey = nava?.enabled && nava.engine === 'gemini' ? (nava.geminiApiKey || '').trim() : '';
   if (!apiKey) throw new Error('کلید Gemini API وارد نشده است');
 
   const generationConfig = {
@@ -1685,6 +1686,7 @@ async function callGeminiModel(system, user, model, msg, schema) {
   try {
     res = await timedFetch(url, {
       method: 'POST',
+      redirect: 'error',
       headers: { 'content-type': 'application/json', 'x-goog-api-key': apiKey },
       body: JSON.stringify(body)
     });

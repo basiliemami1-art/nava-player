@@ -25,7 +25,7 @@
                         <TextBlock Text="{l:T 'یوتیوب، آپارات، اینستاگرام، توییتر، ویمیو، توییچ، HLS/DASH، RTSP و بیش از ۱۸۰۰ سایت دیگر', 'YouTube, Aparat, Instagram, X, Vimeo, Twitch, HLS/DASH, RTSP and over 1,800 other sites'}" Style="{StaticResource Faint}" />
                     </StackPanel>
                 </StackPanel>
-                <Button Style="{StaticResource IconButton}" Content="&#xE8BB;" FontSize="11" HorizontalAlignment="Right" VerticalAlignment="Top" Click="OnCancel" />
+                <Button Style="{StaticResource IconButton}" Content="&#xE8BB;" ToolTip="{l:T 'بستن', 'Close'}" FontSize="11" HorizontalAlignment="Right" VerticalAlignment="Top" Click="OnCancel" />
             </Grid>
 
             <TextBox x:Name="UrlBox" Margin="0,20,0,0" FlowDirection="LeftToRight" FontSize="14" MinHeight="46" Padding="14,10"

@@ -1,4 +1,5 @@
 using System.Text;
+using System.Globalization;
 using System.Text.RegularExpressions;
 using NavaPlayer.Services;
 
@@ -46,12 +47,13 @@ public static class SubtitleQuality
 
     private static double Cps(string text) => PersianLetters.IsMatch(text) ? MaxCpsPersian : MaxCps;
 
-    private static int Chars(string text) => Visible(text).Replace("\n", "").Trim().Length;
+    private static int Length(string text) => StringInfo.ParseCombiningCharacters(text).Length;
+    private static int Chars(string text) => Length(Visible(text).Replace("\n", "").Trim());
 
     private static bool TooLong(string text)
     {
         var lines = Visible(text).Split('\n');
-        return lines.Length > 2 || lines.Any(l => l.Trim().Length > MaxLine);
+        return lines.Length > 2 || lines.Any(l => Length(l.Trim()) > MaxLine);
     }
 
     public static Report Analyze(IReadOnlyList<SubtitleCue> cues)
@@ -98,16 +100,17 @@ public static class SubtitleQuality
         {
             if (!TooLong(c.Text) || Tags.IsMatch(c.Text)) { wrapped.Add(c); continue; }
             if (IsDialogue(c.Text)) { wrapped.Add(c with { Text = string.Join("\n", c.Text.Split('\n').Select(l => l.Trim())) }); continue; }
-            var flat = Regex.Replace(c.Text.Replace('\n', ' '), @"\s+", " ").Trim();
-            if (flat.Length <= MaxLine) { wrapped.Add(c with { Text = flat }); continue; }
-            if (flat.Length <= MaxLine * 2 + 2) { wrapped.Add(c with { Text = Balance(flat) }); continue; }
+            var flat = Regex.Replace(c.Text.Replace('\n', ' '), @"[ \t]+", " ").Trim();
+            if (Length(flat) <= MaxLine) { wrapped.Add(c with { Text = flat }); continue; }
+            if (Length(flat) <= MaxLine * 2 + 2) { wrapped.Add(c with { Text = Balance(flat) }); continue; }
             // split at the sentence (or comma, or space) nearest the middle; time shared by length
             int cut = BestBreak(flat, flat.Length / 2);
+            if (cut <= 0) { wrapped.Add(c); continue; }
             var a = flat[..cut].Trim();
             var b = flat[cut..].Trim();
-            double mid = c.Start + (c.End - c.Start) * a.Length / Math.Max(1, a.Length + b.Length);
-            wrapped.Add(new SubtitleCue(c.Start, mid - Gap / 2, a.Length > MaxLine ? Balance(a) : a));
-            wrapped.Add(new SubtitleCue(mid + Gap / 2, c.End, b.Length > MaxLine ? Balance(b) : b));
+            double mid = c.Start + (c.End - c.Start) * Length(a) / Math.Max(1, Length(a) + Length(b));
+            wrapped.Add(new SubtitleCue(c.Start, mid - Gap / 2, Length(a) > MaxLine ? Balance(a) : a));
+            wrapped.Add(new SubtitleCue(mid + Gap / 2, c.End, Length(b) > MaxLine ? Balance(b) : b));
         }
 
         // 3. timing: no overlap, long enough to read, stretched only into free time
@@ -130,7 +133,7 @@ public static class SubtitleQuality
     private static bool IsDialogue(string text)
     {
         var lines = text.Split('\n');
-        return lines.Length == 2 && lines.All(l => l.TrimStart().StartsWith('-')) && lines.All(l => l.Trim().Length <= MaxLine + 8);
+        return lines.Length == 2 && lines.All(l => l.TrimStart().StartsWith('-')) && lines.All(l => Length(l.Trim()) <= MaxLine + 8);
     }
 
     /// <summary>Two lines of about the same length (the top one a little shorter reads best), broken after punctuation when it is near.</summary>
@@ -145,17 +148,24 @@ public static class SubtitleQuality
     {
         int best = -1;
         double bestScore = double.MaxValue;
-        for (int i = 1; i < s.Length - 1; i++)
+        // Never split a combining sequence, emoji, joiner, nonbreaking space or a Latin word.
+        foreach (int i in StringInfo.ParseCombiningCharacters(s))
         {
-            if (s[i] != ' ') continue;
-            double dist = Math.Abs(i - around);
-            char before = s[i - 1];
-            double bonus = ".!?؟…".IndexOf(before) >= 0 ? 12 : ",،;؛:".IndexOf(before) >= 0 ? 6 : 0;
-            double score = dist - bonus;
-            if (score < bestScore) { bestScore = score; best = i + 1; }
+            if (i == 0) continue;
+            var left = s[i - 1];
+            var right = s[i];
+            if (left != ' ' && !(Cjk(left) && Cjk(right))) continue;
+            char before = left == ' ' && i > 1 ? s[i - 2] : left;
+            if ("«“‘¿¡([{（「『【《〈".Contains(before) || "»”’、。，．？！：；…」』】）》〉)]},.!?؛،؟۔।".Contains(right)) continue;
+            double bonus = ".!?؟…。？！۔।".Contains(before) ? 12 : ",،;؛:，、：；".Contains(before) ? 6 : 0;
+            double score = Math.Abs(i - around) - bonus;
+            if (score < bestScore) { bestScore = score; best = i; }
         }
-        return best < 0 ? s.Length / 2 : best;
+        return best;
     }
+
+    private static bool Cjk(char c) => c is >= '\u3000' and <= '\u30ff' or >= '\u3400' and <= '\u9fff'
+        or >= '\uff01' and <= '\uff65';
 
     public static string ToAssTime(double t)
     {

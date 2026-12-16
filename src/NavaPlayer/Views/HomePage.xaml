@@ -114,20 +114,20 @@
                         <WrapPanel Margin="0,14,0,0">
                             <Border Style="{StaticResource Chip}" Margin="0,0,8,8" Padding="10,5">
                                 <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="&#xE774;" FontFamily="{StaticResource IconFont}" FontSize="12" Foreground="{DynamicResource Accent}" VerticalAlignment="Center" Margin="0,1,7,0" />
-                                    <TextBlock Text="{l:T 'رابط انگلیسی: زبان برنامه را در تنظیمات عوض کنید', 'Nava speaks English: switch the interface language in Settings'}" FontSize="12" Foreground="{DynamicResource Text}" />
+                                    <TextBlock Text="&#xE896;" FontFamily="{StaticResource IconFont}" FontSize="12" Foreground="{DynamicResource Accent}" VerticalAlignment="Center" Margin="0,1,7,0" />
+                                    <TextBlock Text="{l:T 'نصب به‌روزرسانی از خود برنامه، با بررسی SHA-256', 'Install updates from the app, checked with SHA-256'}" FontSize="12" Foreground="{DynamicResource Text}" />
                                 </StackPanel>
                             </Border>
                             <Border Style="{StaticResource Chip}" Margin="0,0,8,8" Padding="10,5">
                                 <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="&#xE8D2;" FontFamily="{StaticResource IconFont}" FontSize="12" Foreground="{DynamicResource Accent}" VerticalAlignment="Center" Margin="0,1,7,0" />
-                                    <TextBlock Text="{l:T 'زیرنویس هوشمند و دوبلهٔ هوشمند به زبان دلخواه شما، از میان ۲۰ زبان', 'Smart subtitles and the AI voice-over in your language — 20 to choose from'}" FontSize="12" Foreground="{DynamicResource Text}" />
+                                    <TextBlock Text="&#xE74E;" FontFamily="{StaticResource IconFont}" FontSize="12" Foreground="{DynamicResource Accent}" VerticalAlignment="Center" Margin="0,1,7,0" />
+                                    <TextBlock Text="{l:T 'تنظیمات و تاریخچه همیشه ذخیره می‌مانند', 'Settings and history are always kept'}" FontSize="12" Foreground="{DynamicResource Text}" />
                                 </StackPanel>
                             </Border>
                             <Border Style="{StaticResource Chip}" Margin="0,0,8,8" Padding="10,5">
                                 <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="&#xE943;" FontFamily="{StaticResource IconFont}" FontSize="12" Foreground="{DynamicResource Accent}" VerticalAlignment="Center" Margin="0,1,7,0" />
-                                    <TextBlock Text="{l:T 'متن‌باز و رایگان با مجوز GPL-3.0', 'Free and open source under the GPL-3.0'}" FontSize="12" Foreground="{DynamicResource Text}" />
+                                    <TextBlock Text="&#xE776;" FontFamily="{StaticResource IconFont}" FontSize="12" Foreground="{DynamicResource Accent}" VerticalAlignment="Center" Margin="0,1,7,0" />
+                                    <TextBlock Text="{l:T 'نام همهٔ دکمه‌ها برای صفحه‌خوان', 'Every button is named for screen readers'}" FontSize="12" Foreground="{DynamicResource Text}" />
                                 </StackPanel>
                             </Border>
                         </WrapPanel>

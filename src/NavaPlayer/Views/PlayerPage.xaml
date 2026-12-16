@@ -101,7 +101,7 @@
                                 <Border Style="{StaticResource Chip}" Margin="4"><TextBlock Text="HDR · Dolby Vision" FontSize="11.5" Foreground="{DynamicResource TextDim}" /></Border>
                                 <Border Style="{StaticResource Chip}" Margin="4"><TextBlock Text="HEVC · AV1 · VVC" FontSize="11.5" Foreground="{DynamicResource TextDim}" /></Border>
                                 <Border Style="{StaticResource Chip}" Margin="4"><TextBlock Text="MKV · MP4 · TS" FontSize="11.5" Foreground="{DynamicResource TextDim}" /></Border>
-                                <Border Style="{StaticResource Chip}" Margin="4"><TextBlock Text="{l:T 'زیرنویس فارسی هوشمند', 'Smart subtitles'}" FontSize="11.5" Foreground="{DynamicResource Accent}" FlowDirection="{x:Static l:L.Flow}" /></Border>
+                                <Border Style="{StaticResource Chip}" Margin="4"><TextBlock Text="{l:T 'زیرنویس هوشمند', 'Smart subtitles'}" FontSize="11.5" Foreground="{DynamicResource Accent}" FlowDirection="{x:Static l:L.Flow}" /></Border>
                             </WrapPanel>
                         </StackPanel>
                     </Grid>
@@ -185,7 +185,7 @@
         <StackPanel x:Name="SubtitleStack" VerticalAlignment="Bottom" HorizontalAlignment="Center" IsHitTestVisible="False" Margin="40,0,40,60">
             <Border x:Name="OrigBox" HorizontalAlignment="Center" CornerRadius="8" Padding="12,3,12,4" Margin="0,0,0,6"
                     Background="#8C000000" Visibility="{Binding OriginalText, Converter={StaticResource NullToVis}}">
-                <TextBlock x:Name="OrigText" Foreground="#E6FFFFFF" TextAlignment="Center" TextWrapping="Wrap" FontSize="18" FlowDirection="LeftToRight" />
+                <TextBlock x:Name="OrigText" c:Bidi.Auto="Keep" Foreground="#E6FFFFFF" TextAlignment="Center" TextWrapping="Wrap" FontSize="18" FlowDirection="LeftToRight" />
             </Border>
             <!-- shown and faded from code (OnPersianTextChanged) so lines ease in and out instead of blinking -->
             <Border x:Name="FaBox" HorizontalAlignment="Center" CornerRadius="12" Padding="18,6,18,8" Visibility="Collapsed">
@@ -306,14 +306,14 @@
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Top">
-                    <Button x:Name="DrawerButton" Style="{StaticResource OverlayIconButton}" Content="&#xE700;" ToolTip="{l:T 'پنل کناری (L)', 'Side panel (L)'}" Click="OnDrawerButton" />
-                    <Button Style="{StaticResource OverlayIconButton}" Content="&#xE8E5;" ToolTip="{l:T 'باز کردن فایل (Ctrl+O)', 'Open file (Ctrl+O)'}" Click="OnOpenFile" />
-                    <Button Style="{StaticResource OverlayIconButton}" Content="&#xE71B;" ToolTip="{l:T 'پخش لینک (Ctrl+U)', 'Play a link (Ctrl+U)'}" Click="OnOpenUrl" />
-                    <Button Style="{StaticResource OverlayIconButton}" Content="&#xE722;" ToolTip="{l:T 'عکس از تصویر (S)', 'Screenshot (S)'}" Command="{Binding ScreenshotCommand}" />
-                    <Button x:Name="DownloadButton" Style="{StaticResource OverlayIconButton}" Content="&#xE896;" ToolTip="{l:T 'دانلود این ویدیو (D)', 'Download this video (D)'}" Click="OnDownloadButton" Visibility="Collapsed" />
-                    <Button x:Name="AboutButton" Style="{StaticResource OverlayIconButton}" Content="&#xE946;" ToolTip="{l:T 'دربارهٔ این فیلم / سریال (I)', 'About this movie / series (I)'}" Click="OnAboutButton"
+                    <Button x:Name="DrawerButton" Style="{StaticResource OverlayIconButton}" Content="&#xE700;" AutomationProperties.Name="{l:T 'پنل کناری (L)', 'Side panel (L)'}" ToolTip="{l:T 'پنل کناری (L)', 'Side panel (L)'}" Click="OnDrawerButton" />
+                    <Button Style="{StaticResource OverlayIconButton}" Content="&#xE8E5;" AutomationProperties.Name="{l:T 'باز کردن فایل (Ctrl+O)', 'Open file (Ctrl+O)'}" ToolTip="{l:T 'باز کردن فایل (Ctrl+O)', 'Open file (Ctrl+O)'}" Click="OnOpenFile" />
+                    <Button Style="{StaticResource OverlayIconButton}" Content="&#xE71B;" AutomationProperties.Name="{l:T 'پخش لینک (Ctrl+U)', 'Play a link (Ctrl+U)'}" ToolTip="{l:T 'پخش لینک (Ctrl+U)', 'Play a link (Ctrl+U)'}" Click="OnOpenUrl" />
+                    <Button Style="{StaticResource OverlayIconButton}" Content="&#xE722;" AutomationProperties.Name="{l:T 'عکس از تصویر (S)', 'Screenshot (S)'}" ToolTip="{l:T 'عکس از تصویر (S)', 'Screenshot (S)'}" Command="{Binding ScreenshotCommand}" />
+                    <Button x:Name="DownloadButton" Style="{StaticResource OverlayIconButton}" Content="&#xE896;" AutomationProperties.Name="{l:T 'دانلود این ویدیو (D)', 'Download this video (D)'}" ToolTip="{l:T 'دانلود این ویدیو (D)', 'Download this video (D)'}" Click="OnDownloadButton" Visibility="Collapsed" />
+                    <Button x:Name="AboutButton" Style="{StaticResource OverlayIconButton}" Content="&#xE946;" AutomationProperties.Name="{l:T 'دربارهٔ این فیلم / سریال (I)', 'About this movie / series (I)'}" ToolTip="{l:T 'دربارهٔ این فیلم / سریال (I)', 'About this movie / series (I)'}" Click="OnAboutButton"
                             Visibility="{Binding MediaInfo, Converter={StaticResource NullToVis}}" />
-                    <Button x:Name="RemoteButton" Style="{StaticResource OverlayIconButton}" Content="&#xE8EA;" ToolTip="{l:T 'کنترل با گوشی', 'Phone remote'}" Click="OnRemoteButton" />
+                    <Button x:Name="RemoteButton" Style="{StaticResource OverlayIconButton}" Content="&#xE8EA;" AutomationProperties.Name="{l:T 'کنترل با گوشی', 'Phone remote'}" ToolTip="{l:T 'کنترل با گوشی', 'Phone remote'}" Click="OnRemoteButton" />
                 </StackPanel>
                 <StackPanel Grid.Column="1" HorizontalAlignment="Right" FlowDirection="{x:Static l:L.Flow}" Margin="20,2,0,0">
                     <TextBlock Text="{Binding DisplayTitle}" Foreground="White" FontSize="17" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" c:Bidi.Auto="Right">
@@ -348,12 +348,12 @@
                         <Border x:Name="PersianChip" Style="{StaticResource OverlayChip}" Margin="0,0,6,0" Cursor="Hand" MouseLeftButtonUp="OnPersianChip"
                                 Visibility="{Binding PersianChipVisible, Converter={StaticResource BoolToVis}}">
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="{l:T 'فا', 'CC'}" FontWeight="Black" FontSize="11" Foreground="{DynamicResource Accent2}" Margin="0,0,6,0" />
+                                <TextBlock Text="{Binding SubtitleBadge}" FontWeight="Black" FontSize="11" Foreground="{DynamicResource Accent2}" Margin="0,0,6,0" />
                                 <TextBlock Text="{Binding PersianStatus}" Foreground="#E6FFFFFF" FontSize="11" MaxWidth="420" TextTrimming="CharacterEllipsis" />
                             </StackPanel>
                         </Border>
                         <Border x:Name="DubChip" Style="{StaticResource OverlayChip}" Margin="0,0,6,0" Cursor="Hand" MouseLeftButtonUp="OnDubChip"
-                                Visibility="{Binding AiDubOn, Converter={StaticResource BoolToVis}}" ToolTip="{l:T 'دوبلهٔ هوشمند فارسی', 'AI voice-over'}">
+                                Visibility="{Binding AiDubOn, Converter={StaticResource BoolToVis}}" ToolTip="{l:T 'دوبلهٔ هوشمند', 'AI voice-over'}">
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="&#xE720;" FontFamily="{StaticResource IconFont}" FontSize="11" Margin="0,1,6,0">
                                     <TextBlock.Style>
@@ -396,6 +396,11 @@
                                    Cursor="Hand" MouseLeftButtonUp="OnToggleRemaining" ToolTip="{l:T 'نمایش زمان باقی‌مانده', 'Show remaining time'}" />
                     </Grid>
                     <Grid x:Name="ControlRow" Margin="0,2,0,0" SizeChanged="OnControlRowSize">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
@@ -404,16 +409,16 @@
 
                         <!-- left: volume + speed -->
                         <StackPanel x:Name="LeftControls" Orientation="Horizontal" VerticalAlignment="Center" SizeChanged="OnControlRowSize">
-                            <Button Style="{StaticResource OverlayIconButton}" Content="{Binding VolumeGlyph}" Command="{Binding ToggleMuteCommand}" ToolTip="{l:T 'بی‌صدا (M)', 'Mute (M)'}" />
-                            <Slider x:Name="VolumeSlider" Style="{StaticResource OverlaySlider}" Width="104" Minimum="0" Maximum="150" VerticalAlignment="Center"
+                            <Button Style="{StaticResource OverlayIconButton}" Content="{Binding VolumeGlyph}" Command="{Binding ToggleMuteCommand}" AutomationProperties.Name="{l:T 'بی‌صدا (M)', 'Mute (M)'}" ToolTip="{l:T 'بی‌صدا (M)', 'Mute (M)'}" />
+                            <Slider x:Name="VolumeSlider" AutomationProperties.Name="{l:T 'بلندی صدا', 'Volume'}" Style="{StaticResource OverlaySlider}" Width="104" Minimum="0" Maximum="150" VerticalAlignment="Center"
                                     Value="{Binding Volume, Mode=OneWay}" ValueChanged="OnVolumeSlider" ToolTip="{Binding VolumeText}" />
-                            <TextBlock Text="{Binding VolumeText}" Foreground="#B3FFFFFF" FontSize="11.5" Margin="10,0,6,0" VerticalAlignment="Center" MinWidth="34" />
+                            <TextBlock x:Name="VolumeValue" Text="{Binding VolumeText}" Foreground="#B3FFFFFF" FontSize="11.5" Margin="10,0,6,0" VerticalAlignment="Center" MinWidth="34" />
                             <Button x:Name="SpeedButton" Style="{StaticResource OverlayIconButton}" Width="Auto" Padding="10,0" MinWidth="44" FontFamily="{StaticResource UiFont}" FontSize="13" FontWeight="SemiBold"
-                                    Content="{Binding SpeedText}" ToolTip="{l:T 'سرعت پخش ([ و ])', 'Playback speed ([ and ])'}" Click="OnSpeedButton" />
+                                    Content="{Binding SpeedText}" AutomationProperties.Name="{l:T 'سرعت پخش ([ و ])', 'Playback speed ([ and ])'}" ToolTip="{l:T 'سرعت پخش ([ و ])', 'Playback speed ([ and ])'}" Click="OnSpeedButton" />
                             <Button x:Name="QualityButton" Style="{StaticResource OverlayIconButton}" Width="Auto" MinWidth="44" Padding="10,0" FontFamily="{StaticResource UiFont}"
-                                    FontSize="12.5" FontWeight="SemiBold" Content="{Binding QualityLabel}" ToolTip="{l:T 'کیفیت تصویر و زبان صدا', 'Picture quality and audio language'}" Click="OnQualityButton"
+                                    FontSize="12.5" FontWeight="SemiBold" Content="{Binding QualityLabel}" AutomationProperties.Name="{l:T 'کیفیت تصویر و زبان صدا', 'Picture quality and audio language'}" ToolTip="{l:T 'کیفیت تصویر و زبان صدا', 'Picture quality and audio language'}" Click="OnQualityButton"
                                     Visibility="{Binding HasStreamChoices, Converter={StaticResource BoolToVis}}" />
-                            <Button x:Name="SleepButton" Style="{StaticResource OverlayIconButton}" Width="Auto" MinWidth="40" Padding="8,0" ToolTip="{l:T 'تایمر خواب (T)', 'Sleep timer (T)'}" Click="OnSleepButton">
+                            <Button x:Name="SleepButton" Style="{StaticResource OverlayIconButton}" Width="Auto" MinWidth="40" Padding="8,0" AutomationProperties.Name="{l:T 'تایمر خواب (T)', 'Sleep timer (T)'}" ToolTip="{l:T 'تایمر خواب (T)', 'Sleep timer (T)'}" Click="OnSleepButton">
                                 <StackPanel Orientation="Horizontal" FlowDirection="{x:Static l:L.Flow}">
                                     <TextBlock Text="&#xE708;" FontFamily="{StaticResource IconFont}" FontSize="15" VerticalAlignment="Center" FlowDirection="LeftToRight" />
                                     <TextBlock Text="{Binding SleepText}" FontFamily="{StaticResource UiFont}" FontSize="12" Margin="6,0,0,1" VerticalAlignment="Center"
@@ -424,17 +429,17 @@
 
                         <!-- centre: transport -->
                         <!-- both sides share one width so the play button stays exactly in the middle -->
-                        <Grid x:Name="CenterControls" Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Center" Grid.IsSharedSizeScope="True">
+                        <Grid x:Name="CenterControls" SizeChanged="OnControlRowSize" Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Center" Grid.IsSharedSizeScope="True">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto" SharedSizeGroup="TransportSide" />
                                 <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="Auto" SharedSizeGroup="TransportSide" />
                             </Grid.ColumnDefinitions>
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                                <Button Style="{StaticResource OverlayIconButton}" Content="&#xE8B1;" FontSize="15" ToolTip="{l:T 'پخش تصادفی', 'Shuffle'}" Command="{Binding ToggleShuffleCommand}" x:Name="ShuffleButton" Visibility="{Binding IsChannelMode, Converter={StaticResource InvBoolToVis}}" />
+                                <Button Style="{StaticResource OverlayIconButton}" Content="&#xE8B1;" FontSize="15" AutomationProperties.Name="{l:T 'پخش تصادفی', 'Shuffle'}" ToolTip="{l:T 'پخش تصادفی', 'Shuffle'}" Command="{Binding ToggleShuffleCommand}" x:Name="ShuffleButton" Visibility="{Binding IsChannelMode, Converter={StaticResource InvBoolToVis}}" />
                                 <Button x:Name="StopButton" Style="{StaticResource StopButton}" Content="&#xE71A;" ToolTip="{l:T 'توقف (Ctrl+Delete)', 'Stop (Ctrl+Delete)'}" Click="OnStop" IsEnabled="{Binding CanStop}" Margin="2,0" />
-                                <Button Style="{StaticResource OverlayIconButton}" Content="&#xE892;" ToolTip="{l:T 'قبلی (P)', 'Previous (P)'}" Command="{Binding PreviousCommand}" />
-                                <Button Style="{StaticResource OverlayIconButton}" ToolTip="{l:T '۱۰ ثانیه عقب (J)', 'Back 10 seconds (J)'}" Click="OnBack10">
+                                <Button Style="{StaticResource OverlayIconButton}" Content="&#xE892;" AutomationProperties.Name="{l:T 'قبلی (P)', 'Previous (P)'}" ToolTip="{l:T 'قبلی (P)', 'Previous (P)'}" Command="{Binding PreviousCommand}" />
+                                <Button Style="{StaticResource OverlayIconButton}" AutomationProperties.Name="{l:T '۱۰ ثانیه عقب (J)', 'Back 10 seconds (J)'}" ToolTip="{l:T '۱۰ ثانیه عقب (J)', 'Back 10 seconds (J)'}" Click="OnBack10">
                                     <Grid>
                                         <TextBlock Text="&#xE7A7;" FontFamily="{StaticResource IconFont}" FontSize="20" />
                                         <TextBlock Text="10" FontSize="7.5" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,2,0,0" FontFamily="Segoe UI" />
@@ -444,14 +449,14 @@
                             <Button x:Name="PlayButton" Grid.Column="1" Style="{StaticResource PlayButton}" Margin="10,0" Command="{Binding PlayPauseCommand}"
                                     Content="{Binding IsPaused, Converter={x:Static c:Glyphs.PlayPause}}" ToolTip="{l:T 'پخش / مکث (Space)', 'Play / pause (Space)'}" />
                             <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center">
-                                <Button Style="{StaticResource OverlayIconButton}" ToolTip="{l:T '۱۰ ثانیه جلو (L)', 'Forward 10 seconds (L)'}" Click="OnFwd10">
+                                <Button Style="{StaticResource OverlayIconButton}" AutomationProperties.Name="{l:T '۱۰ ثانیه جلو (L)', 'Forward 10 seconds (L)'}" ToolTip="{l:T '۱۰ ثانیه جلو (L)', 'Forward 10 seconds (L)'}" Click="OnFwd10">
                                     <Grid>
                                         <TextBlock Text="&#xE7A6;" FontFamily="{StaticResource IconFont}" FontSize="20" />
                                         <TextBlock Text="10" FontSize="7.5" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,2,0,0" FontFamily="Segoe UI" />
                                     </Grid>
                                 </Button>
-                                <Button Style="{StaticResource OverlayIconButton}" Content="&#xE893;" ToolTip="{l:T 'بعدی (N)', 'Next (N)'}" Command="{Binding NextCommand}" />
-                                <Button x:Name="RepeatButton" Style="{StaticResource OverlayIconButton}" Content="{Binding RepeatGlyph}" FontSize="15" ToolTip="{l:T 'تکرار', 'Repeat'}" Command="{Binding CycleRepeatCommand}"
+                                <Button Style="{StaticResource OverlayIconButton}" Content="&#xE893;" AutomationProperties.Name="{l:T 'بعدی (N)', 'Next (N)'}" ToolTip="{l:T 'بعدی (N)', 'Next (N)'}" Command="{Binding NextCommand}" />
+                                <Button x:Name="RepeatButton" Style="{StaticResource OverlayIconButton}" Content="{Binding RepeatGlyph}" FontSize="15" AutomationProperties.Name="{l:T 'تکرار', 'Repeat'}" ToolTip="{l:T 'تکرار', 'Repeat'}" Command="{Binding CycleRepeatCommand}"
                                         Visibility="{Binding IsChannelMode, Converter={StaticResource InvBoolToVis}}" />
                             </StackPanel>
                         </Grid>
@@ -459,22 +464,22 @@
                         <!-- right: subtitles, audio, panels, fullscreen -->
                         <StackPanel x:Name="RightControls" Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" SizeChanged="OnControlRowSize">
                             <ToggleButton x:Name="PersianToggle" Style="{StaticResource OverlayToggle}" IsChecked="{Binding PersianOn, Mode=OneWay}" Click="OnPersianToggle"
-                                          ToolTip="{l:T 'زیرنویس فارسی هوشمند (C)', 'Smart subtitles (C)'}">
-                                <TextBlock Text="{l:T 'فا', 'CC'}" FontFamily="{StaticResource UiFont}" FontWeight="Black" FontSize="14" Margin="0,0,0,2" />
+                                          AutomationProperties.Name="{l:T 'زیرنویس هوشمند (C)', 'Smart subtitles (C)'}" ToolTip="{l:T 'زیرنویس هوشمند (C)', 'Smart subtitles (C)'}">
+                                <TextBlock Text="{Binding SubtitleBadge}" FontFamily="{StaticResource UiFont}" FontWeight="Black" FontSize="14" Margin="0,0,0,2" />
                             </ToggleButton>
                             <ToggleButton x:Name="AiDubToggle" Style="{StaticResource OverlayToggle}" IsChecked="{Binding AiDubOn, Mode=OneWay}" Click="OnAiDubToggle"
-                                          ToolTip="{l:T 'دوبلهٔ هوشمند فارسی — زیرنویس با صدای طبیعی (Ctrl+D)', 'AI voice-over — subtitles read in a natural voice (Ctrl+D)'}">
+                                          AutomationProperties.Name="{l:T 'دوبلهٔ هوشمند — زیرنویس با صدای طبیعی (Ctrl+D)', 'AI voice-over — subtitles read in a natural voice (Ctrl+D)'}" ToolTip="{l:T 'دوبلهٔ هوشمند — زیرنویس با صدای طبیعی (Ctrl+D)', 'AI voice-over — subtitles read in a natural voice (Ctrl+D)'}">
                                 <TextBlock Text="&#xE720;" FontFamily="{StaticResource IconFont}" FontSize="15" />
                             </ToggleButton>
                             <Button x:Name="AssistantButton" Style="{StaticResource OverlayIconButton}" Click="OnAssistantButton"
-                                    ToolTip="{l:T 'دستیار هوشمند ویدیو — «تا اینجا چه گذشت؟» و پرسش دربارهٔ همین ویدیو (G)', 'Smart video assistant — “What has happened so far?” and questions about this video (G)'}">
+                                    AutomationProperties.Name="{l:T 'دستیار هوشمند ویدیو — «تا اینجا چه گذشت؟» و پرسش دربارهٔ همین ویدیو (G)', 'Smart video assistant — “What has happened so far?” and questions about this video (G)'}" ToolTip="{l:T 'دستیار هوشمند ویدیو — «تا اینجا چه گذشت؟» و پرسش دربارهٔ همین ویدیو (G)', 'Smart video assistant — “What has happened so far?” and questions about this video (G)'}">
                                 <TextBlock Text="✦" FontFamily="{StaticResource UiFont}" FontSize="17" Margin="0,0,0,2" />
                             </Button>
-                            <Button Style="{StaticResource OverlayIconButton}" Content="&#xE7F0;" ToolTip="{l:T 'زیرنویس‌ها', 'Subtitles'}" Click="OnSubtitlesButton" />
-                            <Button Style="{StaticResource OverlayIconButton}" Content="&#xE8D6;" ToolTip="{l:T 'صدا', 'Audio'}" Click="OnAudioButton" />
-                            <Button Style="{StaticResource OverlayIconButton}" Content="&#xE8FD;" ToolTip="{l:T 'فهرست پخش (Ctrl+L)', 'Play queue (Ctrl+L)'}" Click="OnPlaylistButton" />
-                            <Button Style="{StaticResource OverlayIconButton}" Content="&#xE713;" ToolTip="{l:T 'تنظیمات تصویر و پخش', 'Picture and playback settings'}" Click="OnSettingsButton" />
-                            <Button x:Name="FullscreenButton" Style="{StaticResource OverlayIconButton}" Content="&#xE740;" ToolTip="{l:T 'تمام‌صفحه (F)', 'Full screen (F)'}" Click="OnFullscreen" />
+                            <Button Style="{StaticResource OverlayIconButton}" Content="&#xE7F0;" AutomationProperties.Name="{l:T 'زیرنویس‌ها', 'Subtitles'}" ToolTip="{l:T 'زیرنویس‌ها', 'Subtitles'}" Click="OnSubtitlesButton" />
+                            <Button Style="{StaticResource OverlayIconButton}" Content="&#xE8D6;" AutomationProperties.Name="{l:T 'صدا', 'Audio'}" ToolTip="{l:T 'صدا', 'Audio'}" Click="OnAudioButton" />
+                            <Button Style="{StaticResource OverlayIconButton}" Content="&#xE8FD;" AutomationProperties.Name="{l:T 'فهرست پخش (Ctrl+L)', 'Play queue (Ctrl+L)'}" ToolTip="{l:T 'فهرست پخش (Ctrl+L)', 'Play queue (Ctrl+L)'}" Click="OnPlaylistButton" />
+                            <Button Style="{StaticResource OverlayIconButton}" Content="&#xE713;" AutomationProperties.Name="{l:T 'تنظیمات تصویر و پخش', 'Picture and playback settings'}" ToolTip="{l:T 'تنظیمات تصویر و پخش', 'Picture and playback settings'}" Click="OnSettingsButton" />
+                            <Button x:Name="FullscreenButton" Style="{StaticResource OverlayIconButton}" Content="&#xE740;" AutomationProperties.Name="{l:T 'تمام‌صفحه (F)', 'Full screen (F)'}" ToolTip="{l:T 'تمام‌صفحه (F)', 'Full screen (F)'}" Click="OnFullscreen" />
                         </StackPanel>
                     </Grid>
                 </StackPanel>

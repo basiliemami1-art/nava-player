@@ -2,7 +2,7 @@
 ; Build:  ISCC.exe installer\NavaPlayer.iss   (after "dotnet publish" into dist\app)
 
 #define AppName "Nava Player"
-#define AppVersion "2.0.0"
+#define AppVersion "2.2.0"
 #define AppExe "NavaPlayer.exe"
 #define SourceDir "..\dist\app-" + AppVersion
 
@@ -18,7 +18,8 @@ DefaultGroupName={#AppName}
 DisableProgramGroupPage=yes
 ; Per-user install by default (no admin needed); the user may choose all users.
 PrivilegesRequired=lowest
-PrivilegesRequiredOverridesAllowed=dialog
+; "commandline" lets winget choose with /CURRENTUSER or /ALLUSERS; updates reuse the previous choice
+PrivilegesRequiredOverridesAllowed=commandline dialog
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0.17763
@@ -71,9 +72,58 @@ Root: HKA; Subkey: "Software\RegisteredApplications"; ValueType: string; ValueNa
 Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""Nava Player (phone remote)"""; Flags: runhidden; Check: IsAdminInstallMode
 Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=""Nava Player (phone remote)"" dir=in action=allow program=""{app}\{#AppExe}"" protocol=TCP localport=8765 remoteip=localsubnet profile=private,public enable=yes"; Flags: runhidden; Check: IsAdminInstallMode; StatusMsg: "Allowing the phone remote through Windows Firewall..."
 Filename: "{app}\{#AppExe}"; Description: "Launch Nava Player"; Flags: nowait postinstall skipifsilent
+; An in-app update runs this setup with /SILENT /NAVARELAUNCH: open Nava again when it is done.
+Filename: "{app}\{#AppExe}"; Flags: nowait runasoriginaluser; Check: RelaunchAfterUpdate
 
 [UninstallRun]
 Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""Nava Player (phone remote)"""; Flags: runhidden; Check: IsAdminInstallMode; RunOnceId: "NavaRemoteFirewall"
 
 [UninstallDelete]
 Type: filesandordirs; Name: "{app}\tools"
+
+[Code]
+function RelaunchAfterUpdate: Boolean;
+begin
+  Result := WizardSilent and (Pos('/NAVARELAUNCH', Uppercase(GetCmdTail)) > 0);
+end;
+
+// Inno 6 list glyphs can be clipped on mixed-DPI desktops. Native controls
+// follow the window DPI. Keep Inno's task model for /TASKS, upgrades and silent installs.
+var
+  ShortcutBox, AssociationBox, LaunchBox: TNewCheckBox;
+
+procedure ChoiceChanged(Sender: TObject);
+begin
+  if Sender = ShortcutBox then WizardForm.TasksList.Checked[1] := ShortcutBox.Checked
+  else if Sender = AssociationBox then WizardForm.TasksList.Checked[3] := AssociationBox.Checked
+  else if Sender = LaunchBox then WizardForm.RunList.Checked[0] := LaunchBox.Checked;
+end;
+
+procedure ShowChoice(var Box: TNewCheckBox; List: TNewCheckListBox; Index, Row: Integer);
+begin
+  if Box = nil then begin
+    Box := TNewCheckBox.Create(WizardForm);
+    Box.Parent := List.Parent;
+    Box.Anchors := [akLeft, akTop, akRight];
+    Box.Caption := List.ItemCaption[Index];
+    Box.OnClick := @ChoiceChanged;
+  end;
+  Box.SetBounds(List.Left, List.Top + Row * ScaleY(34), List.Width, ScaleY(30));
+  Box.Checked := List.Checked[Index];
+  Box.Enabled := List.ItemEnabled[Index];
+  Box.Visible := True;
+end;
+
+procedure CurPageChanged(ID: Integer);
+begin
+  if WizardSilent then Exit;
+  if (ID = wpSelectTasks) and (WizardForm.TasksList.Items.Count = 4) then begin
+    ShowChoice(ShortcutBox, WizardForm.TasksList, 1, 0);
+    ShowChoice(AssociationBox, WizardForm.TasksList, 3, 1);
+    WizardForm.TasksList.Visible := False;
+  end;
+  if (ID = wpFinished) and (WizardForm.RunList.Items.Count = 1) then begin
+    ShowChoice(LaunchBox, WizardForm.RunList, 0, 0);
+    WizardForm.RunList.Visible := False;
+  end;
+end;

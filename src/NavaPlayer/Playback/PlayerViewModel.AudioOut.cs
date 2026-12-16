@@ -16,13 +16,29 @@ public sealed partial class PlayerViewModel
     private readonly Dictionary<string, string> _deviceNames = new();
     private bool _audioFallback;
     private long _audioTrackId;
-    private DateTime _audioRepairAt;
+    private bool _audioOffByChoice, _pendingOutputFailure;
+    private DispatcherTimer? _audioRetry;
+    private int _audioAttempts;
+    private long _lastAudioAttempt;
+    private bool _failureQueued, _silentOutput, _intentionalNull;
+    private int _audioRevision;
+
+    private void CancelAudioRepair()
+    {
+        _audioRevision++;
+        _audioRetry?.Stop();
+        _audioRetry = null;
+        _audioAttempts = 0;
+        _pendingOutputFailure = _failureQueued = false;
+    }
 
     private static string PreferredDevice => SettingsService.Current.AudioDevice is { Length: > 0 } d ? d : "auto";
 
     /// <summary>After mpv starts: the saved device if it is there, the default output if not.</summary>
     private void InitAudioOutput()
     {
+        // An explicit null driver (silent automation) is a working clock, not endpoint loss.
+        _intentionalNull = Mpv.GetString("ao") == "null";
         ReadDeviceList(Mpv.GetString("audio-device-list"));
         var preferred = PreferredDevice;
         if (preferred == "auto") return;
@@ -44,25 +60,36 @@ public sealed partial class PlayerViewModel
     /// <summary>Tell once, when there is something playing, that the saved output was missing at start.</summary>
     private void OnFileLoadedAudio()
     {
+        OnAudioOutputChanged(Mpv.GetString("current-ao"));
+        if (_pendingOutputFailure)
+        {
+            _pendingOutputFailure = false;
+            QueueOutputFailure();
+        }
         if (!_announceFallback || !_audioFallback) return;
         _announceFallback = false;
         Osd?.Invoke(Controls.Glyphs.Speaker, L.T("خروجی صدای انتخاب‌شده وصل نیست؛ صدا از خروجی پیش‌فرض پخش می‌شود", "The chosen audio output isn't connected; audio plays from the default output"));
     }
 
-    private void ReadDeviceList(string? json)
+    private bool ReadDeviceList(string? json)
     {
-        if (string.IsNullOrEmpty(json)) return;
+        if (string.IsNullOrEmpty(json)) return false;
         try
         {
             using var doc = JsonDocument.Parse(json);
-            _deviceNames.Clear();
+            var parsed = new Dictionary<string, string>();
             foreach (var d in doc.RootElement.EnumerateArray())
             {
                 var name = d.GetProperty("name").GetString() ?? "";
-                if (name.Length > 0) _deviceNames[name] = d.TryGetProperty("description", out var ds) ? ds.GetString() ?? name : name;
+                if (name.Length > 0) parsed[name] = d.TryGetProperty("description", out var ds) ? ds.GetString() ?? name : name;
             }
+            if (parsed.Count == _deviceNames.Count && parsed.All(p => _deviceNames.TryGetValue(p.Key, out var label) && p.Value == label))
+                return false;
+            _deviceNames.Clear();
+            foreach (var entry in parsed) _deviceNames.Add(entry.Key, entry.Value);
+            return true;
         }
-        catch (Exception ex) { Log.Warn("audio-device-list parse failed: " + ex.Message); }
+        catch (Exception ex) { Log.Warn("audio-device-list parse failed: " + ex.Message); return false; }
     }
 
     private string DeviceLabel(string name) =>
@@ -105,8 +132,10 @@ public sealed partial class PlayerViewModel
     /// <summary>audio-device-list changed (hot-plug).</summary>
     private void OnAudioDevicesChanged(string? json)
     {
-        ReadDeviceList(json);
+        if (!ReadDeviceList(json)) return;
+        _audioAttempts = 0;
         var preferred = PreferredDevice;
+        if (preferred == "auto" || _audioFallback) RepairAudioTrackSoon();
         if (preferred == "auto") return;
         if (_deviceNames.TryGetValue(preferred, out var label)) RememberDeviceLabel(label);
         bool present = _deviceNames.ContainsKey(preferred);
@@ -129,18 +158,57 @@ public sealed partial class PlayerViewModel
         }
     }
 
+    // mpv can keep decoding into its null output when every Windows endpoint is gone.
+    // The track remains selected, so aid alone cannot tell whether the user hears anything.
+    private void OnAudioOutputChanged(string? output)
+    {
+        if (_intentionalNull || !_playbackReady || _audioOffByChoice || string.IsNullOrEmpty(output)) return;
+        if (output == "null")
+        {
+            if (!_silentOutput)
+                Osd?.Invoke(Controls.Glyphs.Speaker, L.T("خروجی صدا در دسترس نیست. پخش فعلاً بی‌صدا ادامه دارد.", "No audio output available. Playback continues without sound."));
+            _silentOutput = true;
+            QueueOutputFailure();
+        }
+        else if (_silentOutput)
+        {
+            _silentOutput = false;
+            _audioAttempts = 0;
+            Osd?.Invoke(Controls.Glyphs.Speaker, L.T("خروجی صدا دوباره وصل شد", "Audio output restored"));
+        }
+    }
+
     /// <summary>Runs on every mpv warning/error, before the log rate limit.</summary>
     private void WatchAudioLog(string prefix, string text)
     {
         if (prefix == "cplayer" && text.StartsWith("Could not open/initialize audio device", StringComparison.Ordinal))
-            _ui.BeginInvoke(OnAudioOutputFailed, DispatcherPriority.Background);
+        {
+            if (!_playbackReady) _pendingOutputFailure = true;
+            else QueueOutputFailure();
+        }
+    }
+
+    private void QueueOutputFailure()
+    {
+        if (_failureQueued || _audioOffByChoice) return;
+        _failureQueued = true;
+        int revision = _audioRevision;
+        _ui.BeginInvoke(() =>
+        {
+            if (revision != _audioRevision) return;
+            _failureQueued = false;
+            if (_playbackReady && !_audioOffByChoice) OnAudioOutputFailed();
+        }, DispatcherPriority.Background);
     }
 
     /// <summary>mpv could not open the output and dropped the sound: pick an output that exists and restore it.</summary>
     private void OnAudioOutputFailed()
     {
-        if (!HasMedia || DateTime.UtcNow - _audioRepairAt < TimeSpan.FromSeconds(4)) return;
-        if (PassthroughOutputFailed()) return; // a bitstream the device does not take: decoded sound on the same device
+        if (!HasMedia || _healthClosed || IsResolving) return;
+        // A device switch may already have succeeded while the error was waiting on the UI queue.
+        if (!_intentionalNull && _spdif == null && Mpv.GetString("current-ao") is { Length: > 0 } output &&
+            output != "null" && Mpv.GetLong("current-tracks/audio/id") is > 0) return;
+        if (PassthroughOutputFailed()) { RepairAudioTrackSoon(); return; } // a bitstream the device does not take: decoded sound on the same device
         ReadDeviceList(Mpv.GetString("audio-device-list"));
         // decide by the output mpv really tried, not by what we believe it is using
         var failed = Mpv.GetString("audio-device") is { Length: > 0 } d ? d : "auto";
@@ -160,21 +228,33 @@ public sealed partial class PlayerViewModel
     /// </summary>
     private void RepairAudioTrackSoon()
     {
-        if (!HasMedia || IsAudioOnlyWithoutTracks) return;
-        _ = _ui.BeginInvoke(async () =>
+        if (!_playbackReady || !HasMedia || _audioOffByChoice || _audioRetry != null || _healthClosed) return;
+        if (Environment.TickCount64 - _lastAudioAttempt > 15_000) _audioAttempts = 0;
+        if (_audioAttempts >= 3) return;
+        int epoch = _playbackEpoch;
+        var retry = _audioRetry = new DispatcherTimer(DispatcherPriority.Background, _ui)
         {
-            await Task.Delay(400);
-            if (!HasMedia) return;
-            if (Mpv.GetString("current-tracks/audio/id") is { Length: > 0 }) return; // still playing: the output switch was enough
-            long id = _audioTrackId > 0 ? _audioTrackId : AudioTracks.FirstOrDefault()?.Id ?? 0;
-            if (id <= 0) return;
-            _audioRepairAt = DateTime.UtcNow;
-            Log.Info($"audio: restoring audio track {id}");
-            Mpv.SetString("aid", id.ToString(CultureInfo.InvariantCulture));
-        }, DispatcherPriority.Background);
+            Interval = TimeSpan.FromMilliseconds(_audioAttempts switch { 0 => 400, 1 => 1200, _ => 3000 })
+        };
+        retry.Tick += (_, _) =>
+        {
+            retry.Stop();
+            if (epoch != _playbackEpoch || retry != _audioRetry) return;
+            _audioRetry = null;
+            if (!_playbackReady || !HasMedia || IsResolving || _audioOffByChoice || _healthClosed) return;
+            bool reopen = !_intentionalNull && Mpv.GetString("current-ao") == "null";
+            if (!reopen && Mpv.GetLong("current-tracks/audio/id") is > 0) return;
+            var track = AudioTracks.FirstOrDefault(t => t.Id == _audioTrackId) ?? AudioTracks.FirstOrDefault();
+            if (track == null) return;
+            _lastAudioAttempt = Environment.TickCount64;
+            _audioAttempts++;
+            Log.Info($"audio: restoring {(reopen ? "output" : "track " + track.Id)} (attempt {_audioAttempts})");
+            if (reopen) Mpv.SetString("audio-device", _audioFallback ? "auto" : PreferredDevice);
+            else Mpv.SetString("aid", track.Id.ToString(CultureInfo.InvariantCulture));
+            RepairAudioTrackSoon();
+        };
+        retry.Start();
     }
-
-    private bool IsAudioOnlyWithoutTracks => AudioTracks.Count == 0;
 
     private void NoteSelectedAudioTrack()
     {

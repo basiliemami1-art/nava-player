@@ -65,6 +65,7 @@ public sealed partial class PlayerViewModel
 
     partial void OnHasMediaChanged(bool value)
     {
+        OnPropertyChanged(nameof(AudioFormatHint));
         if (!value) UpdateStreamChoices();
         OnPropertyChanged(nameof(CanStop));
         OnPropertyChanged(nameof(CanTakeDub));

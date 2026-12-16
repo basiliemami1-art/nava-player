@@ -29,7 +29,7 @@ public sealed partial class PlayerViewModel
 
     private void AttachMemory(TranslationSession session)
     {
-        try { session.UseMemory(SeriesMemory.Load(MemoryKey(), _parsed?.Title ?? Title)); }
+        try { session.UseMemory(SeriesMemory.ForTarget(MemoryKey(), _parsed?.Title ?? Title, session.Target)); }
         catch (Exception ex) { Log.Warn("translation memory: " + ex.Message); }
     }
 
@@ -126,7 +126,12 @@ public sealed partial class PlayerViewModel
         var sb = new StringBuilder();
         sb.Append("[Script Info]\nTitle: ").Append(Title.Replace('\n', ' ')).Append("\nScriptType: v4.00+\nPlayResX: 1920\nPlayResY: 1080\nWrapStyle: 0\nScaledBorderAndShadow: yes\n\n");
         sb.Append("[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\n");
-        sb.Append("Style: Fa,Vazirmatn,64,&H00FFFFFF,&H00FFFFFF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,3.2,1.2,2,90,90,60,178\n");
+        var font = TargetLanguage.Code switch
+        {
+            "zh-CN" => "Microsoft YaHei", "ja" => "Yu Gothic", "ko" => "Malgun Gothic",
+            "hi" => "Nirmala UI", "ar" or "fa" or "ur" => "Vazirmatn", _ => "Segoe UI",
+        };
+        sb.Append($"Style: Fa,{font},64,&H00FFFFFF,&H00FFFFFF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,3.2,1.2,2,90,90,60,1\n");
         sb.Append("Style: Orig,Arial,42,&H00E6E6E6,&H00FFFFFF,&H00000000,&H80000000,0,-1,0,0,100,100,0,0,1,2.4,1,2,90,90,175,1\n\n");
         sb.Append("[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n");
         foreach (var u in done)

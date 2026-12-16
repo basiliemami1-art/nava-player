@@ -44,6 +44,11 @@ public sealed class SeriesMemory
     private static string FileFor(string key) =>
         Path.Combine(Dir, Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(key)))[..20].ToLowerInvariant() + ".json");
 
+    // Pre-migration files have no language metadata and may contain mixed corrections.
+    // Leave them untouched. They cannot safely be assigned to a guessed language.
+    internal static SeriesMemory ForTarget(string key, string? title, TargetLang target) =>
+        Load($"v2|{target.Code}|{key}", title);
+
     public static SeriesMemory Load(string key, string? title)
     {
         try
@@ -51,7 +56,7 @@ public sealed class SeriesMemory
             lock (FileGate)
             {
                 var file = FileFor(key);
-                if (File.Exists(file) && JsonSerializer.Deserialize<SeriesMemory>(File.ReadAllText(file)) is { } m && m.Key == key)
+                if (File.Exists(file) && JsonSerializer.Deserialize<SeriesMemory>(PrivateStore.Read(file)) is { } m && m.Key == key)
                     return m;
             }
         }
@@ -67,7 +72,7 @@ public sealed class SeriesMemory
         try
         {
             Updated = DateTime.UtcNow;
-            lock (FileGate) File.WriteAllText(FileFor(Key), JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true }));
+            lock (FileGate) PrivateStore.Write(FileFor(Key), JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true }));
         }
         catch (Exception ex) { Log.Warn("translation memory save failed: " + ex.Message); }
     }

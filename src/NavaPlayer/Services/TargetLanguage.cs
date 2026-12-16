@@ -70,18 +70,25 @@ public static class TargetLanguage
     public static FlowDirection Flow => Current.Rtl ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
 
     /// <summary>A track whose language tag means the target language (so it needs no translation).</summary>
+    public static TargetLang? FromTag(string? tag) =>
+        string.IsNullOrWhiteSpace(tag) ? null : Array.Find(All, lang => Matches(lang, tag));
+
     public static bool Matches(string? trackLang) => Matches(Current, trackLang);
 
     public static bool Matches(TargetLang lang, string? trackLang)
     {
         if (string.IsNullOrWhiteSpace(trackLang)) return false;
         var t = trackLang.Trim().ToLowerInvariant().Replace('_', '-');
+        if (lang.Code == "zh-CN" && t.Split('-').Any(part => part is "hant" or "tw" or "hk" or "mo")) return false;
         return lang.Tags.Contains(t) || lang.Tags.Contains(t.Split('-')[0]);
     }
 
     /// <summary>Clean-up of a translated line: Persian orthography for Persian, trimming for everything else.</summary>
     public static string Normalize(string text) =>
-        IsFa ? Translation.PersianText.Normalize(text) : text.Trim();
+        Normalize(text, Current);
+
+    internal static string Normalize(string text, TargetLang target) =>
+        target.Code == "fa" ? Translation.PersianText.Normalize(text) : text.Trim();
 
     /// <summary>
     /// Added to translation cache keys. Empty for Persian, so translations made before the language

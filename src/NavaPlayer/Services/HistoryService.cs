@@ -32,8 +32,14 @@ public sealed partial class HistoryEntry : ObservableObject
     /// <summary>The audio-delay that synced <see cref="ActiveDub"/>.</summary>
     public double DubDelay { get; set; }
 
-    /// <summary>Persian subtitle found online for this video (links have nowhere beside them to keep it).</summary>
-    public List<string>? SubtitleFiles { get; set; }
+    /// <summary>Older versions stored one online subtitle path per video.</summary>
+    public List<string>? SubtitleFiles { get; set; } // untagged pre-migration history
+    public Dictionary<string, string>? SubtitlesByLanguage { get; set; }
+
+    internal string? SubtitleFor(TargetLang target) =>
+        SubtitlesByLanguage?.GetValueOrDefault(target.Code) ??
+        SubtitleFiles?.FirstOrDefault(f => !string.IsNullOrEmpty(f) &&
+            TargetLanguage.Matches(target, Path.GetExtension(Path.GetFileNameWithoutExtension(f)).TrimStart('.')));
 
     public string ShownTitle => !string.IsNullOrWhiteSpace(DisplayTitle) ? DisplayTitle! : NameTitle ?? Title;
 
@@ -93,7 +99,7 @@ public static class HistoryService
         try
         {
             if (!File.Exists(AppPaths.HistoryFile)) return;
-            var list = JsonSerializer.Deserialize<List<HistoryEntry>>(File.ReadAllText(AppPaths.HistoryFile));
+            var list = PrivateStore.ReadJson<List<HistoryEntry>>(AppPaths.HistoryFile);
             if (list == null) return;
             bool changed = false;
             var byName = new Dictionary<string, HistoryEntry>();
@@ -229,6 +235,7 @@ public static class HistoryService
         Items.Remove(e);
         DeleteThumb(e);
         Save();
+        if (!MainWindow.IsTestMode) JumpListService.UpdateSoon();
     }
 
     public static void Clear()
@@ -236,11 +243,23 @@ public static class HistoryService
         foreach (var e in Items) DeleteThumb(e);
         Items.Clear();
         Save();
+        if (!MainWindow.IsTestMode) JumpListService.UpdateSoon();
     }
 
-    private static void DeleteThumb(HistoryEntry e)
+    private static void DeleteThumb(HistoryEntry e) => DeleteThumbnail(e.Thumbnail);
+
+    internal static void DeleteThumbnail(string? thumbnail)
     {
-        try { if (e.Thumbnail != null && e.Thumbnail.StartsWith(AppPaths.DataDir) && File.Exists(e.Thumbnail)) File.Delete(e.Thumbnail); }
+        try
+        {
+            if (thumbnail == null) return;
+            var file = Path.GetFullPath(thumbnail);
+            var folder = Path.GetFullPath(Path.Combine(AppPaths.CacheDir, "thumbs"));
+            if (string.Equals(Path.GetDirectoryName(file), folder, StringComparison.OrdinalIgnoreCase)
+                && System.Text.RegularExpressions.Regex.IsMatch(Path.GetFileName(file), @"^t_[a-fA-F0-9]{32}\.jpg$")
+                && (File.GetAttributes(folder) & FileAttributes.ReparsePoint) == 0)
+                File.Delete(file);
+        }
         catch { /* ignore */ }
     }
 
@@ -250,13 +269,16 @@ public static class HistoryService
         _saveTimer = new Timer(_ => SaveNow(), null, 800, Timeout.Infinite);
     }
 
+    private static readonly object SaveGate = new();
+
     public static void SaveNow()
     {
+        lock (SaveGate)
         try
         {
             List<HistoryEntry> snapshot;
             lock (Items) snapshot = Items.ToList();
-            File.WriteAllText(AppPaths.HistoryFile, JsonSerializer.Serialize(snapshot, new JsonSerializerOptions { WriteIndented = true }));
+            PrivateStore.Write(AppPaths.HistoryFile, JsonSerializer.Serialize(snapshot, new JsonSerializerOptions { WriteIndented = true }));
         }
         catch (Exception ex) { Log.Error("history save failed", ex); }
     }

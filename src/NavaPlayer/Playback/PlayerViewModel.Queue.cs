@@ -19,7 +19,7 @@ public sealed partial class PlayerViewModel
         {
             if (File.Exists(AppPaths.PlaylistFile))
             {
-                var saved = JsonSerializer.Deserialize<QueueState>(File.ReadAllText(AppPaths.PlaylistFile));
+                var saved = PrivateStore.ReadJson<QueueState>(AppPaths.PlaylistFile);
                 if (saved != null)
                     foreach (var entry in saved.Items.Take(5000))
                     {
@@ -41,9 +41,7 @@ public sealed partial class PlayerViewModel
             // Live channels are rebuilt from their source and must not leak account links into a saved queue.
             var state = new QueueState(Playlist.Where(i => i.Channel == null).Take(5000)
                 .Select(i => new QueueEntry(i.Source, i.Title, i.Kind, i.Duration)).ToList(), _current?.Source);
-            var tmp = AppPaths.PlaylistFile + ".tmp";
-            File.WriteAllText(tmp, JsonSerializer.Serialize(state));
-            File.Move(tmp, AppPaths.PlaylistFile, true);
+            PrivateStore.Write(AppPaths.PlaylistFile, JsonSerializer.Serialize(state));
         }
         catch (Exception ex) { Log.Warn("save queue: " + ex.Message); }
     }

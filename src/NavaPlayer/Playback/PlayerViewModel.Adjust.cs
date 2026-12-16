@@ -96,6 +96,7 @@ public sealed partial class PlayerViewModel
     public void SetHwdec(bool on)
     {
         var mode = on ? "auto-safe" : "no";
+        _hwdecFaulted = false;
         Mpv.SetString("hwdec", mode);
         SettingsService.Current.HwDec = mode;
         SettingsService.Save(notify: false);
@@ -176,22 +177,25 @@ public sealed partial class PlayerViewModel
         _afTimer.Start();
     }
 
-    /// <summary>The whole -af chain: speech clarity (per source layout), 10-band equalizer, loudness last.</summary>
+    /// <summary>The whole -af chain: speech clarity (per source layout), 10-band equalizer, leveling, peak protection and ducking.</summary>
     private void ApplyAudioFilters()
     {
         if (_spdif != null) { Mpv.SetString("af", ""); return; } // a bitstream goes out as it is
         var filters = new List<string>();
         if (DialogueFilter() is { } dialogue) filters.Add(dialogue);
-        var eq = EqBands.Where(b => Math.Abs(b.Gain) >= 0.1).ToList();
+        var eq = EqBands.Where(b => Math.Abs(b.Gain) >= 0.1 && InAudioBand(b.Frequency, _audioRate)).ToList();
         if (eq.Count > 0)
         {
             var sb = new StringBuilder("@eq:lavfi=[");
             sb.Append(string.Join(",", eq.Select(b =>
-                string.Create(CultureInfo.InvariantCulture, $"equalizer=f={b.Frequency}:t=o:w=1:g={b.Gain:0.#}"))));
+                string.Create(CultureInfo.InvariantCulture, $"equalizer=f={b.Frequency}:t=o:w=1:g={b.Gain:0.#}:precision=f64"))));
             sb.Append(']');
             filters.Add(sb.ToString());
         }
         if (LoudnessFilter() is { } loudness) filters.Add(loudness);
+        // Protect the processed mix once, including boosts introduced after dialogue enhancement.
+        if (filters.Count > 0 && (DialogueBoost != "off" || eq.Any(b => b.Gain > 0)))
+            filters.Add($"@guard:lavfi=[{Limiter}]");
         if (DuckFilter() is { } duck) filters.Add(duck); // last: the loudness filter must not undo the lowering
         Mpv.SetString("af", string.Join(",", filters));
     }
@@ -217,7 +221,9 @@ public sealed partial class PlayerViewModel
 
     public void SetAudioDevice(string name)
     {
+        CancelAudioRepair();
         Mpv.SetString("audio-device", name);
+        RepairAudioTrackSoon();
         _spdifRefused.Clear(); // another device may take what this one refused
         SettingsService.Current.AudioDevice = name;
         SettingsService.Current.AudioDeviceLabel = name == "auto" ? null : _deviceNames.TryGetValue(name, out var label) ? label : null;

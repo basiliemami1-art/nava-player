@@ -172,7 +172,7 @@ public sealed partial class PlayerViewModel
             ? WriteDetailShader(PictureDetail == "strong", VsrActive || LiveUpscaleActive)
             : null;
 
-        var applied = string.Join("|", level, scale, deband ? (strong ? "D2" : "D1") : "D0", cfl ? "cfl" : "", detail ?? "", _liveNet);
+        var applied = string.Join("|", level, scale, hdrSource, _trueHdrActive, deband ? (strong ? "D2" : "D1") : "D0", cfl ? "cfl" : "", detail ?? "", _liveNet);
         if (applied != _pictureApplied)
         {
             _pictureApplied = applied;
@@ -180,7 +180,10 @@ public sealed partial class PlayerViewModel
             Mpv.SetString("cscale", scale);
             Mpv.SetString("scale-antiring", antiring);
             Mpv.SetString("cscale-antiring", antiring);
-            Mpv.SetString("dscale", level == "min" ? "bilinear" : "hermite");
+            Mpv.SetString("dscale", best ? "lanczos" : level == "min" ? "bilinear" : "hermite");
+            Mpv.SetString("dscale-antiring", best ? "0.45" : "0");
+            Mpv.SetFlag("correct-downscaling", level != "min");
+            Mpv.SetFlag("linear-downscaling", best && !hdrSource && !_trueHdrActive);
             Mpv.SetFlag("deband", deband);
             if (deband)
             {
@@ -203,7 +206,7 @@ public sealed partial class PlayerViewModel
             if (liveChanged) UpdateTechInfo();
         }
         ApplyClean();
-        ApplyHdrBoost(playing, hdrSource);
+        ApplyHdrBoost(playing, hdrSource, level);
         UpdatePictureQualityState(level, playing, deband, hdrSource);
     }
 
@@ -231,9 +234,14 @@ public sealed partial class PlayerViewModel
         if (playing && _detailShader != null) parts.Add(L.T("وضوح بیشتر: ", "Extra detail: ") + (PictureDetail == "strong" ? L.T("قوی", "strong") : L.T("ملایم", "mild")));
         else if (playing && PictureDetail != "off" && level != "min")
             parts.Add(hdrSource || _trueHdrActive ? L.T("وضوح بیشتر برای تصویر HDR به کار نمی‌رود", "Extra detail isn't used for HDR pictures") : CartoonActive ? L.T("وضوح بیشتر: ارتقای کارتون خودش لبه‌ها را تیز می‌کند", "Extra detail: cartoon upscaling sharpens the edges itself") : _restoreActive ? L.T("وضوح بیشتر: بازسازی فیلم خودش انجام می‌دهد", "Extra detail: the film restore does it itself") : "");
+        if (playing && hdrSource && _hdrToneMapped && !_trueHdrActive)
+            parts.Add("HDR → SDR · " + SelectToneCurve(false, true, level));
         var state = string.Join(" · ", parts.Where(p => p.Length > 0));
         if (state != PictureQualityState) PictureQualityState = state;
     }
+
+    internal static string SelectToneCurve(bool expand, bool mapped, string level) =>
+        expand ? "bt.2446a" : !mapped || level == "min" ? "auto" : level == "high" ? "spline" : "bt.2390";
 
     // ------------------------------------------------------------ HDR light for ordinary video
 
@@ -243,7 +251,7 @@ public sealed partial class PlayerViewModel
     /// exactly this): mid-tones stay where they are and highlights reach the chosen peak. No AI, no
     /// extra GPU work; the driver's RTX Video HDR, when the viewer has that on, takes its place.
     /// </summary>
-    private void ApplyHdrBoost(bool playing, bool hdrSource)
+    private void ApplyHdrBoost(bool playing, bool hdrSource, string level)
     {
         bool hdrScreen = _targetGamma is "pq" or "hlg";
         bool on = false;
@@ -261,13 +269,19 @@ public sealed partial class PlayerViewModel
                 : L.T($"فعال · نورهای درخشان تا {Fa.Num(HdrBoost)} نیت باز می‌شوند و کل تصویر کمی روشن‌تر می‌شود", $"Active · bright highlights open up to {Fa.Num(HdrBoost)} nits and the whole picture gets a little brighter");
         }
         if (state != HdrBoostState) HdrBoostState = state;
-        string key = on ? HdrBoost.ToString(CultureInfo.InvariantCulture) : "";
+        string peak = on ? HdrBoost.ToString(CultureInfo.InvariantCulture) : "auto";
+        bool mapped = playing && hdrSource && _hdrToneMapped && !_trueHdrActive;
+        string curve = SelectToneCurve(on, mapped, level);
+        string key = $"{peak}|{curve}|{mapped}|{level}";
         if (on == _boostActive && key == _boostKey) return;
         _boostActive = on;
         _boostKey = key;
         Mpv.SetFlag("inverse-tone-mapping", on);
-        Mpv.SetString("tone-mapping", on ? "bt.2446a" : "auto");
-        Mpv.SetString("target-peak", on ? key : "auto");
+        Mpv.SetString("tone-mapping", curve);
+        Mpv.SetString("gamut-mapping-mode", mapped ? "perceptual" : "auto");
+        Mpv.SetString("hdr-compute-peak", mapped && level != "min" ? "yes" : "auto");
+        Mpv.SetString("hdr-contrast-recovery", level == "min" ? "0" : "0.30");
+        Mpv.SetString("target-peak", peak);
         // the screen is told the range actually used; otherwise its own peak (often 1000+ nits) would be the target
         Mpv.SetFlag("target-colorspace-hint-strict", !on);
         Log.Info(on ? $"picture: SDR expanded to {HdrBoost} nits (bt.2446a)" : "picture: HDR expansion off");

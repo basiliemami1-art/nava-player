@@ -24,7 +24,7 @@ public partial class SubtitleSearchDialog : Window
         _vm = vm;
         _base = query;
         _local = vm.Current?.Kind == MediaKind.File;
-        VideoName.Text = query.ReleaseName ?? vm.Title;
+        VideoName.Text = TargetLanguage.DisplayName(query.Target) + " · " + (query.ReleaseName ?? vm.Title);
         TitleBox.Text = query.Title;
         YearBox.Text = query.Year?.ToString(CultureInfo.InvariantCulture) ?? "";
         SeasonBox.Text = query.Season?.ToString(CultureInfo.InvariantCulture) ?? "";
@@ -65,8 +65,8 @@ public partial class SubtitleSearchDialog : Window
             List.ItemsSource = rows;
             if (rows.Count > 0) List.SelectedIndex = 0;
             Status.Text = rows.Count == 0
-                ? L.T("زیرنویس فارسی پیدا نشد. نام انگلیسی فیلم را امتحان کنید", "No subtitles in your language were found. Try the film's English name") + (q.Year != null ? L.T(" یا سال را پاک کنید.", " or clear the year.") : ".")
-                : Fa.Digits(rows.Count.ToString()) + L.T(" زیرنویس فارسی — بهترین گزینه بالای فهرست است", rows.Count == 1 ? " subtitle found" : " subtitles — the best match is at the top of the list") + (rows[0].C.HashMatch ? L.T(" (ساخته‌شده برای همین فایل)", " (made for this exact file)") : "");
+                ? L.T("زیرنویس پیدا نشد. نام انگلیسی فیلم را امتحان کنید", "No subtitles in your language were found. Try the film's English name") + (q.Year != null ? L.T(" یا سال را پاک کنید.", " or clear the year.") : ".")
+                : Fa.Digits(rows.Count.ToString()) + L.T(" زیرنویس — بهترین گزینه بالای فهرست است", rows.Count == 1 ? " subtitle found" : " subtitles — the best match is at the top of the list") + (rows[0].C.HashMatch ? L.T(" (ساخته‌شده برای همین فایل)", " (made for this exact file)") : "");
         }
         catch (OperationCanceledException) { }
         catch (Exception ex) { Status.Text = L.T("جستجو انجام نشد: ", "The search failed: ") + ex.Message; }

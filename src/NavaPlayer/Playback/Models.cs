@@ -51,14 +51,21 @@ public sealed partial class PlaylistItem : ObservableObject
     public double DubDelay { get; set; }
     /// <summary>The folder was already searched for dub files lying next to this video.</summary>
     public bool DubScanned { get; set; }
-    /// <summary>An online Persian subtitle was looked for (once per item).</summary>
-    public bool OnlineSubsTried { get; set; }
+    internal string? OnlineSearchLanguage { get; set; }
     /// <summary>A live TV channel (no history, no recognition; zapping goes through the playlist).</summary>
     public IptvChannel? Channel { get; set; }
     /// <summary>The name to recognise the video by when its address says nothing ("…/movie/u/p/500.mkv" of an IPTV service).</summary>
     public string? NameHint { get; set; }
-    /// <summary>The Persian subtitle found online for this item (attached again on every reopen).</summary>
-    public string? OnlineSubFile { get; set; }
+    private readonly Dictionary<string, string> _subtitleFiles = new();
+    public string? OnlineSubFile
+    {
+        get => _subtitleFiles.GetValueOrDefault(TargetLanguage.Code);
+        set
+        {
+            if (value == null) _subtitleFiles.Remove(TargetLanguage.Code);
+            else _subtitleFiles[TargetLanguage.Code] = value;
+        }
+    }
 
     /// <summary>Second line in the playlist: what is on for a channel, else the length.</summary>
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(SecondLine))] private string? _detail;
@@ -125,6 +132,7 @@ public sealed class TrackItem
         {
             var target = Services.TargetLanguage.Current;
             if (Services.TargetLanguage.Matches(target, Lang)) return true;
+            if (Services.TargetLanguage.FromTag(Lang) != null) return false;
             var t = (Title ?? "").ToLowerInvariant();
             if (target.Code == "fa") return t.Contains("persian") || t.Contains("farsi") || t.Contains("فارسی");
             // a title such as "English (SDH)" or "Español" names the language

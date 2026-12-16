@@ -122,18 +122,10 @@ public sealed partial class PlayerViewModel
         }
         else if (mode != null)
         {
-            var what = mode switch
-            {
-                "light" => L.T("مقیاس‌گذاری سبک", "Light scaling"),
-                "A" => L.T("بازسازی خطوط و رفع تاری", "Line reconstruction and deblurring"),
-                "B" => L.T("رفع لبه‌های دندانه‌ای و هالهٔ دور خطوط", "Fixes jagged edges and halos around lines"),
-                "N" => L.T("شبکهٔ ArtCNN: بزرگ‌نمایی وفادار به تصویر اصلی", "ArtCNN network: upscaling faithful to the original"),
-                "ND" => L.T("شبکهٔ ArtCNN با حذف نویز و تیز کردن", "ArtCNN network with denoising and sharpening"),
-                _ => L.T("بزرگ‌نمایی با حذف نویز", "Upscaling with denoising"),
-            };
-            state = L.T($"فعال · حالت {ModeLabel(mode)} ({what}) · {Fa.Digits(((int)srcH).ToString())}p", $"Active · mode {ModeLabel(mode)} ({what}) · {Fa.Digits(((int)srcH).ToString())}p") + (choice == "auto" ? L.T(" · انتخاب خودکار", " · chosen automatically") : "");
+            var label = ModeLabel(mode);
+            state = choice == "auto" ? L.T($"انتخاب خودکار · {label}", $"Auto · {label}") : "";
         }
-        Anime4KState = mode == "light" ? L.T("مقیاس‌گذاری سبک · شبکهٔ سنگین در زمان مکث آماده می‌شود", "Light scaling · the heavy network gets ready while paused") : state;
+        Anime4KState = mode == "light" ? L.T("آماده‌سازی هنگام مکث", "Preparing during pause") : state;
 
         if (mode == _anime4KApplied)
         {

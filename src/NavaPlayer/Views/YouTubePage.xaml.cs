@@ -20,7 +20,10 @@ namespace NavaPlayer.Views;
 public partial class YouTubePage : UserControl
 {
     /// <summary>Bump when the bundled extension changes so installed copies are refreshed.</summary>
-    private const int ExtensionBuild = 6;
+    private const int ExtensionBuild = 7;
+    private CoreWebView2Controller? _settingsController;
+    private readonly SemaphoreSlim _extensionGate = new(1, 1);
+    private bool _closed;
     private const string Home = "https://www.youtube.com/";
     private const string SignInUrl = "https://accounts.google.com/ServiceLogin?service=youtube&uilel=3&passive=true&continue=https%3A%2F%2Fwww.youtube.com%2Fsignin%3Faction_handle_signin%3Dtrue%26app%3Ddesktop%26next%3D%252F";
 
@@ -88,8 +91,8 @@ public partial class YouTubePage : UserControl
             st.IsStatusBarEnabled = false;
             st.AreDevToolsEnabled = Debugger.IsAttached;
             st.IsZoomControlEnabled = true;
-            st.IsPasswordAutosaveEnabled = true;
-            st.IsGeneralAutofillEnabled = true;
+            st.IsPasswordAutosaveEnabled = false;
+            st.IsGeneralAutofillEnabled = false;
             st.AreBrowserAcceleratorKeysEnabled = true;
             st.IsSwipeNavigationEnabled = true;
             ApplyColorScheme();
@@ -123,89 +126,72 @@ public partial class YouTubePage : UserControl
     private async Task InstallExtensionAsync()
     {
         if (_core == null) return;
-        var path = PrepareExtensionFolder();
+        await _extensionGate.WaitAsync();
         try
         {
+            if (_closed) return;
+            var path = Path.Combine(AppPaths.AppDir, "extension");
             var list = await _core.Profile.GetBrowserExtensionsAsync();
-            var ours = list.Where(e => e.Name.StartsWith("Nava", StringComparison.OrdinalIgnoreCase) || e.Name.Contains("Persian Subtitles", StringComparison.OrdinalIgnoreCase)).ToList();
-            // the extension writes Persian subtitles only: with another target language Nava's own player translates
-            if (!SettingsService.Current.YouTubeExtensionEnabled || !TargetLanguage.IsFa || !Directory.Exists(path))
+            var ours = list.Where(e => e.Name.StartsWith("Nava", StringComparison.OrdinalIgnoreCase) ||
+                e.Name.Contains("Persian Subtitles", StringComparison.OrdinalIgnoreCase)).ToList();
+            var s = SettingsService.Current;
+            bool enabled = s.YouTubeExtensionEnabled && TargetLanguage.IsFa && Directory.Exists(path);
+            if (!enabled || _settingsController == null || ours.Count != 1 || !ours[0].IsEnabled)
             {
-                foreach (var e in ours) await e.RemoveAsync();
-                return;
-            }
-            bool upToDate = ours.Count == 1 && SettingsService.Current.ExtensionBuild == ExtensionBuild;
-            if (!upToDate)
-            {
-                foreach (var e in ours) await e.RemoveAsync();
+                _settingsController?.Close();
+                _settingsController = null;
+                // Bind the private page to the ID returned by loading this installation's bundle.
+                // Never send credentials to an extension identified by display name alone.
+                foreach (var old in ours) await old.RemoveAsync();
+                if (!enabled || _closed) return;
                 var ext = await _core.Profile.AddBrowserExtensionAsync(path);
-                SettingsService.Current.ExtensionBuild = ExtensionBuild;
-                SettingsService.Save(notify: false);
-                Log.Info($"extension installed: {ext.Id} {ext.Name}");
+                s.ExtensionBuild = ExtensionBuild;
+                var controller = await _core.Environment.CreateCoreWebView2ControllerAsync(
+                    new System.Windows.Interop.WindowInteropHelper(_window).Handle);
+                controller.IsVisible = false;
+                if (_closed) { controller.Close(); return; }
+                _settingsController = controller;
+                await OpenSettingsPageAsync(controller.CoreWebView2, ext.Id);
             }
-            else if (!ours[0].IsEnabled)
-            {
-                await ours[0].EnableAsync(true);
-            }
+            await SendSettingsAsync(_settingsController.CoreWebView2);
         }
         catch (Exception ex)
         {
+            _settingsController?.Close();
+            _settingsController = null;
             Log.Error("extension install failed", ex);
             _window.ShowToast("", L.T("نصب افزونهٔ زیرنویس فارسی ممکن نشد: ", "The Persian subtitle extension couldn't be installed: ") + ex.Message, true);
         }
+        finally { _extensionGate.Release(); }
     }
 
-    /// <summary>
-    /// The extension runs from a writable copy in the user profile, so Nava can keep its private
-    /// nava-settings.json (with the Gemini key) next to it — readable only by the extension itself.
-    /// </summary>
-    private static string PrepareExtensionFolder()
+    internal static async Task OpenSettingsPageAsync(CoreWebView2 page, string extensionId)
     {
-        var bundled = Path.Combine(AppPaths.AppDir, "extension");
-        var target = Path.Combine(AppPaths.DataDir, "extension");
-        var stampFile = Path.Combine(target, ".nava-build");
-        // Any change to the bundled files (app update) refreshes the working copy.
-        var stamp = ExtensionBuild + "|" + (Directory.Exists(bundled)
-            ? Directory.EnumerateFiles(bundled, "*", SearchOption.AllDirectories).Select(f => File.GetLastWriteTimeUtc(f).Ticks).DefaultIfEmpty(0).Max()
-            : 0);
-        try
+        string expected = $"chrome-extension://{extensionId}/session.html";
+        var ready = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        page.NavigationStarting += (_, e) => e.Cancel = e.Uri != expected;
+        page.NewWindowRequested += (_, e) => e.Handled = true;
+        page.Settings.AreDevToolsEnabled = false;
+        page.NavigationCompleted += (_, e) =>
         {
-            if (!Directory.Exists(bundled)) return target;
-            if (File.Exists(stampFile) && File.ReadAllText(stampFile) == stamp) return target;
-            if (Directory.Exists(target))
-                foreach (var entry in Directory.EnumerateFileSystemEntries(target))
-                {
-                    if (Path.GetFileName(entry) == "nava-settings.json") continue;
-                    if (Directory.Exists(entry)) Directory.Delete(entry, true); else File.Delete(entry);
-                }
-            foreach (var file in Directory.EnumerateFiles(bundled, "*", SearchOption.AllDirectories))
-            {
-                var dest = Path.Combine(target, Path.GetRelativePath(bundled, file));
-                Directory.CreateDirectory(Path.GetDirectoryName(dest)!);
-                File.Copy(file, dest, true);
-            }
-            File.WriteAllText(stampFile, stamp);
-            SettingsService.Current.ExtensionBuild = 0; // force a fresh install of the new copy
-        }
-        catch (Exception ex) { Log.Warn("extension copy failed: " + ex.Message); }
-        WriteExtensionSettings(target);
-        return target;
+            if (e.IsSuccess && page.Source == expected) ready.TrySetResult();
+            else ready.TrySetException(new InvalidOperationException("Private extension page unavailable."));
+        };
+        page.Navigate(expected);
+        await ready.Task.WaitAsync(TimeSpan.FromSeconds(8));
     }
 
-    /// <summary>Only Gemini, Google Translate and the instant (Google → Gemini) mode are exposed.</summary>
-    private static void WriteExtensionSettings(string? folder = null)
+    internal static async Task SendSettingsAsync(CoreWebView2 page)
     {
-        folder ??= Path.Combine(AppPaths.DataDir, "extension");
-        if (!Directory.Exists(folder)) return;
         var s = SettingsService.Current;
         bool hasKey = !string.IsNullOrWhiteSpace(s.GeminiApiKey);
         string engine = s.TranslateEngine == "google" || !hasKey ? "google" : "gemini";
         var settings = new JsonObject
         {
-            ["enabled"] = s.YouTubeExtensionEnabled && s.TranslateEnabled,
+            ["enabled"] = TargetLanguage.IsFa && s.YouTubeExtensionEnabled && s.TranslateEnabled,
             ["engine"] = engine,
             ["fastStart"] = engine == "gemini" && s.TranslateEngine == "instant",
-            ["geminiApiKey"] = s.GeminiApiKey,
+            ["geminiApiKey"] = engine == "gemini" && s.TranslateEnabled && s.YouTubeExtensionEnabled && TargetLanguage.IsFa ? s.GeminiApiKey : "",
             ["geminiModel"] = NavaPlayer.Translation.GeminiTranslator.Model,
             ["geminiThinking"] = s.GeminiThinking,
             ["geminiFallback"] = false,
@@ -214,11 +200,18 @@ public partial class YouTubePage : UserControl
             ["subtitleLines"] = s.PersianLines,
             ["bilingual"] = s.Bilingual,
             ["translationStyle"] = s.TranslationStyle,
-            ["customGlossary"] = s.CustomGlossary,
+            ["customGlossary"] = TargetLanguage.IsFa ? s.ActiveGlossary : "",
             ["subtitleDelay"] = Math.Round(s.PersianDelay * 1000),
         };
-        try { File.WriteAllText(Path.Combine(folder, "nava-settings.json"), settings.ToJsonString(), new UTF8Encoding(false)); }
-        catch (Exception ex) { Log.Warn("extension settings write failed: " + ex.Message); }
+        // This controller never navigates to a website. Its session store is inaccessible to content scripts.
+        await page.ExecuteScriptAsync("window.navaSaved = false; chrome.storage.session.set({nava:" +
+            settings.ToJsonString() + "}).then(() => window.navaSaved = true); void 0;");
+        for (int i = 0; i < 50; i++)
+        {
+            if (await page.ExecuteScriptAsync("window.navaSaved") == "true") return;
+            await Task.Delay(40);
+        }
+        throw new TimeoutException("Private extension session unavailable.");
     }
 
     private void ApplyColorScheme()
@@ -239,7 +232,7 @@ public partial class YouTubePage : UserControl
         }
         // Google sign-in: some Google checks reject embedded browsers; the alternate mode
         // presents a desktop Firefox identity on the sign-in pages only.
-        bool login = uri.Host.EndsWith("accounts.google.com", StringComparison.OrdinalIgnoreCase);
+        bool login = uri.Scheme == "https" && uri.Host.Equals("accounts.google.com", StringComparison.OrdinalIgnoreCase);
         var wantUa = login && SettingsService.Current.YouTubeAltSignIn ? FirefoxUa : _chromeUa;
         if (_core != null && _core.Settings.UserAgent != wantUa) _core.Settings.UserAgent = wantUa;
         ErrorPanel.Visibility = Visibility.Collapsed;
@@ -341,7 +334,9 @@ public partial class YouTubePage : UserControl
         return src;
     }
 
-    private static bool IsYouTube(string? url) => url != null && Uri.TryCreate(url, UriKind.Absolute, out var u) && u.Host.EndsWith("youtube.com");
+    internal static bool IsYouTube(string? url) => Uri.TryCreate(url, UriKind.Absolute, out var u)
+        && u.Scheme == "https" && u.IsDefaultPort && u.UserInfo.Length == 0
+        && (u.IdnHost == "youtube.com" || u.IdnHost.EndsWith(".youtube.com", StringComparison.Ordinal));
 
     private void ShowError(string title, string body)
     {
@@ -487,7 +482,7 @@ public partial class YouTubePage : UserControl
         try
         {
             await _core.Profile.ClearBrowsingDataAsync(CoreWebView2BrowsingDataKinds.Cookies);
-            if (File.Exists(YtDlpService.CookiesFile)) File.Delete(YtDlpService.CookiesFile);
+            YouTubeCookies.Clear();
         }
         catch (Exception ex) { Log.Warn("sign out: " + ex.Message); }
         SetAccount(false, null);
@@ -511,6 +506,7 @@ public partial class YouTubePage : UserControl
             catch { AvatarEllipse.Visibility = Visibility.Collapsed; }
         }
         if (!signedIn) { AvatarEllipse.Visibility = Visibility.Collapsed; _avatar = null; }
+        if (changed && !signedIn) YouTubeCookies.Clear();
         if (changed && signedIn) _ = ExportCookiesAsync(force: true);
     }
 
@@ -518,27 +514,41 @@ public partial class YouTubePage : UserControl
 
     private void OnWebMessage(object? sender, CoreWebView2WebMessageReceivedEventArgs e)
     {
+        if (!IsYouTube(e.Source) || !IsYouTube(_core?.Source) ||
+            new Uri(e.Source).IdnHost != new Uri(_core!.Source).IdnHost) return;
         JsonNode? msg;
-        try { msg = JsonNode.Parse(e.WebMessageAsJson); } catch { return; }
+        try
+        {
+            string json = e.WebMessageAsJson;
+            if (json.Length > 32768) return;
+            msg = JsonNode.Parse(json);
+        }
+        catch (System.Text.Json.JsonException) { return; }
         if (msg is JsonValue v && v.TryGetValue<string>(out var str)) { try { msg = JsonNode.Parse(str); } catch { return; } }
-        var type = msg?["type"]?.ToString();
+        if (msg is not JsonObject) return;
+        var type = msg["type"]?.ToString();
         switch (type)
         {
             case "bridge-ready":
                 PushSettings();
                 break;
             case "ext-status":
-                OnExtensionStatus(msg!["data"]);
+                if (msg["data"] is JsonObject status) OnExtensionStatus(status);
                 break;
             case "play-native":
                 var url = msg!["url"]?.ToString() ?? "";
                 double.TryParse(msg["time"]?.ToString(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var t);
-                PlayNative(url, t);
+                if (IsYouTube(url) && double.IsFinite(t)) PlayNative(url, t);
                 break;
             case "account":
-                var signedOut = msg!["signedOut"]?.GetValue<bool>() == true;
+                if (msg["signedOut"] is not JsonValue flag || !flag.TryGetValue<bool>(out var signedOut)) return;
                 var avatar = msg["avatar"]?.ToString();
-                SetAccount(!signedOut && !string.IsNullOrEmpty(avatar), string.IsNullOrEmpty(avatar) ? null : avatar);
+                if (!Uri.TryCreate(avatar, UriKind.Absolute, out var photo) || photo.Scheme != "https" ||
+                    !photo.IsDefaultPort || photo.UserInfo.Length != 0 ||
+                    !(photo.IdnHost.EndsWith(".ytimg.com", StringComparison.Ordinal) ||
+                      photo.IdnHost.EndsWith(".googleusercontent.com", StringComparison.Ordinal) ||
+                      photo.IdnHost.EndsWith(".ggpht.com", StringComparison.Ordinal))) avatar = null;
+                SetAccount(!signedOut && avatar != null, avatar);
                 break;
         }
     }
@@ -548,10 +558,9 @@ public partial class YouTubePage : UserControl
         if (d == null) return;
         var status = d["status"]?.ToString() ?? "";
         var detail = d["detail"]?.ToString() ?? "";
-        int ready = (int?)d["ready"]?.GetValue<double>() ?? 0;
-        int total = (int?)d["total"]?.GetValue<double>() ?? 0;
-        int pending = (int?)d["pending"]?.GetValue<double>() ?? 0;
-        bool native = d["nativePersian"]?.GetValue<bool>() == true;
+        int Count(string name) => d[name] is JsonValue value && value.TryGetValue<int>(out int number) ? number : 0;
+        int ready = Count("ready"), total = Count("total"), pending = Count("pending");
+        bool native = d["nativePersian"] is JsonValue n && n.TryGetValue<bool>(out bool original) && original;
         _statusDetail = detail;
         SubsStatus.Text = native ? L.T("زیرنویس فارسی اصلی", "Original Persian subtitles") : status switch
         {
@@ -567,10 +576,11 @@ public partial class YouTubePage : UserControl
         SubsBtn.ToolTip = string.IsNullOrWhiteSpace(detail) ? L.T("زیرنویس فارسی یوتیوب", "Persian subtitles on YouTube") : detail;
     }
 
-    /// <summary>Writes the private settings file and nudges the extension to re-read it (no data on the page).</summary>
     private async void PushSettings()
     {
-        WriteExtensionSettings();
+        SubsBtn.Visibility = TargetLanguage.IsFa ? Visibility.Visible : Visibility.Collapsed;
+        if (_core == null || _closed) return;
+        await InstallExtensionAsync();
         if (_core == null || !IsYouTube(_core.Source)) return;
         try { await _core.ExecuteScriptAsync("window.postMessage({ __nava: 'settings-changed' }, '*')"); }
         catch (Exception ex) { Log.Warn("push settings failed: " + ex.Message); }
@@ -580,17 +590,19 @@ public partial class YouTubePage : UserControl
 
     /// <summary>
     /// Shares the YouTube sign-in with yt-dlp (age-restricted / members videos in the native player).
-    /// The file stays in the user's local app-data folder.
+    /// The saved jar is protected with Windows DPAPI.
     /// </summary>
     private async Task ExportCookiesAsync(bool force)
     {
         if (_core == null || !SettingsService.Current.YouTubeUseCookies) return;
         if (!force && DateTime.UtcNow - _lastCookieExport < TimeSpan.FromMinutes(10)) return;
         _lastCookieExport = DateTime.UtcNow;
+        int revision = YouTubeCookies.Revision;
         try
         {
             var cookies = await _core.CookieManager.GetCookiesAsync("https://www.youtube.com");
-            if (!cookies.Any(c => c.Name is "SID" or "__Secure-3PSID" or "LOGIN_INFO")) return;
+            if (revision != YouTubeCookies.Revision) return;
+            if (!cookies.Any(c => c.Name is "SID" or "__Secure-3PSID" or "LOGIN_INFO")) { YouTubeCookies.Clear(); return; }
             var sb = new StringBuilder("# Netscape HTTP Cookie File\n# Exported by Nava Player for yt-dlp\n\n");
             foreach (var c in cookies)
             {
@@ -605,7 +617,7 @@ public partial class YouTubePage : UserControl
                   .Append(c.Name).Append('\t')
                   .Append(c.Value).Append('\n');
             }
-            await File.WriteAllTextAsync(YtDlpService.CookiesFile, sb.ToString(), new UTF8Encoding(false));
+            YouTubeCookies.StoreExport(sb.ToString(), revision);
         }
         catch (Exception ex) { Log.Warn("cookie export failed: " + ex.Message); }
     }
@@ -625,7 +637,11 @@ public partial class YouTubePage : UserControl
 
     public void Shutdown()
     {
-        try { _ = ExportCookiesAsync(force: true); } catch { }
+        _closed = true;
+        SettingsService.Changed -= PushSettings;
+        ThemeService.SkinChanged -= ApplyColorScheme;
+        _settingsController?.Close();
+        _settingsController = null;
     }
 
     // ------------------------------------------------------------------ page script

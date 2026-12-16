@@ -673,8 +673,21 @@ public partial class PlayerPage : UserControl
     {
         double total = ControlRow.ActualWidth;
         if (total <= 0) return;
-        double side = Math.Max(Used(LeftControls), Used(RightControls));
-        bool centred = (total - CenterControls.ActualWidth) / 2 >= side;
+        VolumeSlider.Width = total < 760 ? 76 : 104;
+        VolumeValue.Visibility = total < 760 ? Visibility.Collapsed : Visibility.Visible;
+        double left = Used(LeftControls), right = Used(RightControls);
+        bool stacked = left + right + CenterControls.ActualWidth + 16 > total;
+        Grid.SetRow(LeftControls, stacked ? 1 : 0);
+        bool separate = left + right + 8 > total;
+        Grid.SetRow(RightControls, separate ? 2 : stacked ? 1 : 0);
+        Grid.SetColumn(RightControls, separate ? 0 : 2);
+        Grid.SetColumnSpan(RightControls, separate ? 3 : 1);
+        Grid.SetColumnSpan(LeftControls, stacked ? 3 : 1);
+        LeftControls.HorizontalAlignment = HorizontalAlignment.Left;
+        Grid.SetColumn(CenterControls, stacked ? 0 : 1);
+        Grid.SetColumnSpan(CenterControls, stacked ? 3 : 1);
+        double side = Math.Max(left, right);
+        bool centred = stacked || (total - CenterControls.ActualWidth) / 2 >= side;
         var cols = ControlRow.ColumnDefinitions;
         var outer = centred ? new GridLength(1, GridUnitType.Star) : GridLength.Auto;
         if (cols[0].Width == outer) return;
@@ -735,7 +748,7 @@ public partial class PlayerPage : UserControl
             var card = new Border { Background = Brushes.White, CornerRadius = new CornerRadius(14), Padding = new Thickness(6), Child = img, HorizontalAlignment = HorizontalAlignment.Center };
             menu.Items.Add(new MenuItem { Header = card, IsHitTestVisible = false, Focusable = false, Margin = new Thickness(0, 4, 0, 4) });
             menu.Items.Add(new MenuItem { Header = L.T("با دوربین گوشی اسکن کنید؛ گوشی و کامپیوتر باید روی یک مودم باشند.", "Scan with your phone's camera; the phone and the PC must be on the same network."), IsHitTestVisible = false, Focusable = false });
-            menu.Items.Add(new MenuItem { Header = url.Split("/?")[0], IsHitTestVisible = false, Focusable = false, FlowDirection = FlowDirection.LeftToRight, Opacity = 0.7 });
+            menu.Items.Add(new MenuItem { Header = url.Split("/#")[0], IsHitTestVisible = false, Focusable = false, FlowDirection = FlowDirection.LeftToRight, Opacity = 0.7 });
         }
         menu.Items.Add(new Separator());
         var off = new MenuItem { Header = L.T("خاموش کردن کنترل با گوشی", "Turn off the phone remote") };
@@ -848,9 +861,19 @@ public partial class PlayerPage : UserControl
         if (_drawerOpen) return;
         _drawerOpen = true;
         Drawer.Visibility = Visibility.Visible;
-        DrawerShift.BeginAnimation(TranslateTransform.XProperty,
-            new DoubleAnimation(420, 0, TimeSpan.FromMilliseconds(260)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } });
-        Drawer.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(200)));
+        if (!SystemParameters.ClientAreaAnimation)
+        {
+            DrawerShift.BeginAnimation(TranslateTransform.XProperty, null);
+            DrawerShift.X = 0;
+            Drawer.BeginAnimation(OpacityProperty, null);
+            Drawer.Opacity = 1;
+        }
+        else
+        {
+            DrawerShift.BeginAnimation(TranslateTransform.XProperty,
+                new DoubleAnimation(420, 0, TimeSpan.FromMilliseconds(260)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } });
+            Drawer.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(200)));
+        }
         ShowControls();
         LayoutSubtitles(true);
     }
@@ -866,11 +889,16 @@ public partial class PlayerPage : UserControl
     public void CloseDrawer()
     {
         if (!_drawerOpen) return;
+        HelpButton.Active?.Dismiss();
         _drawerOpen = false;
-        var a = new DoubleAnimation(0, 420, TimeSpan.FromMilliseconds(220)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseIn } };
-        a.Completed += (_, _) => { if (!_drawerOpen) Drawer.Visibility = Visibility.Collapsed; };
-        DrawerShift.BeginAnimation(TranslateTransform.XProperty, a);
-        Drawer.BeginAnimation(OpacityProperty, new DoubleAnimation(0, TimeSpan.FromMilliseconds(200)));
+        if (!SystemParameters.ClientAreaAnimation) Drawer.Visibility = Visibility.Collapsed;
+        else
+        {
+            var a = new DoubleAnimation(0, 420, TimeSpan.FromMilliseconds(220)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseIn } };
+            a.Completed += (_, _) => { if (!_drawerOpen) Drawer.Visibility = Visibility.Collapsed; };
+            DrawerShift.BeginAnimation(TranslateTransform.XProperty, a);
+            Drawer.BeginAnimation(OpacityProperty, new DoubleAnimation(0, TimeSpan.FromMilliseconds(200)));
+        }
         RestartHideTimer();
         LayoutSubtitles(true);
         _window.FocusPlayer();
@@ -1081,6 +1109,8 @@ public partial class PlayerPage : UserControl
     /// <summary>Player shortcuts; returns true when handled.</summary>
     public bool HandleKey(Key key, ModifierKeys mods)
     {
+        if (_drawerOpen && DrawerContent.HandleHelpKey(key, mods)) return true;
+        if (_drawerOpen && mods == ModifierKeys.Alt && DrawerContent.HandleModeKey(key)) return true;
         var s = SettingsService.Current;
         bool ctrl = mods.HasFlag(ModifierKeys.Control);
         bool shift = mods.HasFlag(ModifierKeys.Shift);

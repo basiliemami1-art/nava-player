@@ -18,7 +18,7 @@ namespace NavaPlayer.Playback;
 /// </summary>
 public sealed partial class PlayerViewModel
 {
-    private const string Limiter = "alimiter=limit=0.891:attack=5:release=80:level=disabled";
+    private const string Limiter = "alimiter=limit=0.891:attack=5:release=80:level=disabled:latency=1";
     private const string SpeechEq = "equalizer=f=70:t=o:w=1.5:g=-6,equalizer=f=250:t=o:w=1.2:g=-2,equalizer=f=2700:t=o:w=1.6:g=3";
     /// <summary>dialoguenhance adds a front-centre channel; fold it back so a stereo source stays stereo.</summary>
     private const string StereoFold = "pan=stereo|FL=FL+0.707*FC|FR=FR+0.707*FC";
@@ -31,7 +31,13 @@ public sealed partial class PlayerViewModel
     };
 
     private string _audioLayout = "";
-    private int _audioChannels;
+    private int _audioChannels, _audioRate;
+    internal static bool InAudioBand(double frequency, int rate) => frequency > 0 && frequency * 2 < rate;
+    public string AudioFormatHint => _spdif != null
+        ? L.T("خروجی مستقیم فعال است. پردازش صدا کنار گذاشته می‌شود.", "Passthrough is active. Audio filters are bypassed.")
+        : !HasMedia || _audioRate <= 0 ? L.T("تنظیمات اکولایزر حفظ می‌شود.", "Keeps your equalizer settings.")
+        : LayoutName(_audioLayout, _audioChannels) + " · " + Fa.Digits((_audioRate / 1000d).ToString("0.###", CultureInfo.InvariantCulture)) + L.T(" کیلوهرتز", " kHz");
+
     private string _dialogueLayout = "";
     private int _layoutRetries;
 
@@ -43,18 +49,19 @@ public sealed partial class PlayerViewModel
     {
         get
         {
-            if (DialogueBoost == "off" || _audioChannels <= 0) return "";
-            if (_audioChannels == 2) return L.T("منبع استریو — صدای وسط صحنه (گفتار) جدا و تقویت می‌شود و موسیقیِ دو طرف کمی عقب می‌رود.", "Stereo source — the center (dialogue) is separated and boosted, and the music on the sides steps back a little.");
+            if (DialogueBoost == "off" || _audioChannels <= 0 || _spdif != null) return "";
+            if (!InAudioBand(2700, _audioRate)) return L.T("نرخ نمونه‌برداری برای تقویت گفتار کافی نیست.", "Sample rate too low for speech enhancement.");
+            if (_audioChannels == 2) return L.T("تقویت گفتار در صدای استریو", "Stereo speech enhanced");
             if (_audioChannels >= 3 && CentreLayouts.Contains(_audioLayout))
-                return L.T($"منبع {LayoutName(_audioLayout, _audioChannels)} — کانال مرکزی (گفتار) تقویت و بقیهٔ کانال‌ها کمی آرام‌تر می‌شوند.", $"{LayoutName(_audioLayout, _audioChannels)} source — the center channel (dialogue) is boosted and the other channels are a little quieter.");
-            return L.T("منبع تک‌کاناله — محدودهٔ فرکانسی گفتار برجسته و بم‌های مزاحم کم می‌شود.", "Mono source — the speech frequencies are lifted and boomy bass is reduced.");
+                return L.T("تقویت کانال مرکزی", "Center channel enhanced");
+            return L.T("تقویت فرکانس‌های گفتار", "Speech frequencies enhanced");
         }
     }
 
     public string LoudnessState => LoudnessMode switch
     {
-        "standard" => L.T("فاصلهٔ صدای گفتار و صحنه‌های پرسروصدا کم می‌شود (بلندی استاندارد EBU R128).", "The gap between dialogue and loud scenes is narrowed (EBU R128 standard loudness)."),
-        "night" => L.T("انفجار و موسیقی مهار و گفتار بلند می‌شود — مناسب شب، هدفون و بلندگوی لپ‌تاپ.", "Explosions and music are tamed and dialogue is raised — good for nights, headphones and laptop speakers."),
+        "standard" => L.T("کاهش اختلاف بلندی صدا", "Reduced volume variation"),
+        "night" => L.T("کاهش صداهای بلند در شب", "Loud sounds reduced"),
         _ => "",
     };
 
@@ -98,11 +105,20 @@ public sealed partial class PlayerViewModel
     /// <summary>The decoded source layout changed (new file or audio track): re-fit the dialogue chain.</summary>
     private void OnAudioLayout(string? layout)
     {
-        if (string.IsNullOrEmpty(layout)) return; // unavailable between files
+        if (string.IsNullOrEmpty(layout))
+        {
+            _audioLayout = "";
+            _audioChannels = _audioRate = 0;
+            OnPropertyChanged(nameof(AudioFormatHint));
+            OnPropertyChanged(nameof(DialogueState));
+            return;
+        }
         bool refit = DialogueBoost != "off" && layout != _dialogueLayout;
-        if (layout == _audioLayout && !refit) return;
+        int rate = (int)(Mpv.GetLong("audio-params/samplerate") ?? 0);
+        bool rateChanged = rate != _audioRate;
+        if (layout == _audioLayout && !refit && !rateChanged && rate > 0) return;
         int channels = (int)(Mpv.GetLong("audio-params/channel-count") ?? 0);
-        if (channels <= 0 && _layoutRetries < 6)
+        if ((channels <= 0 || rate <= 0) && _layoutRetries < 6)
         {
             // the decoder is restarting (another track, a bitstream switched to decoded sound): the count comes a moment later
             _layoutRetries++;
@@ -113,23 +129,25 @@ public sealed partial class PlayerViewModel
         _layoutRetries = 0;
         _audioLayout = layout;
         _audioChannels = channels;
+        _audioRate = rate;
+        OnPropertyChanged(nameof(AudioFormatHint));
         Log.Info($"audio layout: {layout} ({_audioChannels} ch){(refit ? ", dialogue chain refitted" : "")}");
         OnPropertyChanged(nameof(DialogueState));
-        if (refit) ApplyAudioFilters();
+        if (refit || (rateChanged && (DialogueBoost != "off" || EqBands.Any(b => Math.Abs(b.Gain) >= 0.1)))) ApplyAudioFilters();
     }
 
     private string? DialogueFilter()
     {
         _dialogueLayout = _audioLayout;
-        if (DialogueBoost == "off" || _audioChannels <= 0) return null;
+        if (DialogueBoost == "off" || _audioChannels <= 0 || !InAudioBand(2700, _audioRate)) return null;
         bool strong = DialogueBoost == "strong";
         string graph;
         if (_audioChannels == 2)
         {
             // Mid/side: shrink the side (wide music, ambience), then lift the centre where speech is.
             graph = strong
-                ? $"stereotools=slev=0.5,dialoguenhance=enhance=2:voice=16,{StereoFold},{SpeechEq},volume=-3dB,{Limiter}"
-                : $"stereotools=slev=0.7,dialoguenhance=enhance=1.5:voice=12,{StereoFold},volume=-3dB,{Limiter}";
+                ? $"stereotools=slev=0.5,dialoguenhance=enhance=2:voice=16,{StereoFold},{SpeechEq},volume=-3dB"
+                : $"stereotools=slev=0.7,dialoguenhance=enhance=1.5:voice=12,{StereoFold},volume=-3dB";
         }
         else if (_audioChannels >= 3 && CentreLayouts.Contains(_audioLayout))
         {
@@ -140,13 +158,13 @@ public sealed partial class PlayerViewModel
                 double g = c < 2 ? front : c == 2 ? centre : rest;
                 sb.Append(CultureInfo.InvariantCulture, $"|c{c}={g:0.##}*c{c}");
             }
-            graph = sb + (strong ? $",{SpeechEq},volume=-2dB" : "") + "," + Limiter;
+            graph = sb + (strong ? $",{SpeechEq},volume=-2dB" : "");
         }
         else
         {
             graph = strong
-                ? $"highpass=f=120,equalizer=f=250:t=o:w=1.2:g=-4,equalizer=f=2600:t=o:w=1.6:g=7,equalizer=f=9000:t=o:w=1:g=-3,{Limiter}"
-                : $"highpass=f=90,equalizer=f=250:t=o:w=1.2:g=-2,equalizer=f=2600:t=o:w=1.6:g=4,{Limiter}";
+                ? $"highpass=f=120,equalizer=f=250:t=o:w=1.2:g=-4,equalizer=f=2600:t=o:w=1.6:g=7{(InAudioBand(9000, _audioRate) ? ",equalizer=f=9000:t=o:w=1:g=-3" : "")}"
+                : $"highpass=f=90,equalizer=f=250:t=o:w=1.2:g=-2,equalizer=f=2600:t=o:w=1.6:g=4";
         }
         return "@dialogue:lavfi=[" + graph + "]";
     }

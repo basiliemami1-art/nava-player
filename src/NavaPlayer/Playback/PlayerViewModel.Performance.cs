@@ -9,12 +9,37 @@ public sealed partial class PlayerViewModel
     private DispatcherTimer? _healthTimer, _seekDispatch;
     private (double Time, bool Exact)? _queuedSeek;
     private readonly RenderBudget _budget = new();
+    private readonly AvSyncGuard _syncGuard = new();
+    private bool _preferAudioClock;
+    private int _timingRevision;
+
+    private void InterruptSync()
+    {
+        _timingRevision++;
+        _syncGuard.Reset();
+    }
+
+    internal void WatchSync(double? offset, long now)
+    {
+        if (!Adaptive || !_playbackReady || _preferAudioClock || _spdif != null || !_smoothTiming ||
+            IsAudioOnly || _audioOffByChoice || _silentOutput || IsRecoveringVideo || IsAtEnd)
+        {
+            _syncGuard.Reset();
+            return;
+        }
+        if (!_syncGuard.Sample(offset, now)) return;
+        _preferAudioClock = true;
+        Log.Warn($"A/V drift persisted ({offset * 1000:0} ms). Using the audio clock for this file.");
+        UpdateSmoothMotionState();
+        _budget.Settle();
+    }
     private readonly object _sampleGate = new();
     private int _sampleGeneration, _starvedSamples;
     private long? _previousDrops;
     private double _playbackFps;
     private long _lastDiskCheck, _lastNetworkSwitch;
-    private bool _healthBusy, _healthClosed;
+    private bool _healthBusy;
+    private volatile bool _healthClosed;
     public bool Adaptive
     {
         get => SettingsService.Current.AdaptivePlayback;
@@ -23,6 +48,9 @@ public sealed partial class PlayerViewModel
             if (Adaptive == value) return;
             SettingsService.Current.AdaptivePlayback = value;
             SettingsService.Save(notify: false);
+            _preferAudioClock = false;
+            InterruptSync();
+            UpdateSmoothMotionState();
             _budget.Reset();
             _previousDrops = null;
             _starvedSamples = 0;
@@ -76,7 +104,7 @@ public sealed partial class PlayerViewModel
     }
 
     private sealed record HealthSample(long Drops, double? RenderMs, double? P99Ms, IReadOnlyDictionary<RenderBudget.Filter, double>? Costs,
-        double Fps, double Buffer, double Rate, double Av, bool Disk);
+        double Fps, double Buffer, double Rate, double? Av, bool Disk);
 
     private HealthSample? ReadHealth(bool video)
     {
@@ -95,7 +123,7 @@ public sealed partial class PlayerViewModel
             }
             return new(Mpv.GetLong("frame-drop-count") ?? 0, mean, p99, costs, fps,
                 Mpv.GetDouble("demuxer-cache-duration") ?? 0, Mpv.GetDouble("demuxer-cache-state/raw-input-rate") ?? 0,
-                Mpv.GetDouble("avsync") ?? 0, Mpv.GetFlag("cache-on-disk") == true);
+                Mpv.GetDouble("avsync"), Mpv.GetFlag("cache-on-disk") == true);
         }
     }
 
@@ -111,20 +139,21 @@ public sealed partial class PlayerViewModel
             _pausedFrameReady = true;
             ApplyAnime4K();
         }
-        if (!HasMedia || IsPaused || IsSeeking || IsResolving || IsAtEnd)
+        if (!_playbackReady || !HasMedia || IsPaused || IsSeeking || IsResolving || IsAtEnd || IsRecoveringVideo)
         {
+            _syncGuard.Reset();
             _budget.Interrupt();
             _previousDrops = null;
             _starvedSamples = 0;
             return;
         }
         _healthBusy = true;
-        int generation = _sampleGeneration;
+        int generation = _sampleGeneration, timing = _timingRevision;
         try
         {
             bool video = !IsAudioOnly;
             var s = await Task.Run(() => ReadHealth(video));
-            if (s == null || generation != _sampleGeneration || !HasMedia || _healthClosed || IsPaused || IsSeeking || IsResolving) return;
+            if (s == null || generation != _sampleGeneration || timing != _timingRevision || !_playbackReady || !HasMedia || _healthClosed || IsPaused || IsSeeking || IsResolving || IsAtEnd || IsRecoveringVideo) return;
             _playbackFps = s.Fps;
             long delta = Math.Max(0, s.Drops - (_previousDrops ?? s.Drops));
             _previousDrops = s.Drops;
@@ -132,6 +161,7 @@ public sealed partial class PlayerViewModel
             _renderP99 = s.P99Ms;
             if (IsBuffering)
             {
+                _syncGuard.Reset();
                 _budget.Interrupt();
                 _starvedSamples = Adaptive && s.Buffer < 2 ? _starvedSamples + 1 : 0;
                 if (_starvedSamples >= 8 && TryLowerStreamQuality(now, s.Rate)) return;
@@ -139,6 +169,7 @@ public sealed partial class PlayerViewModel
             else
             {
                 _starvedSamples = 0;
+                WatchSync(s.Av, now);
                 var before = _budget.Steps.ToArray();
                 if (Adaptive && !IsAudioOnly && _budget.Sample(s.RenderMs, s.Fps, delta, s.P99Ms, s.Costs, ShedWouldChange))
                 {
@@ -157,8 +188,9 @@ public sealed partial class PlayerViewModel
                 bool steady = delta == 0 && frame > 0 && (s.RenderMs ?? 0) < 0.62 * frame && (s.P99Ms ?? 0) < 0.9 * frame;
                 if (!IsAudioOnly) WatchRestoreNet(now, delta, s.Fps, steady);
             }
+            string offset = s.Av is double av && double.IsFinite(av) ? Fa.Num(av * 1000, "0") + " ms" : "—";
             PlaybackHealth = IsBuffering ? L.T("در انتظار بافر شبکه", "Waiting for the network buffer") :
-                L.T($"بافر {Fa.Num(s.Buffer, "0")} ثانیه · دریافت {Fa.Num(s.Rate / 1024, "0")} KB/s · افت فریم {Fa.Num(delta)} · اختلاف صدا {Fa.Num(s.Av * 1000, "0")} ms", $"Buffer {Fa.Num(s.Buffer, "0")} s · download {Fa.Num(s.Rate / 1024, "0")} KB/s · dropped frames {Fa.Num(delta)} · A/V offset {Fa.Num(s.Av * 1000, "0")} ms");
+                L.T($"بافر {Fa.Num(s.Buffer, "0")} ثانیه · دریافت {Fa.Num(s.Rate / 1024, "0")} KB/s · افت فریم {Fa.Num(delta)} · اختلاف صدا {offset}", $"Buffer {Fa.Num(s.Buffer, "0")} s · download {Fa.Num(s.Rate / 1024, "0")} KB/s · dropped frames {Fa.Num(delta)} · A/V offset {offset}");
             if (s.RenderMs is double ms && !IsBuffering)
             {
                 PlaybackHealth += L.T($" · رندر {Fa.Num(ms, "0.0")} ms", $" · render {Fa.Num(ms, "0.0")} ms");
@@ -204,5 +236,31 @@ public sealed partial class PlayerViewModel
         if (!HasMedia || seek == null) return;
         Mpv.CommandAsync("seek", seek.Value.Time.ToString("0.###", CultureInfo.InvariantCulture),
             seek.Value.Exact ? "absolute+exact" : "absolute+keyframes");
+    }
+}
+
+/// <summary>Only sustained, one-sided drift through uninterrupted playback warrants a clock change.</summary>
+internal sealed class AvSyncGuard
+{
+    private long _start, _previous;
+    private int _count, _direction;
+
+    internal void Reset() => _count = _direction = 0;
+
+    internal bool Sample(double? seconds, long now)
+    {
+        if (seconds is not double offset || !double.IsFinite(offset) || Math.Abs(offset) < 0.150)
+        {
+            Reset();
+            return false;
+        }
+        if (_count == 0 || Math.Sign(offset) != _direction || now - _previous is <= 0 or > 1100)
+        {
+            _count = 0;
+            _start = now;
+            _direction = Math.Sign(offset);
+        }
+        _previous = now;
+        return ++_count >= 5 && now - _start >= 2000;
     }
 }

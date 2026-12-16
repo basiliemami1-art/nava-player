@@ -70,13 +70,13 @@ public sealed partial class PlayerViewModel
             bool dubToo = AiDubOn && _dubCues == null;
             if (dubToo) StopAiDub();
             StopPersian();
-            PersianStatus = L.T("زیرنویس فارسی خاموش شد", "Translated subtitles turned off");
-            if (dubToo) { Osd?.Invoke("", L.T("زیرنویس فارسی و دوبلهٔ هوشمند خاموش شد", "Translated subtitles and AI voice-over turned off")); return; }
-            Osd?.Invoke("", L.T("زیرنویس فارسی خاموش", "Translated subtitles off"));
+            PersianStatus = L.T("ترجمهٔ زیرنویس خاموش شد", "Translated subtitles turned off");
+            if (dubToo) { Osd?.Invoke("", L.T("ترجمهٔ زیرنویس و دوبلهٔ هوشمند خاموش شد", "Translated subtitles and AI voice-over turned off")); return; }
+            Osd?.Invoke("", L.T("ترجمهٔ زیرنویس خاموش", "Translated subtitles off"));
         }
         else
         {
-            Osd?.Invoke("", L.T("زیرنویس فارسی روشن", "Translated subtitles on"));
+            Osd?.Invoke("", L.T("ترجمهٔ زیرنویس روشن", "Translated subtitles on"));
             _ = StartPersianAsync(userInitiated: true);
         }
     }
@@ -94,12 +94,35 @@ public sealed partial class PlayerViewModel
     public void OnTargetLanguageChanged()
     {
         OnPropertyChanged(nameof(PersianFlow));
-        if (!NeuralVoice.Persian.Any(v => v.Id == SettingsService.Current.AiDubVoice))
-            SettingsService.Current.AiDubVoice = NeuralVoice.Persian[0].Id;
-        RestartPersian();
+        OnPropertyChanged(nameof(SubtitleBadge));
+        if (!NeuralVoice.Persian.Any(v => v.Id == AiDubVoice))
+            SetAiDubVoice(NeuralVoice.Persian[0].Id);
+        CancelOnlineSubtitles();
+        if (!HasMedia || _current == null) return;
+
+        bool translating = PersianOn || PersianBusy;
+        bool managed = SubtitleTracks.Any(t => t.IsSelected && t.ExternalFile != null &&
+            _historyEntry?.SubtitlesByLanguage?.ContainsValue(t.ExternalFile) == true);
+        StopPersian();
+        OnFileLoadedOnlineSubs();
+        MaybeFetchOnlineSubtitles();
+        var existing = SubtitleTracks.FirstOrDefault(t => t.IsPersian && !t.IsForced);
+        Task restart = Task.CompletedTask;
+        if (_current.OnlineSubFile is not { } file || !File.Exists(file))
+        {
+            if (existing != null) Mpv.SetString("sid", existing.Id.ToString(CultureInfo.InvariantCulture));
+            else
+            {
+                if (managed) Mpv.SetString("sid", "no");
+                if (translating || SettingsService.Current.TranslateEnabled)
+                    restart = StartPersianAsync(userInitiated: translating);
+            }
+        }
+        if (AiDubOn) _ = ContinueDubAsync(restart);
     }
 
     /// <summary>Direction of the translated subtitle text (right to left for Persian, Arabic and Urdu).</summary>
+    public string SubtitleBadge => TargetLanguage.Badge;
     public System.Windows.FlowDirection PersianFlow => TargetLanguage.Flow;
 
     /// <summary>Restart with current settings (key/style changed in the settings page).</summary>
@@ -161,16 +184,16 @@ public sealed partial class PlayerViewModel
         if (!userInitiated && !s.TranslateEnabled && !TvPersianWanted) return;
 
         // The file already carries Persian subtitles: show those, no translation needed.
-        if (persianTrack != null && sourceOverride == null && !userInitiated)
+        if (persianTrack != null && sourceOverride == null && !userInitiated && item.OnlineSubFile == null)
         {
             Mpv.SetString("sid", persianTrack.Id.ToString(CultureInfo.InvariantCulture));
-            PersianStatus = L.T("زیرنویس فارسیِ خودِ فایل نمایش داده می‌شود", "The file's own subtitles in your language are shown");
+            PersianStatus = L.T("زیرنویس خودِ فایل نمایش داده می‌شود", "The file's own subtitles in your language are shown");
             return;
         }
         // a Persian subtitle found online earlier is being attached (its track is not listed yet)
-        if (persianTrack == null && sourceOverride == null && !userInitiated && item.OnlineSubFile is { } online && File.Exists(online))
+        if (sourceOverride == null && !userInitiated && item.OnlineSubFile is { } online && File.Exists(online))
         {
-            PersianStatus = L.T("زیرنویس فارسی از ", "Subtitles from ") + SourceOf(online) + L.T(" نمایش داده می‌شود", " are shown");
+            PersianStatus = L.T("زیرنویس از ", "Subtitles from ") + SourceOf(online) + L.T(" نمایش داده می‌شود", " are shown");
             return;
         }
 
@@ -192,8 +215,8 @@ public sealed partial class PlayerViewModel
                     if (gen != _persianGen) return;
                     if (faCues is { Count: > 0 })
                     {
-                        AddCuesAsTrack(faCues, TargetLanguage.Current.Short, L.T("یوتیوب · فارسی", "YouTube · subtitles"), select: true);
-                        PersianStatus = L.T("زیرنویس فارسیِ خودِ ویدیو نمایش داده می‌شود", "The video's own subtitles in your language are shown");
+                        AddCuesAsTrack(faCues, TargetLanguage.Current.Short, L.T("یوتیوب · زیرنویس", "YouTube · subtitles"), select: true);
+                        PersianStatus = L.T("زیرنویس خودِ ویدیو نمایش داده می‌شود", "The video's own subtitles in your language are shown");
                         return;
                     }
                 }
@@ -201,14 +224,14 @@ public sealed partial class PlayerViewModel
                 var spoken = captions.FirstOrDefault(c => c.IsAuto && c.IsOriginal);
                 if ((spoken != null && IsFaLang(spoken.Lang.Replace("-orig", ""))) || IsFaLang(item.Resolved?.OriginalLanguage))
                 {
-                    if (!userInitiated) { PersianStatus = L.T("گفتار این ویدیو فارسی است", "This video is already spoken in your language"); return; }
+                    if (!userInitiated) { PersianStatus = L.T("گفتار این ویدیو به زبان انتخاب‌شده است", "This video is already spoken in your language"); return; }
                     var own = manualFa ?? spoken ?? captions.FirstOrDefault(c => IsFaLang(c.Lang.Replace("-orig", "")));
                     var ownCues = own != null ? await FetchCaptionAsync(own, item) : null;
                     if (gen != _persianGen) return;
                     if (ownCues is { Count: > 0 })
                     {
-                        AddCuesAsTrack(ownCues, TargetLanguage.Current.Short, L.T("یوتیوب · فارسی", "YouTube · subtitles") + (own!.IsAuto ? L.T(" (خودکار)", " (auto)") : ""), select: true);
-                        PersianStatus = L.T("گفتار ویدیو فارسی است — زیرنویس فارسیِ خود یوتیوب نمایش داده می‌شود", "The video is spoken in your language — YouTube's own subtitles are shown");
+                        AddCuesAsTrack(ownCues, TargetLanguage.Current.Short, L.T("یوتیوب · زیرنویس", "YouTube · subtitles") + (own!.IsAuto ? L.T(" (خودکار)", " (auto)") : ""), select: true);
+                        PersianStatus = L.T("گفتار ویدیو به زبان انتخاب‌شده است — زیرنویس خود یوتیوب نمایش داده می‌شود", "The video is spoken in your language — YouTube's own subtitles are shown");
                         Osd?.Invoke("", PersianStatus);
                         Log.Info($"persian: Persian video, showing its own {(own.IsAuto ? "auto" : "manual")} captions (no translation)");
                         return;
@@ -239,7 +262,7 @@ public sealed partial class PlayerViewModel
                 Mpv.SetString("sid", src.Id.ToString(CultureInfo.InvariantCulture));
                 if (src.IsExternal && src.ExternalFile != null && File.Exists(src.ExternalFile))
                 {
-                    cues = await Task.Run(() => SubtitleParser.ParseFile(src.ExternalFile));
+                    cues = await Task.Run(() => SubtitleParser.ParseFile(src.ExternalFile, src.Lang));
                 }
                 else if (!src.IsExternal && item.Kind == MediaKind.File &&
                          (CanReadNatively(item.Source, src) || (src.FfIndex != null && YtDlpService.FindFfmpeg() != null)))
@@ -303,13 +326,13 @@ public sealed partial class PlayerViewModel
             if (CanHearSpeech)
             {
                 StartSpeechSubs(gen, item, speech);
-                Osd?.Invoke("", L.T("این ویدیو زیرنویس ندارد — ", "This video has no subtitles — ") + _speechEngine + L.T(" از روی گفتار زیرنویس فارسی می‌سازد", " is making subtitles from the speech"));
+                Osd?.Invoke("", L.T("این ویدیو زیرنویس ندارد — ", "This video has no subtitles — ") + _speechEngine + L.T(" از روی گفتار زیرنویس می‌سازد", " is making subtitles from the speech"));
                 return;
             }
             PersianAvailable = false;
             PersianStatus = GeminiTranslator.IsBlocked && !string.IsNullOrWhiteSpace(s.GeminiApiKey)
                 ? L.T("این ویدیو زیرنویس ندارد — ساخت زیرنویس از روی گفتار پس از برگشتن سهمیهٔ Gemini ممکن است (", "This video has no subtitles — making subtitles from speech will be possible once the Gemini quota is back (") + GeminiTranslator.QuotaNote + L.T(")؛ با کلید رایگان Groq (تنظیمات) همین حالا هم می‌شود", "); with a free Groq key (Settings) it works right now")
-                : L.T("این ویدیو زیرنویس ندارد — با کلید رایگان Groq یا Gemini (تنظیمات)، نوا از روی گفتار زیرنویس فارسی می‌سازد", "This video has no subtitles — with a free Groq or Gemini key (Settings), Nava makes subtitles from the speech");
+                : L.T("این ویدیو زیرنویس ندارد — با کلید رایگان Groq یا Gemini (تنظیمات)، نوا از روی گفتار زیرنویس می‌سازد", "This video has no subtitles — with a free Groq or Gemini key (Settings), Nava makes subtitles from the speech");
             Osd?.Invoke("", PersianStatus);
             return;
         }

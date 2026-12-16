@@ -5,6 +5,7 @@
 <p align="center">
   <a href="../../releases/latest"><img src="https://img.shields.io/github/v/release/basiliemami1-art/nava-player?label=release&color=7c5cff" alt="Latest release"></a>
   <a href="../../actions/workflows/build.yml"><img src="https://img.shields.io/github/actions/workflow/status/basiliemami1-art/nava-player/build.yml?branch=main&label=CI&logo=github" alt="CI status"></a>
+  <a href="../../actions/workflows/checks.yml"><img src="https://img.shields.io/github/actions/workflow/status/basiliemami1-art/nava-player/checks.yml?branch=main&label=checks&logo=github" alt="Automated checks"></a>
   <a href="../../releases"><img src="https://img.shields.io/github/downloads/basiliemami1-art/nava-player/total?label=downloads&color=22d3ee" alt="Total downloads"></a>
   <a href="LICENSE"><img src="https://img.shields.io/github/license/basiliemami1-art/nava-player?color=0a7bbb" alt="License: GPL-3.0"></a>
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011%20x64-0078d4" alt="Windows 10 and 11, 64-bit">
@@ -26,6 +27,7 @@
   <a href="#features">Features</a> ·
   <a href="#install">Install</a> ·
   <a href="#privacy">Privacy</a> ·
+  <a href="#code-signing-policy">Code signing</a> ·
   <a href="#build-from-source">Build from source</a> ·
   <a href="#faq">FAQ</a>
 </p>
@@ -35,6 +37,9 @@
 https://github.com/user-attachments/assets/cd97f60c-763e-44b1-8e6a-4f46aa1c06c3
 
 <p align="center"><sub>The film playing inside the player is generated for the demo, not real footage.</sub></p>
+
+> [!NOTE]
+> **New in 2.2** — your settings and changes are always kept, even when a saved file can't be read · install updates from inside the app, checked against the release's SHA-256 · a welcome screen where you choose which online features to turn on · every button is named for screen readers. [All changes](CHANGELOG.md)
 
 ## ✨ Highlights
 
@@ -127,6 +132,8 @@ Search subtitles online (OpenSubtitles, SubDL, SubSource), **sync to the audio a
 - **Phone remote**: scan a QR code and control playback from your phone on the same network.
 - **Ten skins**, Windows 11 Mica, media keys, jump lists, sleep timer, screenshots.
 - **English or Persian (فارسی)** interface — switch in Settings.
+- **Updates from the app**: Settings → About → *Check for Nava updates*. The download is checked against the SHA-256 that GitHub publishes for the release before it is installed.
+- **Screen-reader friendly**: every button, icon-only ones included, has a name for Narrator and NVDA.
 
 ### Screenshots
 
@@ -150,6 +157,8 @@ Download the latest release from the [Releases page](../../releases/latest):
 - **`NavaPlayer-Setup-<version>.exe`** — installer (per-user, no admin rights needed; you may choose “all users”).
 - **`NavaPlayer-Portable-<version>.zip`** — extract the whole folder and run `NavaPlayer.exe`.
 
+To update, use **Settings → About → Check for Nava updates** in the app, or install the new version over the old one. Your settings, history and library are kept.
+
 Requirements: Windows 10 (1809) or Windows 11, 64-bit. The .NET runtime is included. The YouTube page uses Microsoft Edge WebView2, which is part of current Windows.
 
 Optional free keys (Settings): a **Gemini API key** for the best translations and the assistant, and a **TMDB key** for posters and synopses. Without keys, Nava translates with Google Translate.
@@ -157,13 +166,33 @@ Optional free keys (Settings): a **Gemini API key** for the best translations an
 ## Privacy
 
 - No account and no sign-up. Settings, history and the library stay on your PC.
+- Online features are off until you turn them on. On first start a welcome screen asks about each one and says what it sends.
 - API keys are stored only on your PC, encrypted with Windows DPAPI.
-- Online features talk to their own services: translation sends subtitle text to the engine you choose (Google or Gemini), the voice-over sends the translated lines to Microsoft’s online speech service, and movie recognition, subtitle search, live-TV lists and yt-dlp updates contact their providers (TVmaze, TMDB with your key, OpenSubtitles, iptv-org, GitHub). SponsorBlock is off by default.
+- Online features talk to their own services: translation sends subtitle text to the engine you choose (Google or Gemini), the voice-over sends the translated lines to Microsoft’s online speech service, and movie recognition, subtitle search, live-TV lists, yt-dlp updates and Nava’s own update check (only when you click it) contact their providers (TVmaze, TMDB with your key, OpenSubtitles, iptv-org, GitHub). SponsorBlock is off by default.
 - The phone remote is off by default, works only on your local network and only for devices that scanned its QR code.
+
+## Code signing policy
+
+Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).
+
+- Signing starts once SignPath Foundation accepts the project; until then releases are unsigned.
+- Installers and program files are built from this repository's source by the [Release workflow](.github/workflows/release.yml) on GitHub-hosted runners, and only those builds are signed.
+- Committers and reviewers: [basiliemami1-art](https://github.com/basiliemami1-art). Changes from anyone else, such as pull requests, are reviewed before they are merged.
+- Approvers: [basiliemami1-art](https://github.com/basiliemami1-art). Every signing request is approved by hand.
+- Team members use multi-factor authentication for GitHub and SignPath.
+- Privacy: this program does not send any information to other networked systems unless the user turns on or uses a feature that needs it. What each online feature sends is listed under [Privacy](#privacy).
 
 ## Build from source
 
 You need the [.NET 10 SDK](https://dotnet.microsoft.com/download) on Windows (x64).
+
+The quickest way to get every third-party file (each one checked against a pinned SHA-256) is:
+
+```powershell
+.github/scripts/fetch-deps.ps1 -Tools -Ffmpeg
+```
+
+Or by hand:
 
 1. **Native files** — not kept in git; put them in `native\`:
    - `libmpv-2.dll` from an mpv development build, e.g. [shinchiro/mpv-winbuild-cmake](https://github.com/shinchiro/mpv-winbuild-cmake/releases) (`mpv-dev-x86_64-*.7z`).
@@ -193,15 +222,19 @@ powershell -ExecutionPolicy Bypass -File tests\make-test-media.ps1
 dotnet run --project tests/NavaPlayer.Checks/NavaPlayer.Checks.csproj -c Release
 ```
 
-Set `NAVA_LANG=fa` to run them with the Persian interface.
+Set `NAVA_LANG=fa` to run them with the Persian interface (and `NAVA_TEST_AO=null` on a PC without a sound card). GitHub Actions runs them in both languages on every push (`.github/workflows/checks.yml`).
 
 ### Release build
 
+Releases are built by GitHub Actions from a version tag; see [docs/RELEASING.md](docs/RELEASING.md). The same build runs locally:
+
 ```powershell
-dotnet publish src/NavaPlayer/NavaPlayer.csproj -c Release -r win-x64 --self-contained true -p:PublishReadyToRun=true -o dist/app-2.0.0
+.github/scripts/fetch-deps.ps1 -Tools -Inno
 ```
 
-Then build the installer with [Inno Setup 6](https://jrsoftware.org/isinfo.php): `ISCC.exe installer\NavaPlayer.iss`.
+```powershell
+.github/scripts/build-release.ps1 -Version 2.2.0
+```
 
 ### Translations of the interface
 
@@ -218,7 +251,13 @@ Yes — free and open source under the GPL-3.0. No account, no ads, no telemetry
 <details>
 <summary><b>Windows SmartScreen warns me about the installer. Is it safe?</b></summary>
 
-The installer is not code-signed yet, so Windows doesn’t recognise it. Choose **More info → Run anyway**. You can check the file against the SHA-256 checksum on the release page, or build Nava yourself from this source.
+The installer is not code-signed yet, so Windows doesn’t recognise it. Choose **More info → Run anyway**. You can check the file against the SHA-256 checksum on the release page, or build Nava yourself from this source. Releases are built from this source on GitHub’s own machines by the [Release workflow](.github/workflows/release.yml), with [build provenance](../../attestations) you can verify.
+</details>
+
+<details>
+<summary><b>How do I update Nava?</b></summary>
+
+Open **Settings → About → Check for Nava updates**. If a new version exists, **Install update** downloads it, checks it against the SHA-256 published with the release, then updates and reopens Nava. A portable copy gets the checked ZIP instead. Your settings, history and library are kept.
 </details>
 
 <details>

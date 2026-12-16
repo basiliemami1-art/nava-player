@@ -22,9 +22,11 @@ public static class SubtitleParser
         Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
     }
 
-    public static List<SubtitleCue> ParseFile(string path)
+    public static List<SubtitleCue> ParseFile(string path, string? language = null)
     {
-        var text = ReadText(path);
+        var target = TargetLanguage.FromTag(language) ??
+            TargetLanguage.FromTag(Path.GetExtension(Path.GetFileNameWithoutExtension(path)).TrimStart('.'));
+        var text = DecodeBytes(File.ReadAllBytes(path), target);
         var ext = Path.GetExtension(path).ToLowerInvariant();
         return Parse(text, ext);
     }
@@ -43,7 +45,7 @@ public static class SubtitleParser
         return Normalize(cues);
     }
 
-    /// <summary>Reads a subtitle file detecting UTF-8/UTF-16 and legacy Persian (Windows-1256) encodings.</summary>
+    /// <summary>Reads a subtitle file detecting UTF-8/UTF-16 and language-specific legacy encodings.</summary>
     public static string ReadText(string path) => DecodeBytes(File.ReadAllBytes(path));
 
     /// <summary>
@@ -51,7 +53,7 @@ public static class SubtitleParser
     /// (Windows-1256). Files edited by several people can mix the two line by line — an old
     /// Windows-1256 header in front of UTF-8 lines — so each line is decoded on its own.
     /// </summary>
-    public static string DecodeBytes(byte[] bytes)
+    public static string DecodeBytes(byte[] bytes, TargetLang? language = null)
     {
         if (bytes.Length >= 2 && bytes[0] == 0xFF && bytes[1] == 0xFE) return Encoding.Unicode.GetString(bytes, 2, bytes.Length - 2);
         if (bytes.Length >= 2 && bytes[0] == 0xFE && bytes[1] == 0xFF) return Encoding.BigEndianUnicode.GetString(bytes, 2, bytes.Length - 2);
@@ -63,9 +65,18 @@ public static class SubtitleParser
         }
         catch (DecoderFallbackException)
         {
-            // Not valid UTF-8 as a whole. Old Persian/Arabic subtitles are almost always Windows-1256.
-            int high = bytes.Count(b => b >= 0xC0);
-            var legacy = high > bytes.Length / 50 ? Encoding.GetEncoding(1256) : Encoding.GetEncoding(1252);
+            // A known language is a better hint than the frequency of high bytes. Keep
+            // the old Persian heuristic only for untagged files, never for UTF-8 lines.
+            int codePage = language?.Code switch
+            {
+                "fa" or "ar" or "ur" => 1256,
+                "ru" or "uk" => 1251,
+                "tr" => 1254, "pl" => 1250, "vi" => 1258,
+                "zh-CN" => 936, "ja" => 932, "ko" => 949,
+                null => bytes.Count(b => b >= 0xC0) > bytes.Length / 50 ? 1256 : 1252,
+                _ => 1252,
+            };
+            var legacy = Encoding.GetEncoding(codePage);
             var sb = new StringBuilder(bytes.Length);
             int start = 0;
             for (int i = 0; i <= bytes.Length; i++)

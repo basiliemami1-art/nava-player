@@ -119,12 +119,12 @@ public static class MetadataService
         catch (Exception ex) when (ex is TaskCanceledException or System.Net.Http.HttpRequestException)
         {
             // slow or no connection: nothing is cached, so the next play asks again
-            Log.Info($"recognition: no answer for '{p.Title}' ({ex.Message}); will retry later");
+            Log.Info("recognition: lookup postponed");
             return null;
         }
         catch (Exception ex)
         {
-            Log.Warn($"recognition failed for '{p.Title}': {ex.Message}");
+            Log.Warn("recognition: " + ex.GetType().Name);
             return null;
         }
         finally { Inflight.TryRemove(key, out _); }
@@ -151,7 +151,7 @@ public static class MetadataService
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
-                Log.Info($"recognition: {source} unavailable for '{title}': {ex.Message}");
+                Log.Info("recognition: metadata lookup");
                 return null;
             }
         }
@@ -170,7 +170,7 @@ public static class MetadataService
         if (m == null)
         {
             if (!anyAnswer) return null;
-            Log.Info($"recognition: no match for '{title}' ({(series ? "series" : "movie")}, {year})");
+            Log.Info("recognition: metadata lookup");
             return new MediaMeta { Found = false, Title = title, Kind = series ? "series" : "movie" };
         }
 
@@ -186,7 +186,7 @@ public static class MetadataService
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
                 m.EnrichPending = true;
-                Log.Info($"recognition: Persian details for '{m.Title}' postponed: {ex.Message}");
+                Log.Info("recognition: metadata lookup");
             }
         }
         if (m.IsSeries && m.Provider == "tmdb" && p.Season is { } season && tmdbKey.Length > 0)
@@ -194,7 +194,7 @@ public static class MetadataService
         await TranslateOverviewAsync(m, ct);
         m.PosterFile = await ArtworkAsync(m.PosterUrl, 500, ct);
         m.BackdropFile = await ArtworkAsync(m.BackdropUrl, 1280, ct);
-        Log.Info($"recognition: '{p.Title}' → {m.Title} ({m.Year}) via {m.Provider}, fa='{m.PersianTitle}', episodes={m.Episodes.Count}");
+        Log.Info("recognition: metadata lookup");
         return m;
     }
 
@@ -212,9 +212,9 @@ public static class MetadataService
                 await TranslateOverviewAsync(m, CancellationToken.None);
                 Save(m);
                 Changed?.Invoke(m);
-                Log.Info($"recognition: Persian details completed for '{m.Title}' (fa='{m.PersianTitle}')");
+                Log.Info("recognition: metadata lookup");
             }
-            catch (Exception ex) { Log.Info($"recognition: Persian details for '{m.Title}' still unavailable: {ex.Message}"); }
+            catch (Exception ex) { Log.Info("recognition: " + ex.GetType().Name); }
             return (MediaMeta?)m;
         });
         if (!Inflight.TryAdd(key, task)) return;
@@ -377,7 +377,7 @@ public static class MetadataService
             _overrides ??= LoadOverrides();
             if (!ignore && string.IsNullOrWhiteSpace(title)) _overrides.Remove(p.Key);
             else _overrides[p.Key] = new RecognitionOverride { Title = string.IsNullOrWhiteSpace(title) ? null : title.Trim(), Year = year, Ignore = ignore };
-            try { File.WriteAllText(AppPaths.OverridesFile, JsonSerializer.Serialize(_overrides, new JsonSerializerOptions { WriteIndented = true })); }
+            try { PrivateStore.Write(AppPaths.OverridesFile, JsonSerializer.Serialize(_overrides, new JsonSerializerOptions { WriteIndented = true })); }
             catch (Exception ex) { Log.Warn("overrides save failed: " + ex.Message); }
         }
         Forget(p.Key);
@@ -389,7 +389,7 @@ public static class MetadataService
         try
         {
             if (File.Exists(AppPaths.OverridesFile))
-                return JsonSerializer.Deserialize<Dictionary<string, RecognitionOverride>>(File.ReadAllText(AppPaths.OverridesFile)) ?? new();
+                return PrivateStore.ReadJson<Dictionary<string, RecognitionOverride>>(AppPaths.OverridesFile) ?? new();
         }
         catch (Exception ex) { Log.Warn("overrides load failed: " + ex.Message); }
         return new();
@@ -407,7 +407,7 @@ public static class MetadataService
         {
             var f = CacheFile(key);
             if (!File.Exists(f)) return null;
-            var m = JsonSerializer.Deserialize<MediaMeta>(File.ReadAllText(f));
+            var m = JsonSerializer.Deserialize<MediaMeta>(PrivateStore.Read(f));
             if (m == null) return null;
             if (m.PosterFile != null && !File.Exists(m.PosterFile)) m.PosterFile = null;
             if (m.BackdropFile != null && !File.Exists(m.BackdropFile)) m.BackdropFile = null;
@@ -424,8 +424,7 @@ public static class MetadataService
             var f = CacheFile(m.Key);
             string json;
             lock (m) json = JsonSerializer.Serialize(m, Json);
-            File.WriteAllText(f + ".tmp", json);
-            File.Move(f + ".tmp", f, true);
+            PrivateStore.Write(f, json);
         }
         catch (Exception ex) { Log.Warn("metadata save failed: " + ex.Message); }
     }

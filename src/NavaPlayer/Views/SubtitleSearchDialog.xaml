@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:l="clr-namespace:NavaPlayer.Services"
         xmlns:c="clr-namespace:NavaPlayer.Controls"
-        Title="{l:T 'زیرنویس فارسی از اینترنت', 'Subtitles from the internet'}" Width="700" SizeToContent="Height" MaxHeight="800"
+        Title="{l:T 'زیرنویس از اینترنت', 'Subtitles from the internet'}" Width="700" SizeToContent="Height" MaxHeight="800"
         WindowStyle="None" AllowsTransparency="True" Background="Transparent" ResizeMode="NoResize"
         WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
         FontFamily="{StaticResource UiFont}" FontSize="13.5" Foreground="{DynamicResource Text}"
@@ -25,11 +25,11 @@
                         <TextBlock Text="&#xE7F0;" FontFamily="{StaticResource IconFont}" FontSize="16" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" />
                     </Border>
                     <StackPanel Margin="12,0,0,0" VerticalAlignment="Center" MaxWidth="500">
-                        <TextBlock Text="{l:T 'زیرنویس فارسی از اینترنت', 'Subtitles from the internet'}" Style="{StaticResource H3}" FontSize="16" />
+                        <TextBlock Text="{l:T 'زیرنویس از اینترنت', 'Subtitles from the internet'}" Style="{StaticResource H3}" FontSize="16" />
                         <TextBlock x:Name="VideoName" Style="{StaticResource Dim}" FontSize="12" TextTrimming="CharacterEllipsis" Margin="0,2,0,0" c:Bidi.Auto="Right" />
                     </StackPanel>
                 </StackPanel>
-                <Button Style="{StaticResource IconButton}" Content="&#xE8BB;" FontSize="11" HorizontalAlignment="Right" VerticalAlignment="Top" Click="OnCancel" />
+                <Button Style="{StaticResource IconButton}" Content="&#xE8BB;" ToolTip="{l:T 'بستن', 'Close'}" FontSize="11" HorizontalAlignment="Right" VerticalAlignment="Top" Click="OnCancel" />
             </Grid>
 
             <!-- what to look for -->
@@ -100,7 +100,7 @@
                     </Button>
                 </StackPanel>
                 <TextBlock x:Name="KeyHint" Grid.Row="1" Grid.ColumnSpan="2" Style="{StaticResource Faint}" FontSize="11.5" TextWrapping="Wrap" Margin="0,10,0,0" Visibility="Collapsed"
-                           Text="{l:T 'برای نتایج بیشتر (دو کتابخانهٔ بزرگ زیرنویس فارسی)، کلیدهای رایگان SubDL و SubSource را در تنظیمات › صدا و زیرنویس فایل وارد کنید.', 'For more results, enter free SubDL and SubSource keys in Settings › Audio and subtitle files.'}" />
+                           Text="{l:T 'برای نتایج بیشتر، کلیدهای رایگان SubDL و SubSource را در تنظیمات › صدا و زیرنویس فایل وارد کنید.', 'For more results, enter free SubDL and SubSource keys in Settings › Audio and subtitle files.'}" />
             </Grid>
         </Grid>
     </Border>

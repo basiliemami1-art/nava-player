@@ -20,7 +20,7 @@
                         <TextBlock Text="{l:T 'همان اطلاعاتی که در IPTV Smarters یا برنامه‌های دیگر وارد می‌کنید', 'The same details you enter in IPTV Smarters or other apps'}" Style="{StaticResource Faint}" />
                     </StackPanel>
                 </StackPanel>
-                <Button Style="{StaticResource IconButton}" Content="&#xE8BB;" FontSize="11" HorizontalAlignment="Right" VerticalAlignment="Top" Click="OnCancel" />
+                <Button Style="{StaticResource IconButton}" Content="&#xE8BB;" ToolTip="{l:T 'بستن', 'Close'}" FontSize="11" HorizontalAlignment="Right" VerticalAlignment="Top" Click="OnCancel" />
             </Grid>
 
             <WrapPanel Margin="0,18,0,4">

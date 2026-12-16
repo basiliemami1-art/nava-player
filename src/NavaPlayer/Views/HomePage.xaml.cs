@@ -72,7 +72,7 @@ public partial class HomePage : UserControl
         ShelfCount.Text = Fa.Digits(n.ToString());
     }
 
-    private const string WhatsNewId = "2.0.0";
+    private static readonly string WhatsNewId = AppUpdate.Current.ToString();
 
     private void OnDismissWhatsNew(object sender, RoutedEventArgs e)
     {

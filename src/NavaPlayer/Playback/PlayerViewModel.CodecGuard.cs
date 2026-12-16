@@ -21,9 +21,10 @@ public sealed partial class PlayerViewModel
     private void WatchCodecLog(string text)
     {
         if (!text.Contains("Invalid OBU", StringComparison.Ordinal) && !text.Contains("Failed to parse temporal unit", StringComparison.Ordinal)) return;
+        int epoch = _playbackEpoch;
         _ui.BeginInvoke(() =>
         {
-            if (!Av1Stream) return;
+            if (epoch != _playbackEpoch || !_playbackReady || !Av1Stream) return;
             long now = Environment.TickCount64;
             _av1Errors.Enqueue(now);
             while (_av1Errors.Count > 0 && now - _av1Errors.Peek() > 60_000) _av1Errors.Dequeue();
@@ -34,7 +35,7 @@ public sealed partial class PlayerViewModel
     /// <summary>Every 2 s while playing (from the smart picture poll): decoder drops and software decoding.</summary>
     private void CheckAv1Health()
     {
-        if (!Av1Stream) { _dropsBase = -1; return; }
+        if (!_playbackReady || IsBuffering || IsSeeking || IsResolving || IsRecoveringVideo || !Av1Stream) { _dropsBase = -1; return; }
         if (Mpv.GetString("hwdec-current") is null or "no" && VideoHeight >= 1400)
         {
             FallBackFromAv1(L.T("رمزگشایی نرم‌افزاری AV1 با وضوح بالا", "high-resolution AV1 software decoding"));

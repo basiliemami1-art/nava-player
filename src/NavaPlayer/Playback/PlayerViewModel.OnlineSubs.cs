@@ -10,7 +10,7 @@ using NavaPlayer.Subtitles;
 namespace NavaPlayer.Playback;
 
 /// <summary>
-/// Persian subtitles from the internet: when a film or episode has none, the best match is found
+/// Subtitles from the internet: when a film or episode has none, the best match is found
 /// (exact file by hash, else the release closest to the video's name), downloaded, aligned to the
 /// speech in the film's sound and shown — human subtitles instead of a machine translation. Local
 /// files get the subtitle saved next to them; links keep it in Nava's data folder and the history.
@@ -50,41 +50,41 @@ public sealed partial class PlayerViewModel
         };
     }
 
-    /// <summary>On every file: a film or episode with no Persian subtitle gets one looked up, once.</summary>
+    /// <summary>On every file: a film or episode with no target-language subtitle gets one looked up, once.</summary>
     private void MaybeFetchOnlineSubtitles()
     {
         var item = _current;
-        if (item == null || item.OnlineSubsTried || !SettingsService.Current.OnlineSubtitles) return;
+        if (item == null || item.OnlineSearchLanguage == TargetLanguage.Code || !SettingsService.Current.OnlineSubtitles) return;
         if (item.Kind == MediaKind.YouTube || IsAudioOnly || IsLive) return;
-        item.OnlineSubsTried = true;
-        _ = AutoFetchAsync(item);
+        _ = AutoFetchAsync(item, NewOnlineSubCts());
     }
 
-    private async Task AutoFetchAsync(PlaylistItem item)
+    private async Task AutoFetchAsync(PlaylistItem item, CancellationTokenSource cts)
     {
         // let recognition settle (its IMDb id finds subtitles by id) and external subtitles load
         await Task.Delay(TimeSpan.FromSeconds(4));
-        if (_current != item || !HasMedia) return;
+        if (cts.IsCancellationRequested || _current != item || !HasMedia || !SettingsService.Current.OnlineSubtitles) return;
+        item.OnlineSearchLanguage = TargetLanguage.Code;
         if (Duration is > 0 and < 600) return; // clips and trailers
-        if (SubtitleTracks.Any(t => t.IsPersian)) { Log.Info("subtitles: the video has Persian subtitles; no online search"); return; }
+        if (SubtitleTracks.Any(t => t.IsPersian)) { Log.Info("subtitles: the video has target-language subtitles; no online search"); return; }
         var q = CurrentSubtitleQuery();
         if (q == null || (q.Title.Length < 2 && q.ImdbId == null)) return;
 
-        var cts = NewOnlineSubCts();
         OnlineSubBusy = true;
-        OnlineSubState = L.T("جستجوی زیرنویس فارسی در اینترنت…", "Searching online for subtitles in your language…");
+        OnlineSubState = L.T("جستجوی زیرنویس در اینترنت…", "Searching online for subtitles in your language…");
         try
         {
             if (await SubtitleSearch.HashAsync(item.Source, cts.Token) is { } h) q = q with { FileHash = h.Hash, FileSize = h.Size };
+            cts.Token.ThrowIfCancellationRequested();
             var found = await SubtitleSearch.SearchAsync(q, cts.Token);
-            if (_current != item) return;
+            if (cts.IsCancellationRequested || _current != item) return;
             if (found.Count == 0)
             {
-                OnlineSubState = L.T("زیرنویس فارسی در اینترنت پیدا نشد", "No subtitles in your language were found online");
+                OnlineSubState = L.T("زیرنویس در اینترنت پیدا نشد", "No subtitles in your language were found online");
                 return;
             }
             var (best, text) = await PickByContentAsync(found, q, cts.Token);
-            if (_current != item) return;
+            if (cts.IsCancellationRequested || _current != item) return;
             if (best == null)
             {
                 OnlineSubState = L.T("زیرنویس‌های پیدا‌شده با این فیلم جور نبودند (خراب، ناقص یا برای نسخهٔ دیگری)", "The subtitles found didn't match this film (broken, incomplete or for another release)");
@@ -96,18 +96,26 @@ public sealed partial class PlayerViewModel
         catch (Exception ex)
         {
             Log.Info("subtitles: online search failed: " + ex.Message);
-            if (_current == item) OnlineSubState = L.T("جستجوی زیرنویس انجام نشد (اینترنت را بررسی کنید)", "The subtitle search failed (check the internet)");
+            if (_onlineSubCts == cts && _current == item) OnlineSubState = L.T("جستجوی زیرنویس انجام نشد (اینترنت را بررسی کنید)", "The subtitle search failed (check the internet)");
         }
         finally
         {
-            if (_current == item) OnlineSubBusy = false;
+            if (_onlineSubCts == cts && _current == item) OnlineSubBusy = false;
         }
     }
 
-    private CancellationTokenSource NewOnlineSubCts()
+    private void CancelOnlineSubtitles()
     {
         _onlineSubCts?.Cancel();
-        return _onlineSubCts = new CancellationTokenSource();
+        _onlineSubCts = null;
+        OnlineSubBusy = false;
+        OnlineSubState = "";
+    }
+
+    private CancellationTokenSource NewOnlineSubCts(CancellationToken ct = default)
+    {
+        CancelOnlineSubtitles();
+        return _onlineSubCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
     }
 
     /// <summary>The search behind the subtitle dialog (the hash is added here).</summary>
@@ -124,11 +132,17 @@ public sealed partial class PlayerViewModel
         (string Text, string Ext)? downloaded = null)
     {
         var item = _current ?? throw new InvalidOperationException("nothing is playing");
+        if (c.Target.Code != TargetLanguage.Code || q.Target.Code != c.Target.Code)
+            throw new InvalidOperationException(L.T("زبان عوض شده است. دوباره جست‌وجو کنید.", "The language changed. Search again."));
+        var cts = auto && _onlineSubCts != null ? _onlineSubCts : NewOnlineSubCts(ct);
+        ct = cts.Token;
+        ct.ThrowIfCancellationRequested();
         OnlineSubBusy = true;
         OnlineSubState = L.T("دریافت زیرنویس از ", "Downloading subtitles from ") + c.Source + "…";
         try
         {
             var (text, ext) = downloaded ?? await SubtitleSearch.DownloadAsync(c, q, ct);
+            ct.ThrowIfCancellationRequested();
             var cues = SubtitleParser.Parse(text, ext);
             string syncNote = c.HashMatch ? L.T(" · ساخته‌شده برای همین فایل", " · made for this exact file") : "";
             if (sync && !c.HashMatch)
@@ -145,24 +159,25 @@ public sealed partial class PlayerViewModel
                 else if (r is { Confident: true }) syncNote = L.T(" · زمان‌بندی از قبل درست بود", " · the timing was already right");
                 else syncNote = L.T(" · هم‌زمان‌سازی خودکار مطمئن نبود؛ در صورت نیاز با Z و X تنظیم کنید", " · automatic sync wasn't sure; adjust with Z and X if needed");
             }
-            if (_current != item) return "";
-            var file = SaveOnlineSubtitle(item, text, ext, c.Source);
+            ct.ThrowIfCancellationRequested();
+            if (_current != item || !HasMedia || c.Target.Code != TargetLanguage.Code) return "";
+            var file = SaveOnlineSubtitle(item, text, ext, c.Source, c.Target);
             AttachOnlineSubtitle(item, file, c.Source);
-            var msg = L.T("زیرنویس فارسی از ", "Subtitles from ") + c.Source + syncNote;
+            var msg = L.T("زیرنویس از ", "Subtitles from ") + c.Source + syncNote;
             OnlineSubState = msg;
-            Log.Info($"subtitles: applied {c.Source} '{c.Release}' (score {c.Score:0}, hash {c.HashMatch}) -> {file}");
-            Osd?.Invoke("", auto ? L.T("زیرنویس فارسی از اینترنت پیدا شد", "Subtitles in your language found online") + syncNote : msg);
+            Log.Info($"subtitles: applied {c.Source} (score {c.Score:0}, hash {c.HashMatch})");
+            Osd?.Invoke("", auto ? L.T("زیرنویس از اینترنت پیدا شد", "Subtitles in your language found online") + syncNote : msg);
             return msg;
         }
         finally
         {
-            if (_current == item) OnlineSubBusy = false;
+            if (_onlineSubCts == cts && _current == item) OnlineSubBusy = false;
         }
     }
 
     /// <summary>
     /// The search ranks by name, hash and downloads; the top few are also read before one is chosen: a file
-    /// that is not Persian, is garbled (wrong code page), is cut short or belongs to a longer or shorter cut of
+    /// that has the wrong script, is garbled (wrong code page), is cut short or belongs to a longer or shorter cut of
     /// the film loses to one that fits. An exact hash match is trusted as it is.
     /// </summary>
     private async Task<(SubtitleCandidate? Best, (string Text, string Ext)? Downloaded)> PickByContentAsync(
@@ -179,8 +194,8 @@ public sealed partial class PlayerViewModel
             try
             {
                 var (text, ext) = await SubtitleSearch.DownloadAsync(c, q, ct);
-                var (fit, why) = ContentFit(SubtitleParser.Parse(text, ext), text);
-                Log.Info($"subtitles: candidate {c.Source} '{c.Release}' score {c.Score:0} fit {fit:0} ({why})");
+                var (fit, why) = SubtitleLanguage.ContentFit(SubtitleParser.Parse(text, ext), q.Target, Duration);
+                Log.Info($"subtitles: candidate {c.Source} score {c.Score:0} fit {fit:0} ({why})");
                 if (fit <= -1000) continue;
                 double total = c.Score + fit;
                 if (total > bestScore) { bestScore = total; best = c; bestText = (text, ext); }
@@ -189,39 +204,6 @@ public sealed partial class PlayerViewModel
             catch (Exception ex) { Log.Info($"subtitles: candidate {c.Source} failed: {ex.Message}"); }
         }
         return (best, bestText);
-    }
-
-    /// <summary>How well a downloaded subtitle fits the film (−1000: unusable).</summary>
-    private (double Fit, string Why) ContentFit(List<SubtitleCue> cues, string raw)
-    {
-        if (cues.Count < 20) return (-1000, "too few lines");
-        int letters = 0, persian = 0;
-        foreach (var ch in raw)
-        {
-            if (!char.IsLetter(ch)) continue;
-            letters++;
-            if (ch is >= '\u0600' and <= '\u06FF' or >= '\uFB50' and <= '\uFEFF') persian++;
-        }
-        double faShare = letters == 0 ? 0 : (double)persian / letters;
-        int garbled = raw.Count(ch => ch is '\uFFFD' or 'Ø' or 'Ù' or 'Ú' or 'Û' or 'Ã');
-        if (faShare < 0.5) return (-1000, $"not Persian ({faShare:P0})");
-        if (garbled > Math.Max(20, raw.Length / 200)) return (-1000, $"garbled ({garbled})");
-        double fit = 0;
-        var why = new List<string> { $"fa {faShare:P0}" };
-        if (Duration > 600)
-        {
-            double last = cues.Max(c => c.End), first = cues.Min(c => c.Start);
-            double cover = last / Duration;
-            why.Add($"covers {cover:P0}");
-            // 23.976 vs 25 fps differ by 4%: alignment fixes that; much more is another cut (or a part of the film)
-            if (cover < 0.7 || cover > 1.12) fit -= 150;
-            else if (cover < 0.85 || cover > 1.06) fit -= 40;
-            else fit += 30;
-            if (first > Duration * 0.2) fit -= 60;
-            double perMinute = cues.Count / (Duration / 60);
-            if (perMinute < 2) { fit -= 25; why.Add("sparse"); }
-        }
-        return (fit, string.Join(", ", why));
     }
 
     /// <summary>Reads the film's speech and finds where the subtitle belongs.</summary>
@@ -254,61 +236,77 @@ public sealed partial class PlayerViewModel
         return L.T("هم‌زمان‌شده (", "Synced (") + string.Join(L.T("، ", ", "), parts) + ")";
     }
 
-    /// <summary>
-    /// Next to a local video as "Name.opensubtitles.fa.srt" (mpv loads it by itself next time),
-    /// else — a link, or a folder we cannot write to — in Nava's data folder.
-    /// </summary>
-    private static string SaveOnlineSubtitle(PlaylistItem item, string text, string ext, string source)
+    // Keep the language immediately before the extension for mpv autodetection.
+    // A different release must not overwrite an existing (possibly hand-edited) file.
+    internal static string SaveOnlineSubtitle(PlaylistItem item, string text, string ext, string source, TargetLang target)
     {
-        var tag = "." + source.ToLowerInvariant() + ".fa" + ext;
-        if (item.Kind == MediaKind.File)
+        string Write(string dir, string stem)
         {
-            try
+            var baseName = stem + "." + source.ToLowerInvariant();
+            var suffix = "." + target.Short + ext;
+            for (int i = 1; ; i++)
             {
-                var path = Path.Combine(Path.GetDirectoryName(item.Source)!, Path.GetFileNameWithoutExtension(item.Source) + tag);
-                File.WriteAllText(path, text, new UTF8Encoding(true));
+                var path = Path.Combine(dir, baseName + (i == 1 ? "" : "." + i) + suffix);
+                if (File.Exists(path))
+                {
+                    if (File.ReadAllText(path) == text) return path;
+                    continue;
+                }
+                using var stream = new FileStream(path, FileMode.CreateNew, FileAccess.Write);
+                using var writer = new StreamWriter(stream, new UTF8Encoding(true));
+                writer.Write(text);
                 return path;
             }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Log.Info("subtitles: cannot write beside the video: " + ex.Message); }
         }
-        var dir = Path.Combine(AppPaths.DataDir, "subtitles");
-        Directory.CreateDirectory(dir);
-        var key = Convert.ToHexString(SHA1.HashData(Encoding.UTF8.GetBytes(HistoryService.MediaIdentity(item.Source) ?? HistoryService.KeyFor(item.Source))))[..16].ToLowerInvariant();
-        var file = Path.Combine(dir, key + tag);
-        File.WriteAllText(file, text, new UTF8Encoding(true));
-        return file;
+        if (item.Kind == MediaKind.File)
+        {
+            try { return Write(Path.GetDirectoryName(item.Source)!, Path.GetFileNameWithoutExtension(item.Source)); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            { Log.Info("subtitles: cannot write beside the video: " + ex.Message); }
+        }
+        var dir = AppPaths.Ensure(Path.Combine(AppPaths.DataDir, "subtitles"));
+        var key = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(HistoryService.KeyFor(item.Source))))[..24];
+        return Write(dir, key);
     }
 
-    /// <summary>Shows a subtitle file as the Persian track (instead of a machine translation) and remembers it.</summary>
+    private void RememberSubtitle(PlaylistItem item, string file)
+    {
+        item.OnlineSubFile = file;
+        item.OnlineSearchLanguage = TargetLanguage.Code;
+        if (_historyEntry == null) return;
+        (_historyEntry.SubtitlesByLanguage ??= new())[TargetLanguage.Code] = file;
+        HistoryService.Save();
+    }
+
     private void AttachOnlineSubtitle(PlaylistItem item, string file, string source)
     {
         foreach (var t in SubtitleTracks.Where(t => t.IsExternal && string.Equals(t.ExternalFile, file, StringComparison.OrdinalIgnoreCase)).ToList())
             Mpv.Command("sub-remove", t.Id.ToString(CultureInfo.InvariantCulture)); // a new version of the same file
-        if (PersianOn) StopPersian(); // a person's translation beats the machine's
-        Mpv.Command("sub-add", file, "select", L.T("فارسی · ", "Subtitles · ") + source, "fa");
+        if (PersianOn || PersianBusy) StopPersian(); // a person's translation beats the machine's
+        Mpv.Command("sub-add", file, "select", TargetLanguage.DisplayName(TargetLanguage.Current) + " · " + source, TargetLanguage.Code);
         Mpv.SetFlag("sub-visibility", true);
-        PersianStatus = L.T("زیرنویس فارسی از ", "Subtitles from ") + source + L.T(" نمایش داده می‌شود", " are shown");
-        item.OnlineSubFile = file;
-        if (_historyEntry != null)
-        {
-            _historyEntry.SubtitleFiles = new List<string> { file };
-            HistoryService.Save();
-        }
+        PersianStatus = L.T("زیرنویس از ", "Subtitles from ") + source + L.T(" نمایش داده می‌شود", " are shown");
+        RememberSubtitle(item, file);
     }
 
     /// <summary>On every (re)open: a subtitle found earlier for this video comes back (links have no file beside them).</summary>
     private void OnFileLoadedOnlineSubs()
     {
         var item = _current;
-        if (item == null) return;
+        if (item == null || item.Channel != null) return;
         var edited = EditedSubtitlePath(item.Source);
-        var file = File.Exists(edited) ? edited : item.OnlineSubFile ?? _historyEntry?.SubtitleFiles?.FirstOrDefault();
-        if (file == null || !File.Exists(file)) return;
+        var file = new[] { item.OnlineSubFile, _historyEntry?.SubtitlesByLanguage?.GetValueOrDefault(TargetLanguage.Code), edited, LegacyEdit(item.Source), _historyEntry?.SubtitleFor(TargetLanguage.Current) }
+            .FirstOrDefault(File.Exists);
+        if (file == null) return;
         item.OnlineSubFile = file;
-        item.OnlineSubsTried = true;
-        if (SubtitleTracks.Any(t => t.IsExternal && string.Equals(t.ExternalFile, file, StringComparison.OrdinalIgnoreCase))) return; // mpv found it beside the video
-        Mpv.Command("sub-add", file, "select", L.T("فارسی · ", "Subtitles · ") + SourceOf(file), "fa");
-        Log.Info("subtitles: re-attached " + Path.GetFileName(file));
+        item.OnlineSearchLanguage = TargetLanguage.Code;
+        if (SubtitleTracks.FirstOrDefault(t => t.IsExternal && string.Equals(t.ExternalFile, file, StringComparison.OrdinalIgnoreCase)) is { } loaded)
+        {
+            Mpv.SetString("sid", loaded.Id.ToString(CultureInfo.InvariantCulture));
+            return;
+        }
+        Mpv.Command("sub-add", file, "select", TargetLanguage.DisplayName(TargetLanguage.Current) + " · " + SourceOf(file), TargetLanguage.Code);
+        Log.Info("subtitles: re-attached");
     }
 
     private static string SourceOf(string file) =>
@@ -324,7 +322,7 @@ public sealed partial class PlayerViewModel
             Year = p.Length > 1 && int.TryParse(p[1], out var y) ? y : null,
         };
         var list = await SearchOnlineSubtitlesAsync(q, CancellationToken.None);
-        foreach (var c in list.Take(6)) Log.Info($"subtest: {c.Score:0} {c.Source} '{c.Release}' dl={c.Downloads} fps={c.Fps} hash={c.HashMatch} S{c.Season}E{c.Episode}");
+        foreach (var c in list.Take(6)) Log.Info($"subtest: {c.Score:0} {c.Source} dl={c.Downloads} fps={c.Fps} hash={c.HashMatch} S{c.Season}E{c.Episode}");
         if (list.Count == 0) return;
         var msg = await ApplyOnlineSubtitleAsync(list[0], q, sync: p.Length > 2 && p[2] == "1", auto: false, CancellationToken.None);
         Log.Info("subtest: applied: " + msg);
@@ -340,7 +338,7 @@ public sealed partial class PlayerViewModel
         foreach (var g in list.GroupBy(c => c.Source))
         {
             Log.Info($"srctest: {g.Key}: {g.Count()} found");
-            foreach (var c in g.Take(3)) Log.Info($"srctest:   {c.Score:0} '{c.Release}' S{c.Season}E{c.Episode} pack={c.FullSeason} by={c.Uploader}");
+            foreach (var c in g.Take(3)) Log.Info($"srctest:   {c.Score:0} S{c.Season}E{c.Episode} pack={c.FullSeason} by={c.Uploader}");
             foreach (var c in g.Take(2))
             {
                 try
@@ -348,10 +346,10 @@ public sealed partial class PlayerViewModel
                     var (text, ext) = await SubtitleSearch.DownloadAsync(c, q, CancellationToken.None);
                     var cues = SubtitleParser.Parse(text, ext);
                     int fa = cues.Count(x => x.Text.Any(ch => ch is >= '؀' and <= 'ۿ'));
-                    Log.Info($"srctest:   downloaded {c.Source} '{c.Release}': {cues.Count} lines ({fa} Persian), last {cues[^1].End:0} s");
+                    Log.Info($"srctest:   downloaded {c.Source}: {cues.Count} lines ({fa} Persian), last {cues[^1].End:0} s");
                     break;
                 }
-                catch (Exception ex) { Log.Info($"srctest:   download failed {c.Source} '{c.Release}': {ex.Message}"); }
+                catch (Exception ex) { Log.Info($"srctest:   download failed {c.Source}: {ex.Message}"); }
             }
         }
         Log.Info($"srctest: done, {list.Count} in all");
@@ -389,9 +387,9 @@ public sealed partial class PlayerViewModel
         OnlineSubState = item.Kind == MediaKind.File ? L.T("خواندن گفتار فیلم…", "Reading the film's speech…") : L.T("خواندن چند دقیقه از صدای فیلم (چند ده مگابایت دانلود)…", "Reading a few minutes of the film's audio (a few dozen MB download)…");
         try
         {
-            var cues = await Task.Run(() => SubtitleParser.ParseFile(file), cts.Token);
+            var cues = await Task.Run(() => SubtitleParser.ParseFile(file, track.Lang), cts.Token);
             var r = await AlignToSpeechAsync(item, cues, cts.Token);
-            if (_current != item) return "";
+            if (cts.IsCancellationRequested || _current != item) return "";
             string msg;
             if (r == null) msg = L.T("گفتار فیلم خوانده نشد؛ با Z و X دستی تنظیم کنید", "The film's speech couldn't be read; adjust by hand with Z and X");
             else if (!r.Confident) msg = L.T("جای مطمئنی برای زیرنویس پیدا نشد؛ با Z و X دستی تنظیم کنید", "No reliable position for the subtitles was found; adjust by hand with Z and X");
@@ -421,7 +419,7 @@ public sealed partial class PlayerViewModel
         catch (OperationCanceledException) { return ""; }
         finally
         {
-            if (_current == item) OnlineSubBusy = false;
+            if (_onlineSubCts == cts && _current == item) OnlineSubBusy = false;
         }
     }
 }

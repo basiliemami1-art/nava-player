@@ -47,7 +47,7 @@ public sealed class CorrectionWindow : Window
         var root = new DockPanel { Margin = new Thickness(20) }; Content = root;
         var top = new StackPanel(); DockPanel.SetDock(top, Dock.Top); root.Children.Add(top);
         top.Children.Add(ToolWindow.Dim(L.T("متن اصلی:", "Original text:")));
-        top.Children.Add(new TextBlock { Text = unit.Source, TextWrapping = TextWrapping.Wrap, FlowDirection = FlowDirection.LeftToRight, FontSize = 15, Margin = new Thickness(0, 4, 0, 12) });
+        top.Children.Add(new TextBlock { Text = unit.Source, TextWrapping = TextWrapping.Wrap, FlowDirection = MainWindow.StartsRtl(unit.Source) ? FlowDirection.RightToLeft : FlowDirection.LeftToRight, FontSize = 15, Margin = new Thickness(0, 4, 0, 12) });
         top.Children.Add(ToolWindow.Dim(L.T("ترجمهٔ درست (همین خط و خط‌های یکسان عوض می‌شوند؛ ترجمه‌های بعدی و قسمت‌های بعدی سریال از آن پیروی می‌کنند):", "Correct translation (this line and identical lines change; later translations and later episodes of the series follow it):")));
         var box = new TextBox { Text = unit.Fa ?? "", AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, FontSize = 17, MinHeight = 90, Margin = new Thickness(0, 6, 0, 0), FlowDirection = TargetLanguage.Flow, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 14, 0, 0) }; DockPanel.SetDock(buttons, Dock.Bottom); root.Children.Add(buttons);
@@ -82,7 +82,7 @@ public sealed class DialogueSearchWindow : Window
         ShowInTaskbar = true;
         var root = new DockPanel { Margin = new Thickness(18) }; Content = root;
         var top = new StackPanel(); DockPanel.SetDock(top, Dock.Top); root.Children.Add(top);
-        top.Children.Add(ToolWindow.Dim(L.T("یک کلمه یا جمله (فارسی یا زبان اصلی) بنویسید؛ با کلیک روی هر خط فیلم به همان صحنه می‌رود.", "Type a word or a sentence (translated or in the original language); click any line to jump to that scene.")));
+        top.Children.Add(ToolWindow.Dim(L.T("یک کلمه یا جمله (ترجمه یا زبان اصلی) بنویسید؛ با کلیک روی هر خط فیلم به همان صحنه می‌رود.", "Type a word or a sentence (translated or in the original language); click any line to jump to that scene.")));
         _query.Margin = new Thickness(0, 8, 0, 6);
         top.Children.Add(_query);
         top.Children.Add(_status);
@@ -101,7 +101,7 @@ public sealed class DialogueSearchWindow : Window
             _status.Text = L.T("خواندن دیالوگ‌ها…", "Reading the dialogue…");
             try { _lines = await _vm.DialogueLinesAsync(); }
             catch (Exception ex) { _status.Text = ex.Message; return; }
-            if (_lines.Count == 0) { _status.Text = L.T("این ویدیو زیرنویس متنی برای جستجو ندارد (زیرنویس فارسی هوشمند را روشن کنید یا یک زیرنویس انتخاب کنید).", "This video has no text subtitles to search (turn on smart subtitles or choose a subtitle track)."); return; }
+            if (_lines.Count == 0) { _status.Text = L.T("این ویدیو زیرنویس متنی برای جستجو ندارد (زیرنویس هوشمند را روشن کنید یا یک زیرنویس انتخاب کنید).", "This video has no text subtitles to search (turn on smart subtitles or choose a subtitle track)."); return; }
             Filter();
         };
     }
@@ -124,7 +124,7 @@ public sealed class DialogueSearchWindow : Window
             row.Children.Add(time);
             var texts = new StackPanel(); Grid.SetColumn(texts, 1); row.Children.Add(texts);
             if (l.Fa != null) { var tr = new TextBlock { Text = l.Fa, TextWrapping = TextWrapping.Wrap, FontSize = 14 }; Controls.Bidi.SetAuto(tr, "Right"); texts.Children.Add(tr); }
-            var src = ToolWindow.Dim(l.Source.Replace('\n', ' ')); src.FlowDirection = FlowDirection.LeftToRight; src.TextAlignment = L.En ? TextAlignment.Left : TextAlignment.Right; src.FontSize = 12.5;
+            var src = ToolWindow.Dim(l.Source.Replace('\n', ' ')); Controls.Bidi.SetAuto(src, "Right"); src.FontSize = 12.5;
             texts.Children.Add(src);
             _list.Items.Add(new ListBoxItem { Content = row, Tag = l, Cursor = Cursors.Hand });
         }

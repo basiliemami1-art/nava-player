@@ -64,7 +64,15 @@ public sealed class SubtitleEditorWindow : Window
         _grid.Columns.Add(new DataGridTextColumn { Header = L.T("شروع (ثانیه)", "Start (s)"), Binding = new Binding("Start") { StringFormat = "0.###", UpdateSourceTrigger = UpdateSourceTrigger.LostFocus, ValidatesOnExceptions = true }, Width = 110 });
         _grid.Columns.Add(new DataGridTextColumn { Header = L.T("پایان (ثانیه)", "End (s)"), Binding = new Binding("End") { StringFormat = "0.###", UpdateSourceTrigger = UpdateSourceTrigger.LostFocus, ValidatesOnExceptions = true }, Width = 110 });
         var editor = new Style(typeof(TextBox)); editor.Setters.Add(new Setter(TextBox.AcceptsReturnProperty, true)); editor.Setters.Add(new Setter(TextBox.TextWrappingProperty, TextWrapping.Wrap));
-        _grid.Columns.Add(new DataGridTextColumn { Header = L.T("متن (قابل ویرایش)", "Text (editable)"), Binding = new Binding("Text") { UpdateSourceTrigger = UpdateSourceTrigger.LostFocus }, Width = new DataGridLength(1, DataGridLengthUnitType.Star), EditingElementStyle = editor });
+        var display = new Style(typeof(TextBlock));
+        display.Setters.Add(new Setter(Controls.Bidi.AutoProperty, "Right"));
+        editor.Setters.Add(new EventSetter(FrameworkElement.LoadedEvent, new RoutedEventHandler((sender, _) =>
+        {
+            var field = (TextBox)sender;
+            field.FlowDirection = string.IsNullOrWhiteSpace(field.Text) ? TargetLanguage.Flow :
+                MainWindow.StartsRtl(field.Text) ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
+        })));
+        _grid.Columns.Add(new DataGridTextColumn { ElementStyle = display, Header = L.T("متن (قابل ویرایش)", "Text (editable)"), Binding = new Binding("Text") { UpdateSourceTrigger = UpdateSourceTrigger.LostFocus }, Width = new DataGridLength(1, DataGridLengthUnitType.Star), EditingElementStyle = editor });
         root.Children.Add(_grid);
         Loaded += async (_, _) => { try { _status.Text = L.T("خواندن زیرنویس انتخاب‌شده…", "Reading the selected subtitles…"); var cues = await _vm.ReadEditableSubtitlesAsync(); if (cues?.Count > 0) LoadCues(cues); else _status.Text = L.T("زیرنویس متنی قابل خواندن پیدا نشد؛ یک فایل باز کنید. زیرنویس تصویری نیاز به OCR دارد.", "No readable text subtitles found; open a file. Image subtitles need OCR."); } catch (Exception ex) { _status.Text = ex.Message; } };
     }

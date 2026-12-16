@@ -56,17 +56,21 @@ public partial class App : Application
         // every window, dialogs and the player overlay included, picks its text mode from the screen it is on
         EventManager.RegisterClassHandler(typeof(Window), FrameworkElement.LoadedEvent, new RoutedEventHandler((s, _) => FitText((Window)s)));
         EventManager.RegisterClassHandler(typeof(Window), Window.DpiChangedEvent, new DpiChangedEventHandler((s, _) => FitText((Window)s)));
+        Controls.AccessibleNames.Register();
         DispatcherUnhandledException += OnUiException;
         AppDomain.CurrentDomain.UnhandledException += (_, a) => Log.Error("unhandled", a.ExceptionObject as Exception);
         TaskScheduler.UnobservedTaskException += (_, a) => { Log.Error("unobserved task", a.Exception); a.SetObserved(); };
 
-        Log.Info($"Nava Player starting, args: {string.Join(" ", e.Args)}");
+        Log.Info($"Nava Player starting, argument count: {e.Args.Length}");
         SettingsService.Load();
         ApplyLanguage();
         CacheManager.Start();
         HistoryService.Load();
         MediaProgressStore.Load();
+        YouTubeCookies.Initialize();
         ClearWebViewIfRequested();
+        try { File.Delete(Path.Combine(AppPaths.DataDir, "extension", "nava-settings.json")); }
+        catch (Exception ex) { Log.Warn("Legacy extension cleanup failed: " + ex.GetType().Name); }
         ThemeService.Apply(SettingsService.Current.Skin, SettingsService.Current.Translucent);
         YtDlpService.EnsureInstalled();
 
@@ -141,11 +145,11 @@ public partial class App : Application
         if (!File.Exists(flag)) return;
         try
         {
-            File.Delete(flag);
             var dir = AppPaths.WebViewDir;
             foreach (var d in Directory.EnumerateDirectories(dir)) Directory.Delete(d, true);
             foreach (var f in Directory.EnumerateFiles(dir)) File.Delete(f);
             SettingsService.Current.ExtensionBuild = 0;
+            File.Delete(flag);
             Log.Info("webview profile cleared");
         }
         catch (Exception ex) { Log.Warn("webview clear failed: " + ex.Message); }
@@ -157,7 +161,7 @@ public partial class App : Application
     {
         try
         {
-            using var client = new NamedPipeClientStream(".", PipeName, PipeDirection.Out);
+            using var client = new NamedPipeClientStream(".", PipeName, PipeDirection.Out, PipeOptions.CurrentUserOnly);
             client.Connect(1500);
             var payload = Encoding.UTF8.GetBytes(string.Join("\n", args.Select(a => File.Exists(a) || Directory.Exists(a) ? Path.GetFullPath(a) : a)));
             client.Write(payload, 0, payload.Length);
@@ -178,10 +182,17 @@ public partial class App : Application
             {
                 try
                 {
-                    using var server = new NamedPipeServerStream(PipeName, PipeDirection.In, 1, PipeTransmissionMode.Byte);
+                    using var server = new NamedPipeServerStream(PipeName, PipeDirection.In, 1, PipeTransmissionMode.Byte, PipeOptions.CurrentUserOnly | PipeOptions.Asynchronous);
                     server.WaitForConnection();
                     using var ms = new MemoryStream();
-                    server.CopyTo(ms);
+                    using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+                    var buffer = new byte[8192];
+                    int n;
+                    while ((n = server.ReadAsync(buffer.AsMemory(), timeout.Token).AsTask().GetAwaiter().GetResult()) > 0)
+                    {
+                        if (ms.Length + n > 256 * 1024) throw new InvalidDataException("Instance message too large.");
+                        ms.Write(buffer, 0, n);
+                    }
                     var args = Encoding.UTF8.GetString(ms.ToArray()).Split('\n', StringSplitOptions.RemoveEmptyEntries);
                     win.Dispatcher.BeginInvoke(() => win.HandleExternalArgs(args));
                 }

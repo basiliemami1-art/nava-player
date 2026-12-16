@@ -28,7 +28,7 @@ public partial class SettingsPage : UserControl
     {
         _window = window;
         AboutLogo.Content = new LogoMark();
-        VersionText.Text = "Version " + (typeof(SettingsPage).Assembly.GetName().Version?.ToString(3) ?? "1.0.0");
+        VersionText.Text = "Nava Player " + AppUpdate.Current;
         BuildSkinGallery();
         BuildChoicePanels();
         Load();
@@ -63,7 +63,7 @@ public partial class SettingsPage : UserControl
         StyleAuto.IsChecked = s.TranslationStyle is not ("formal" or "casual");
         StyleFormal.IsChecked = s.TranslationStyle == "formal";
         StyleCasual.IsChecked = s.TranslationStyle == "casual";
-        GlossaryBox.Text = s.CustomGlossary;
+        GlossaryBox.Text = s.ActiveGlossary;
         FontSlider.Value = s.PersianFontSize;
         BgBox.IsChecked = s.PersianBackground;
         BilingualBox.IsChecked = s.Bilingual;
@@ -83,6 +83,7 @@ public partial class SettingsPage : UserControl
         LoudNight.IsChecked = s.LoudnessMode == "night";
         SeekPreviewBox.IsChecked = s.SeekPreview;
         ResumeBox.IsChecked = s.ResumePlayback;
+        ShowRecentFilesBox.IsChecked = s.ShowRecentFilesOnTaskbar;
         AutoNextBox.IsChecked = s.AutoPlayNext;
         AwakeBox.IsChecked = s.KeepScreenAwake;
         ShotPng.IsChecked = s.ScreenshotFormat == "png";
@@ -329,6 +330,8 @@ public partial class SettingsPage : UserControl
     {
         if (_loading || TranslateToBox.SelectedItem is not ComboBoxItem { Tag: string code } || code == TargetLanguage.Code) return;
         SettingsService.Current.TranslateTo = code;
+        GlossaryBox.Text = SettingsService.Current.ActiveGlossary;
+        if (ExtBox.Parent is FrameworkElement extRow) extRow.Visibility = TargetLanguage.IsFa ? Visibility.Visible : Visibility.Collapsed;
         SettingsService.Save();
         Log.Info("translate to: " + code);
         _window.Vm.OnTargetLanguageChanged();
@@ -353,8 +356,8 @@ public partial class SettingsPage : UserControl
 
     private void OnGlossaryLost(object sender, RoutedEventArgs e)
     {
-        if (_loading || GlossaryBox.Text == SettingsService.Current.CustomGlossary) return;
-        SettingsService.Current.CustomGlossary = GlossaryBox.Text;
+        if (_loading || GlossaryBox.Text == SettingsService.Current.ActiveGlossary) return;
+        SettingsService.Current.ActiveGlossary = GlossaryBox.Text;
         SettingsService.Save();
         _window.Vm.RestartPersian();
     }
@@ -522,6 +525,11 @@ public partial class SettingsPage : UserControl
         if (_window.Vm.SmoothMotion != (SmoothBox.IsChecked == true)) _window.Vm.SmoothMotion = SmoothBox.IsChecked == true;
         s.SeekPreview = SeekPreviewBox.IsChecked == true;
         s.ResumePlayback = ResumeBox.IsChecked == true;
+        if (s.ShowRecentFilesOnTaskbar != (ShowRecentFilesBox.IsChecked == true))
+        {
+            s.ShowRecentFilesOnTaskbar = ShowRecentFilesBox.IsChecked == true;
+            if (!MainWindow.IsTestMode) JumpListService.Update();
+        }
         s.AutoPlayNext = AutoNextBox.IsChecked == true;
         s.KeepScreenAwake = AwakeBox.IsChecked == true;
         s.ScreenshotFormat = ShotJpg.IsChecked == true ? "jpg" : ShotWebp.IsChecked == true ? "webp" : "png";
@@ -558,7 +566,7 @@ public partial class SettingsPage : UserControl
             RemoteStatus.Text = DateTime.Now - RemoteService.LastSeen < TimeSpan.FromSeconds(10)
                 ? L.T("گوشی وصل است ✓", "Phone connected ✓")
                 : L.T("آماده است؛ کد را با دوربین گوشی اسکن کنید.", "Ready — scan the code with your phone's camera.");
-        RemoteUrl.Text = url?.Split("/?")[0] ?? "";
+        RemoteUrl.Text = url?.Split("/#")[0] ?? "";
         if (url != null && url != _remoteQrFor)
         {
             _remoteQrFor = url;
@@ -759,7 +767,7 @@ public partial class SettingsPage : UserControl
         s.YouTubeUseCookies = CookiesBox.IsChecked == true;
         s.YouTubeAltSignIn = AltSignInBox.IsChecked == true;
         s.SponsorBlock = SponsorBox.IsChecked == true;
-        if (!s.YouTubeUseCookies && File.Exists(YtDlpService.CookiesFile)) try { File.Delete(YtDlpService.CookiesFile); } catch { }
+        if (!s.YouTubeUseCookies) YouTubeCookies.Clear();
         SettingsService.Save();
     }
 
@@ -770,7 +778,7 @@ public partial class SettingsPage : UserControl
         if (r != MessageBoxResult.Yes) return;
         try
         {
-            if (File.Exists(YtDlpService.CookiesFile)) File.Delete(YtDlpService.CookiesFile);
+            YouTubeCookies.Clear();
             await File.WriteAllTextAsync(Path.Combine(AppPaths.DataDir, "clear-webview.flag"), "1");
             _window.ShowToast("\uE74D", L.T("داده‌های یوتیوب در اجرای بعدی برنامه پاک می‌شوند", "YouTube data will be cleared the next time the app starts"));
         }
@@ -798,6 +806,130 @@ public partial class SettingsPage : UserControl
         if (_loading) return;
         SettingsService.Current.AutoUpdateYtDlp = AutoUpdateBox.IsChecked == true;
         SettingsService.Save();
+    }
+
+    private AppUpdate? _available;
+
+    private async void OnCheckAppUpdate(object sender, RoutedEventArgs e)
+    {
+        CheckAppUpdate.IsEnabled = false;
+        _available = null;
+        DownloadSetup.Visibility = DownloadPortable.Visibility = Visibility.Collapsed;
+        AppUpdateStatus.Text = L.T("در حال بررسی نسخه‌های نوا…", "Checking for Nava updates…");
+        try { ShowAppUpdate(await AppUpdate.CheckAsync()); }
+        catch (Exception)
+        {
+            AppUpdateStatus.Text = L.T("بررسی انجام نشد. دوباره تلاش کنید یا صفحهٔ نسخه‌ها را در GitHub ببینید.",
+                "Could not check for updates. Try again or open GitHub releases.");
+        }
+        finally { CheckAppUpdate.IsEnabled = true; }
+    }
+
+    internal void ShowAppUpdate(AppUpdate release)
+    {
+        _available = release.Version > AppUpdate.Current ? release : null;
+        DownloadSetup.Visibility = _available?.Installer != null ? Visibility.Visible : Visibility.Collapsed;
+        DownloadPortable.Visibility = _available?.Portable != null ? Visibility.Visible : Visibility.Collapsed;
+        // Installed copies update in place; a portable copy gets the verified ZIP. Without a published checksum,
+        // the file is only offered in the browser.
+        bool installInPlace = _available?.Installer is { Verifiable: true } && AppUpdate.IsInstalled;
+        DownloadSetup.Content = installInPlace ? L.T("نصب به‌روزرسانی", "Install update") : L.T("دانلود نسخهٔ نصبی", "Download installer");
+        DownloadSetup.Style = (Style)FindResource(installInPlace || !AppUpdate.IsInstalled && _available?.Portable == null ? "PrimaryButton" : "SecondaryButton");
+        DownloadPortable.Style = (Style)FindResource(!AppUpdate.IsInstalled && _available?.Portable != null ? "PrimaryButton" : "SecondaryButton");
+        AppUpdateStatus.Text = _available == null
+            ? L.T("نسخهٔ جدیدتری منتشر نشده است.", "No newer release is available.")
+            : release.Installer == null && release.Portable == null
+                ? L.T($"نسخهٔ {release.Version} منتشر شده است. صفحهٔ نسخه‌ها را در GitHub ببینید.", $"Version {release.Version} is available. See GitHub releases.")
+                : installInPlace
+                    ? L.T($"نسخهٔ {release.Version} آماده است. «نصب به‌روزرسانی» آن را دانلود و بررسی می‌کند، نوا را می‌بندد، نصب می‌کند و دوباره باز می‌کند.",
+                        $"Version {release.Version} is available. “Install update” downloads and verifies it, closes Nava, installs it and reopens Nava.")
+                    : L.T($"نسخهٔ {release.Version} آماده است. فایل دانلود و بررسی می‌شود؛ پیش از جایگزینی فایل‌ها نوا را ببندید.",
+                        $"Version {release.Version} is available. The file is downloaded and verified; close Nava before replacing files.");
+    }
+
+    private CancellationTokenSource? _updateCts;
+
+    private async void OnUpdatePackage(object sender, RoutedEventArgs e)
+    {
+        var package = sender == DownloadSetup ? _available?.Installer : _available?.Portable;
+        if (package == null || _updateCts != null) return;
+        if (!package.Verifiable)
+        {
+            // Older release without a published checksum: the browser is the only safe route.
+            try { Process.Start(new ProcessStartInfo(package.Url) { UseShellExecute = true }); }
+            catch (Exception) { AppUpdateStatus.Text = L.T("مرورگر باز نشد.", "Could not open the browser."); }
+            return;
+        }
+
+        using var cts = _updateCts = new CancellationTokenSource();
+        DownloadSetup.IsEnabled = DownloadPortable.IsEnabled = CheckAppUpdate.IsEnabled = false;
+        CancelUpdate.Visibility = UpdateProgress.Visibility = Visibility.Visible;
+        UpdateProgressScale.ScaleX = 0;
+        AppUpdateStatus.Text = L.T("در حال دانلود…", "Downloading…");
+        int lastPercent = -1;
+        var progress = new Progress<double>(f =>
+        {
+            UpdateProgressScale.ScaleX = Math.Clamp(f, 0, 1);
+            int percent = (int)(f * 100);
+            if (percent / 5 != lastPercent / 5)
+            {
+                lastPercent = percent;
+                AppUpdateStatus.Text = L.T($"در حال دانلود… {Fa.Num(percent)}٪", $"Downloading… {percent}%");
+            }
+        });
+        try
+        {
+            string file = await AppUpdate.DownloadAsync(package, progress, cts.Token);
+            if (package.IsProgram && AppUpdate.IsInstalled)
+            {
+                AppUpdateStatus.Text = L.T("فایل تأیید شد. نوا بسته می‌شود تا به‌روزرسانی نصب شود…", "Verified. Nava is closing to install the update…");
+                SettingsService.SaveNow();
+                try { AppUpdate.StartInstaller(file); }
+                catch (System.ComponentModel.Win32Exception ex) when (ex.NativeErrorCode == 1223)
+                {
+                    AppUpdateStatus.Text = L.T("نصب لغو شد (اجازهٔ ویندوز داده نشد).", "Installation was cancelled (Windows permission was declined).");
+                    return;
+                }
+                await Task.Delay(400);
+                Window.GetWindow(this)?.Close();
+                Application.Current.Shutdown();
+                return;
+            }
+            AppUpdateStatus.Text = package.IsProgram
+                ? L.T("نصب‌کننده دانلود و تأیید شد. آن را اجرا کنید؛ نصب‌کننده نوا را می‌بندد.", "The installer was downloaded and verified. Run it; it closes Nava for you.")
+                : L.T("فایل ZIP دانلود و تأیید شد. نوا را ببندید و محتوای آن را جایگزین پوشهٔ قبلی کنید.", "The ZIP was downloaded and verified. Close Nava and unpack it over the old folder.");
+            try { Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{file}\"") { UseShellExecute = true }); }
+            catch (Exception ex) { Log.Warn("update: could not show the download: " + ex.Message); }
+        }
+        catch (OperationCanceledException) when (cts.IsCancellationRequested)
+        {
+            AppUpdateStatus.Text = L.T("دانلود لغو شد.", "Download cancelled.");
+        }
+        catch (InvalidDataException ex)
+        {
+            Log.Warn("update: rejected: " + ex.Message);
+            AppUpdateStatus.Text = L.T("فایل دانلودشده با نسخهٔ منتشرشده یکی نبود و پاک شد. چیزی نصب نشد؛ بعداً دوباره امتحان کنید.",
+                "The downloaded file didn't match the published release and was deleted. Nothing was installed; please try again later.");
+        }
+        catch (Exception ex)
+        {
+            Log.Warn("update: download failed: " + ex.GetType().Name + ": " + ex.Message);
+            AppUpdateStatus.Text = L.T("دانلود انجام نشد. اینترنت را بررسی کنید و دوباره تلاش کنید.", "The download failed. Check the internet and try again.");
+        }
+        finally
+        {
+            _updateCts = null;
+            DownloadSetup.IsEnabled = DownloadPortable.IsEnabled = CheckAppUpdate.IsEnabled = true;
+            CancelUpdate.Visibility = UpdateProgress.Visibility = Visibility.Collapsed;
+        }
+    }
+
+    private void OnCancelUpdate(object sender, RoutedEventArgs e) => _updateCts?.Cancel();
+
+    private void OnOpenRelease(object sender, RoutedEventArgs e)
+    {
+        try { Process.Start(new ProcessStartInfo(AppUpdate.Releases) { UseShellExecute = true }); }
+        catch (Exception) { AppUpdateStatus.Text = L.T("مرورگر باز نشد.", "Could not open the browser."); }
     }
 
     private async void OnUpdateYtDlp(object sender, RoutedEventArgs e)

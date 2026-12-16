@@ -245,10 +245,12 @@ public sealed partial class PlayerViewModel
     [ObservableProperty] private bool _smoothMotionAuto = SettingsService.Current.SmoothMotionAuto;
     [ObservableProperty] private string _smoothMotionState = "";
     /// <summary>Smooth motion switched on by itself for this video (SmoothMotion off, judder expected).</summary>
-    private bool _autoSmooth;
+    private bool _smoothTiming;
 
     partial void OnSmoothMotionAutoChanged(bool value)
     {
+        _preferAudioClock = false;
+        InterruptSync();
         SettingsService.Current.SmoothMotionAuto = value;
         SettingsService.Save(notify: false);
         UpdateSmoothMotionState();
@@ -263,9 +265,8 @@ public sealed partial class PlayerViewModel
             SettingsService.Save(notify: false);
             Osd?.Invoke("\uE916", value ? L.T("حرکت نرم روشن", "Smooth motion on") : L.T("حرکت نرم خاموش", "Smooth motion off"));
         }
-        _autoSmooth = false;
-        Mpv.SetString("video-sync", value ? "display-resample" : "audio");
-        Mpv.SetFlag("interpolation", value);
+        _preferAudioClock = false;
+        InterruptSync();
         UpdateSmoothMotionState();
     }
 
@@ -280,14 +281,20 @@ public sealed partial class PlayerViewModel
         bool judder = HasMedia && !IsAudioOnly && _displayFps > 1 && fps is > 1 and <= 31
                       && Math.Abs(_displayFps / fps - Math.Round(_displayFps / fps)) > 0.04;
         bool wantAuto = !SmoothMotion && SmoothMotionAuto && judder;
-        if (wantAuto != _autoSmooth)
+        bool requested = SmoothMotion || wantAuto;
+        bool useDisplay = requested && !_preferAudioClock && _spdif == null && !IsAudioOnly;
+        if (useDisplay != _smoothTiming)
         {
-            _autoSmooth = wantAuto;
-            Mpv.SetString("video-sync", wantAuto ? "display-resample" : "audio");
-            Mpv.SetFlag("interpolation", wantAuto);
-            Log.Info(wantAuto ? $"smooth motion: auto on ({fps:0.###} fps on {_displayFps:0} Hz)" : "smooth motion: auto off");
+            InterruptSync();
+            _smoothTiming = useDisplay;
+            Mpv.SetString("video-sync", useDisplay ? "display-resample" : "audio");
+            Mpv.SetFlag("interpolation", useDisplay);
         }
-        if (_autoSmooth)
+        if (requested && _spdif != null)
+            state = L.T("هنگام ارسال مستقیم صدا، زمان‌بندی تصویر با صدا هماهنگ می‌شود.", "Using the audio clock during surround passthrough.");
+        else if (requested && _preferAudioClock)
+            state = L.T("برای حفظ هماهنگی صدا و تصویر، حرکت نرم برای این ویدیو متوقف شد.", "Smooth motion suspended for this video to maintain A/V sync.");
+        else if (wantAuto)
         {
             active = true;
             state = L.T($"خودکار · {Fa.Num(fps, "0.###")} فریم روی {Fa.Num(_displayFps, "0")} هرتز — لرزش حذف می‌شود", $"Auto · {Fa.Num(fps, "0.###")} fps on {Fa.Num(_displayFps, "0")} Hz — judder removed");

@@ -86,11 +86,12 @@ public sealed class TranslationSession : IDisposable
     private SeriesMemory? _memory;
     /// <summary>The viewer's own glossary (settings) is not copied into a series' memory.</summary>
     private readonly HashSet<string> _customTerms =
-        new(ParseCustomGlossary(SettingsService.Current.CustomGlossary).Select(g => g.Term), StringComparer.OrdinalIgnoreCase);
+        new(ParseCustomGlossary(SettingsService.Current.ActiveGlossary).Select(g => g.Term), StringComparer.OrdinalIgnoreCase);
 
     public IReadOnlyList<TranslationUnit> Units => _units;
     public IReadOnlyList<SubtitleCue> Cues => _cues;
     public string Mode => _mode;
+    internal TargetLang Target => _ctx.Target;
     public bool IsLive => _live;
 
     /// <summary>A line read this long is not swapped for a better translation. Longer for live lines that
@@ -120,7 +121,7 @@ public sealed class TranslationSession : IDisposable
             SourceLangName = GeminiTranslator.LangName(sourceLang),
             Style = s.TranslationStyle,
         };
-        foreach (var g in ParseCustomGlossary(s.CustomGlossary)) _ctx.Glossary.Add(g);
+        foreach (var g in ParseCustomGlossary(s.ActiveGlossary)) _ctx.Glossary.Add(g);
         _units = BuildUnits(cues, isAsr);
         _sourceLang = NormalizeLang(sourceLang);
         _useGemini = mode != "google" && GeminiTranslator.HasTextEngine;
@@ -143,7 +144,7 @@ public sealed class TranslationSession : IDisposable
             SourceLangName = GeminiTranslator.LangName(sourceLang),
             Style = s.TranslationStyle,
         };
-        foreach (var g in ParseCustomGlossary(s.CustomGlossary)) _ctx.Glossary.Add(g);
+        foreach (var g in ParseCustomGlossary(s.ActiveGlossary)) _ctx.Glossary.Add(g);
         _sourceLang = NormalizeLang(sourceLang);
         _useGemini = mode != "google" && GeminiTranslator.HasTextEngine;
         _geminiCacheFile = _googleCacheFile = "";
@@ -173,7 +174,7 @@ public sealed class TranslationSession : IDisposable
         if (_units.All(u => u.Fa != null && !u.Draft))
         {
             IsComplete = true;
-            SetStatus(L.T("زیرنویس فارسی آماده است (از حافظه) ✓", "Translated subtitles are ready (from memory) ✓"), 1, false);
+            SetStatus(L.T("ترجمهٔ زیرنویس آماده است (از حافظه) ✓", "Translated subtitles are ready (from memory) ✓"), 1, false);
             return;
         }
         if (!_useGemini || GeminiTranslator.TextBlocked)
@@ -256,7 +257,7 @@ public sealed class TranslationSession : IDisposable
     /// </summary>
     public int Correct(TranslationUnit unit, string fa)
     {
-        fa = TargetLanguage.Normalize(fa.Trim());
+        fa = TargetLanguage.Normalize(fa.Trim(), Target);
         if (fa.Length == 0) return 0;
         var norm = SeriesMemory.Normalize(unit.Source);
         int n = 0;
@@ -337,7 +338,7 @@ public sealed class TranslationSession : IDisposable
                 for (int k = j; k < sorted.Count && (sorted[k].Start + sorted[k].End) / 2 < u.End + 0.05; k++)
                     parts.Add(sorted[k].Text.Replace('\n', ' ').Trim());
                 if (parts.Count == 0) continue;
-                u.Fa = TargetLanguage.Normalize(string.Join(" ", parts));
+                u.Fa = TargetLanguage.Normalize(string.Join(Target.Code is "zh-CN" or "ja" ? "" : " ", parts), Target);
                 u.Draft = draft;
                 u.Engine = "youtube";
                 seeded++;
@@ -814,7 +815,8 @@ public sealed class TranslationSession : IDisposable
             try
             {
                 var sent = batch.Select(u => u.Source).ToList();
-                var tr = await GoogleTranslator.TranslateAsync(sent.Select(s => s.Replace('\n', ' ')).ToList(), _sourceLang, TargetLanguage.Code, ct);
+                var tr = await GoogleTranslator.TranslateAsync(sent.Select(s => s.Replace('\n', ' ')).ToList(), _sourceLang, Target.Code, ct);
+                ct.ThrowIfCancellationRequested();
                 lock (_gate)
                 {
                     for (int i = 0; i < batch.Count; i++)
@@ -822,7 +824,7 @@ public sealed class TranslationSession : IDisposable
                         if (batch[i].Source != sent[i]) continue; // the live line changed meanwhile: translated again
                         batch[i].GoogleTried = true;
                         if (batch[i].Fa != null && !batch[i].Draft && !batch[i].Stale) continue; // Gemini got there first
-                        batch[i].Fa = TargetLanguage.Normalize(tr[i]);
+                        batch[i].Fa = TargetLanguage.Normalize(tr[i], Target);
                         batch[i].Engine = "google";
                         batch[i].Draft = _useGemini && !_geminiStopped;
                         batch[i].Stale = false;
@@ -1040,6 +1042,7 @@ public sealed class TranslationSession : IDisposable
             for (int i = 0; i < sources.Count && lines.Count < 220; i += step) lines.Add(sources[i].Replace('\n', ' '));
             var sample = string.Join("\n", lines);
             await GeminiTranslator.BuildGlossaryAsync(sample.Length > 11000 ? sample[..11000] : sample, _ctx, ct);
+            ct.ThrowIfCancellationRequested();
             Log.Info($"glossary ready: topic={_ctx.Topic} register={_ctx.Register} terms={_ctx.Glossary.Count}");
             if (_memory != null)
             {
@@ -1066,11 +1069,11 @@ public sealed class TranslationSession : IDisposable
         lock (_gate) anyGoogle = _units.Any(u => u.Engine == "google");
         var engine = anyGoogle ? L.T("گوگل", "Google") : GeminiTranslator.LastEngine;
         if (!_useGemini && _mode != "google")
-            SetStatus(L.T("زیرنویس فارسی (گوگل) آماده است — برای ترجمهٔ روان‌تر، کلید رایگان Gemini را در تنظیمات وارد کنید", "Translated subtitles (Google) are ready — for a more fluent translation, enter a free Gemini key in Settings"), 1, false);
+            SetStatus(L.T("ترجمهٔ زیرنویس (گوگل) آماده است — برای ترجمهٔ روان‌تر، کلید رایگان Gemini را در تنظیمات وارد کنید", "Translated subtitles (Google) are ready — for a more fluent translation, enter a free Gemini key in Settings"), 1, false);
         else if (_geminiStopped && GeminiTranslator.TextBlocked)
-            SetStatus(L.T($"زیرنویس فارسی ({engine}) آماده است — ", $"Translated subtitles ({engine}) are ready — ") + GeminiTranslator.QuotaNote, 1, false);
+            SetStatus(L.T($"ترجمهٔ زیرنویس ({engine}) آماده است — ", $"Translated subtitles ({engine}) are ready — ") + GeminiTranslator.QuotaNote, 1, false);
         else if (!StatusIsError)
-            SetStatus(L.T($"زیرنویس فارسی ({engine}) آماده است ✓", $"Translated subtitles ({engine}) are ready ✓"), 1, false);
+            SetStatus(L.T($"ترجمهٔ زیرنویس ({engine}) آماده است ✓", $"Translated subtitles ({engine}) are ready ✓"), 1, false);
         QueueSave();
     }
 
@@ -1195,6 +1198,7 @@ public sealed class TranslationSession : IDisposable
     private static string NormalizeLang(string? l)
     {
         if (string.IsNullOrWhiteSpace(l)) return "auto";
+        if (TargetLanguage.FromTag(l) is { } known) return known.Code;
         l = l.ToLowerInvariant().Split('-', '_')[0];
         return l switch
         {
@@ -1209,9 +1213,9 @@ public sealed class TranslationSession : IDisposable
 
     private string CacheKey(string family)
     {
-        var sb = new StringBuilder("nava-v1|").Append(family).Append('|')
+        var sb = new StringBuilder("nava-v2|").Append(family).Append('|')
             .Append(SettingsService.Current.TranslationStyle).Append('|')
-            .Append(SettingsService.Current.CustomGlossary).Append('|').Append(TargetLanguage.CacheSuffix);
+            .Append(SettingsService.Current.ActiveGlossary).Append('|').Append(Target.Code).Append('|').Append(_sourceLang).Append('|');
         foreach (var u in _units) sb.Append(u.Start.ToString("F1")).Append('').Append(u.Source).Append('');
         return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(sb.ToString()))).ToLowerInvariant();
     }
@@ -1242,7 +1246,7 @@ public sealed class TranslationSession : IDisposable
         try
         {
             if (!File.Exists(file)) return null;
-            var dict = JsonSerializer.Deserialize<Dictionary<int, string>>(File.ReadAllText(file));
+            var dict = JsonSerializer.Deserialize<Dictionary<int, string>>(PrivateStore.Read(file));
             File.SetLastWriteTimeUtc(file, DateTime.UtcNow);
             return dict;
         }
@@ -1268,8 +1272,8 @@ public sealed class TranslationSession : IDisposable
                     gemini = _units.Where(u => u.Fa != null && u.Engine is "gemini" or "user").ToDictionary(u => u.Index, u => u.Fa!);
                     google = _units.Where(u => u.Fa != null && u.Engine == "google").ToDictionary(u => u.Index, u => u.Fa!);
                 }
-                if (gemini.Count > 0) File.WriteAllText(_geminiCacheFile, JsonSerializer.Serialize(gemini));
-                if (google.Count > 0) File.WriteAllText(_googleCacheFile, JsonSerializer.Serialize(google));
+                if (gemini.Count > 0) PrivateStore.Write(_geminiCacheFile, JsonSerializer.Serialize(gemini));
+                if (google.Count > 0) PrivateStore.Write(_googleCacheFile, JsonSerializer.Serialize(google));
                 PruneCache();
             }
             catch (Exception ex) { Log.Warn("translation cache save failed: " + ex.Message); }

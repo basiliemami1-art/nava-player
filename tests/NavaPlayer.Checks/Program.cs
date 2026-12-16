@@ -60,13 +60,16 @@ internal static class Program
             app.Resources["Eq"] = new StringEqualsConverter();
             SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(Dispatcher.CurrentDispatcher));
             app.DispatcherUnhandledException += (_, e) => { UiErrors.Add(e.Exception.ToString()); e.Handled = true; };
+            NavaPlayer.Controls.AccessibleNames.Register();
+            TestPrivacy();
+            TestStorageRecovery();
             SettingsService.Load();
             // the interface language of the run: Persian unless NAVA_LANG=en (the app itself reads it in App.ApplyLanguage)
             L.Init(Environment.GetEnvironmentVariable("NAVA_LANG") is "en" ? "en" : "fa");
             var settings = SettingsService.Current; settings.TranslateEnabled = false; settings.OnlineSubtitles = false; settings.MediaRecognition = false; settings.AutoUpdateYtDlp = false;
             ThemeService.Apply(settings.Skin, false);
             HistoryService.Load(); MediaProgressStore.Load();
-            TestRenderBudget(); TestLightening(); TestNetActivation(); TestSearchIndex(); TestCatalogUpdates(); TestLiveUpscaler(); TestRestoreChain(); TestTranslationEngines(); TestFrameAnalysis(); TestSubtitles(); TestRange(); TestTags(); TestCache(); TestCatalog();
+            TestPlaybackGuard(); TestRenderBudget(); TestLightening(); TestNetActivation(); TestSearchIndex(); TestCatalogUpdates(); TestLiveUpscaler(); TestRestoreChain(); TestTranslationEngines(); TestFrameAnalysis(); TestSubtitles(); TestSubtitleLanguages(); TestRange(); TestTags(); TestCache(); TestCatalog();
             LibraryService.Initialize();
             TestWindows();
             MediaCatalog.Shutdown();
@@ -589,6 +592,168 @@ internal static class Program
         var text = SubtitleParser.ToSrt(SubtitleDocument.Validate(new[] { new EditableCue { Start = 1.2, End = 3.4, Text = "سلام\nWorld" } }));
         Check(SubtitleParser.Parse(text, ".srt").Single().Text.Contains("سلام"), "Edited bilingual SRT round trip");
     }
+    private static void TestSubtitleLanguages()
+    {
+        var samples = new Dictionary<string, string>
+        {
+            ["en"] = "Don't forget the meeting at 10:30!",
+            ["fa"] = "می‌دانی کتاب‌ها کجا هستند؟",
+            ["ar"] = "هل رأيتَ كتابي على الطاولة؟",
+            ["es"] = "¿Dónde está el niño? ¡Aquí está!",
+            ["fr"] = "Où est l’hôtel ? « À côté ! »",
+            ["de"] = "Grüße aus Köln! Wie heißen Sie?",
+            ["it"] = "Perché l’hai già detto?",
+            ["pt"] = "Você já viu o coração da cidade?",
+            ["ru"] = "Ты всё ещё здесь? — Да.",
+            ["uk"] = "Її ім’я — Олена. Де ґанок?",
+            ["pl"] = "Czy możesz wrócić do Łodzi?",
+            ["nl"] = "’s Avonds ga ik naar huis.",
+            ["tr"] = "İstanbul’a yarın mı gidiyorsun?",
+            ["hi"] = "क्या आप कल आएँगे? ठीक है।",
+            ["ur"] = "کیا آپ نے یہ کتاب پڑھی ہے؟ جی ہاں۔",
+            ["id"] = "Anak-anak bermain di halaman.",
+            ["vi"] = "Bạn đã đến thành phố Hồ Chí Minh chưa?",
+            ["zh-CN"] = "你看过这部电影吗？我很喜欢！",
+            ["ja"] = "この映画を見ましたか？大好きです。",
+            ["ko"] = "이 영화를 보셨어요? 정말 좋아요!",
+        };
+        var settings = SettingsService.Current;
+        var original = settings.TranslateTo;
+        var folder = Directory.CreateDirectory(Path.Combine(_root, "languages")).FullName;
+        var item = PlaylistItem.FromPath(Path.Combine(folder, "Movie.mkv"));
+        var history = new HistoryEntry { SubtitlesByLanguage = new() };
+        var keys = new HashSet<string>();
+        var editPaths = new HashSet<string>();
+        try
+        {
+            Check(TargetLanguage.All.Length == samples.Count, "Every supported target has a native-script fixture");
+            foreach (var target in TargetLanguage.All)
+            {
+                settings.TranslateTo = target.Code;
+                var line = samples[target.Code];
+                var srt = SubtitleParser.ToSrt(Enumerable.Range(0, 24).Select(i => new SubtitleCue(i * 2, i * 2 + 1.9, line)));
+                var cues = SubtitleParser.Parse(srt, ".srt");
+                Check(SubtitleLanguage.ContentFit(cues, target, 48).Fit > -1000 &&
+                    cues.Count == 24 && cues.All(c => c.Text == line) &&
+                    SubtitleSearch.NormalizeSubtitle(srt, target) == srt &&
+                    TargetLanguage.Normalize(line) == line &&
+                    Tr.GeminiTranslator.SystemPrompt(target).Contains(SubtitleLanguage.WritingGuide(target)) &&
+                    TargetLanguage.Current.Rtl == (target.Code is "fa" or "ar" or "ur"),
+                    $"Dialogue, script, writing guide and direction: {target.Code}");
+                var file = PlayerViewModel.SaveOnlineSubtitle(item, srt, ".srt", "OpenSubtitles", target);
+                item.OnlineSubFile = file;
+                history.SubtitlesByLanguage[target.Code] = file;
+                Check(file.EndsWith($".opensubtitles.{target.Short}.srt") && File.ReadAllText(file) == srt &&
+                    file == PlayerViewModel.SaveOnlineSubtitle(item, srt, ".srt", "OpenSubtitles", target) &&
+                    editPaths.Add(PlayerViewModel.EditedSubtitlePath(item.Source)) &&
+                    keys.Add(PlayerViewModel.SpeechCacheKey(item, target, 1)) &&
+                    keys.Add(PlayerViewModel.SpeechCacheKey(item, target, 2)),
+                    $"Distinct paths and audio cache, identical download reused: {target.Code}");
+            }
+            foreach (var target in TargetLanguage.All)
+            {
+                settings.TranslateTo = target.Code;
+                var file = history.SubtitleFor(target);
+                Check(file != null && file == item.OnlineSubFile && SubtitleParser.ParseFile(file)[0].Text == samples[target.Code],
+                    $"Restored language after switching: {target.Code}");
+            }
+            var fa = TargetLanguage.Find("fa");
+            var es = TargetLanguage.Find("es");
+            var old = history.SubtitleFor(fa)!;
+            var other = PlayerViewModel.SaveOnlineSubtitle(item, "another release", ".srt", "OpenSubtitles", fa);
+            Check(old != other && File.ReadAllText(old).Contains(samples["fa"]), "A different release preserves the existing subtitle");
+            Check(SubtitleLanguage.ContentFit(SubtitleParser.ParseFile(old), es, 48).Fit == -1000 &&
+                SubtitleLanguage.ContentFit(SubtitleParser.ParseFile(history.SubtitleFor(es)!), fa, 48).Fit == -1000,
+                "Reject subtitles using unrelated scripts in both directions");
+            Check(TargetLanguage.Matches(TargetLanguage.Find("zh-CN"), "zh-Hans") &&
+                !TargetLanguage.Matches(TargetLanguage.Find("zh-CN"), "zh-Hant") &&
+                TargetLanguage.FromTag("UKR")?.Code == "uk" && TargetLanguage.FromTag("pt_BR")?.Code == "pt",
+                "Regional and ISO tags resolve without mixing Chinese scripts");
+            Check(TargetLanguage.Normalize("مي روم, كتاب ها?", fa) == "می‌روم، کتاب‌ها؟" &&
+                SubtitleSearch.NormalizeSubtitle("ي ك ى", TargetLanguage.Find("ar")) == "ي ك ى",
+                "Persian orthography and half-spaces do not change Arabic text");
+            foreach (var (code, cp, line) in new[] { ("es", 1252, "Qué película más rápida."), ("ru", 1251, "Добрый день!"),
+                ("fa", 1256, "سلام دوست من"), ("ja", 932, "映画を見ました。"), ("zh-CN", 936, "很高兴认识你。"), ("ko", 949, "안녕하세요") })
+                Check(SubtitleParser.DecodeBytes(Encoding.GetEncoding(cp).GetBytes(line), TargetLanguage.Find(code)) == line,
+                    $"Legacy decoding: {code} ({cp})");
+
+            var longChinese = string.Concat(Enumerable.Repeat(samples["zh-CN"], 5));
+            var fixedChinese = SubtitleQuality.Fix(new[] { new SubtitleCue(0, 9, longChinese) }).Single().Text;
+            Check(fixedChinese.Contains('\n') && fixedChinese.Replace("\n", "") == longChinese &&
+                !fixedChinese.Split('\n').Any(x => "？！。，".Contains(x[0])), "Wrap CJK without losing punctuation or adding spaces");
+            var french = string.Join(" ", Enumerable.Repeat("« Où est-il ? »", 5));
+            var wrapped = SubtitleQuality.Fix(new[] { new SubtitleCue(0, 9, french) }).Single().Text;
+            Check(wrapped.Replace('\n', ' ') == french, "French nonbreaking spaces survive subtitle repair");
+            Check(TargetLanguage.Normalize("۳,۰۰۰ و 1,000", fa) == "۳,۰۰۰ و 1,000", "Numbers keep their separators");
+            var previous = settings.Glossaries;
+            try
+            {
+                settings.Glossaries = new();
+                settings.TranslateTo = "fa"; settings.ActiveGlossary = "shell = پوسته";
+                settings.TranslateTo = "es"; settings.ActiveGlossary = "shell = concha";
+                settings.TranslateTo = "fa";
+                Check(settings.ActiveGlossary == "shell = پوسته", "Custom glossary belongs to its target language");
+            }
+            finally { settings.Glossaries = previous; }
+            const string series = "tv:language check";
+            var memory = Tr.SeriesMemory.ForTarget(series, "Test", fa);
+            memory.AddCorrection("Hello!", "سلام!");
+            memory.Save();
+            settings.TranslateTo = "es";
+            var query = new SubtitleQuery();
+            using var session = new Tr.TranslationSession(new() { new(0, 2, "Hello!") }, "Test", "eng", "google", false);
+            settings.TranslateTo = "fa";
+            session.UseMemory(Tr.SeriesMemory.ForTarget(series, "Test", session.Target));
+            Check(query.Target.Code == "es" && session.Target.Code == "es" && session.Units.Single().Fa == null &&
+                Tr.SeriesMemory.ForTarget(series, "Test", fa).CorrectionFor("Hello!") == "سلام!",
+                "A Persian correction stays available only in Persian after a target switch");
+        }
+        finally { settings.TranslateTo = original; }
+    }
+
+    private static void TestSubtitleSwitch(PlayerViewModel vm, string fixture)
+    {
+        var original = SettingsService.Current.TranslateTo;
+        var movie = Path.Combine(_root, "Switch.mp4");
+        File.Copy(fixture, movie, true);
+        try
+        {
+            vm.PlayCatalog(new[] { movie });
+            Until(() => vm.Current?.Source == movie && vm.HasMedia && vm.Duration > 0, "Open isolated subtitle switch fixture");
+            void Switch(string code)
+            {
+                SettingsService.Current.TranslateTo = code;
+                vm.OnTargetLanguageChanged();
+            }
+            void Apply(string code, string line)
+            {
+                Switch(code);
+                var srt = SubtitleParser.ToSrt(new[] { new SubtitleCue(0, 30, line) });
+                Pump(vm.ApplyOnlineSubtitleAsync(new SubtitleCandidate { Source = "OpenSubtitles" }, new SubtitleQuery(),
+                    sync: false, auto: false, CancellationToken.None, (srt, ".srt")));
+                Until(() => vm.SubtitleTracks.Any(t => t.IsSelected && t.Lang == code && t.IsPersian),
+                    $"mpv selects the downloaded track with language {code}");
+            }
+            Apply("es", "¿Qué hora es?");
+            Apply("fa", "ساعت چند است؟");
+            Switch("es");
+            Until(() => vm.SubtitleTracks.Any(t => t.IsSelected && t.Lang == "es"),
+                "Switch back to Spanish without redownloading");
+            var stale = new SubtitleCandidate { Source = "OpenSubtitles" };
+            Switch("ar");
+            try
+            {
+                Pump(vm.ApplyOnlineSubtitleAsync(stale, new SubtitleQuery(), false, false, default, ("stale", ".srt")));
+                throw new Exception("Stale language result was applied");
+            }
+            catch (InvalidOperationException)
+            {
+                Check(!File.Exists(Path.ChangeExtension(movie, "opensubtitles.ar.srt")), "Reject stale download after switching target");
+            }
+        }
+        finally { SettingsService.Current.TranslateTo = original; }
+    }
+
     private static void TestRange()
     {
         var collection = new RangeObservableCollection<int>(); int changes = 0;
@@ -654,13 +819,130 @@ internal static class Program
         Check(MediaCatalog.Entries.Any(e => e.Path == renamed && !e.Missing), "Reconnected media becomes available again");
         HistoryService.Items.Clear(); Check(MediaProgressStore.Find(renamed)?.Position == 35, "Library progress outlives recent-history eviction");
     }
-    private static void Shot(Window window, string name)
+    private static void Shot(FrameworkElement window, string name)
     {
         Wait(250); window.UpdateLayout();
         var dpi = VisualTreeHelper.GetDpi(window);
         var bitmap = new RenderTargetBitmap(Math.Max(1, (int)(window.ActualWidth * dpi.DpiScaleX)), Math.Max(1, (int)(window.ActualHeight * dpi.DpiScaleY)), dpi.PixelsPerInchX, dpi.PixelsPerInchY, PixelFormats.Pbgra32);
         bitmap.Render(window); var png = new PngBitmapEncoder(); png.Frames.Add(BitmapFrame.Create(bitmap)); using var file = File.Create(Path.Combine(_root, name + ".png")); png.Save(file);
     }
+    private static void TestUpdates(SettingsPage page, MainWindow window)
+    {
+        const string data = """
+            {"tag_name":"v99.10.0","draft":false,"prerelease":false,"assets":[
+              {"name":"NavaPlayer-Setup-99.10.0.exe","size":100,"state":"uploaded","browser_download_url":"https://github.com/basiliemami1-art/nava-player/releases/download/v99.10.0/NavaPlayer-Setup-99.10.0.exe"},
+              {"name":"NavaPlayer-Portable-99.10.0.zip","size":100,"state":"uploaded","browser_download_url":"https://github.com/basiliemami1-art/nava-player/releases/download/v99.10.0/NavaPlayer-Portable-99.10.0.zip"}]}
+            """;
+        var update = AppUpdate.Parse(data);
+        page.ShowAppUpdate(update);
+        Check(page.DownloadSetup.Visibility == Visibility.Visible && page.DownloadPortable.Visibility == Visibility.Visible,
+            "New stable version offers installer and portable downloads");
+        Check(AppUpdate.Parse(data.Replace("github.com", "example.invalid")).Installer == null,
+            "Update check rejects external asset URLs");
+        foreach (string invalid in new[] { data.Replace("false", "true"), data.Replace("v99.10.0", "v99.10.0-beta") })
+        {
+            bool rejected = false;
+            try { AppUpdate.Parse(invalid); } catch (InvalidDataException) { rejected = true; }
+            Check(rejected, "Update check rejects drafts or non-stable tags");
+        }
+        foreach (var version in new[] { AppUpdate.Current, new Version(1, 0, 0) })
+        {
+            page.ShowAppUpdate(update with { Version = version });
+            Check(page.DownloadSetup.Visibility == Visibility.Collapsed && page.DownloadPortable.Visibility == Visibility.Collapsed,
+                "No update offered for same or older release");
+        }
+        // GitHub publishes each asset's SHA-256 as "digest"; a malformed one means no offer at all
+        string sha = new string('a', 63) + "F";
+        var digested = AppUpdate.Parse(data.Replace("\"size\":100,", $"\"size\":100,\"digest\":\"sha256:{sha}\","));
+        Check(digested.Installer is { Verifiable: true } i && i.Sha256 == sha.ToLowerInvariant() && i.Size == 100 && i.IsProgram && digested.Portable!.Verifiable,
+            "Update reads the published SHA-256 of each package");
+        Check(!update.Installer!.Verifiable, "Packages without a published checksum are only offered in the browser");
+        Check(AppUpdate.Parse(data.Replace("\"size\":100,", "\"size\":100,\"digest\":\"md5:abc\",")).Installer == null,
+            "Update refuses a malformed checksum");
+        Check(AppUpdate.Parse(data.Replace("\"size\":100,", "\"size\":0,")).Installer == null, "Update refuses empty packages");
+        Check(AppUpdate.IsTrustedHost(new Uri("https://github.com/x")) && AppUpdate.IsTrustedHost(new Uri("https://release-assets.githubusercontent.com/a"))
+            && !AppUpdate.IsTrustedHost(new Uri("http://github.com/x")) && !AppUpdate.IsTrustedHost(new Uri("https://github.com.evil.example/x"))
+            && !AppUpdate.IsTrustedHost(new Uri("https://githubusercontent.com:8443/x")), "Update downloads only from GitHub over HTTPS");
+        // Authenticode: unsigned program, signed runtime file, and a tampered copy of it
+        Check(Authenticode.Check(Environment.ProcessPath!) == Authenticode.Result.Unsigned, "Unsigned programs are recognised as unsigned");
+        var signedFile = typeof(object).Assembly.Location;
+        if (Authenticode.Check(signedFile) == Authenticode.Result.Valid)
+        {
+            var tampered = Path.Combine(_root, "tampered.dll");
+            var bytes = File.ReadAllBytes(signedFile); bytes[bytes.Length / 2] ^= 0x5A; File.WriteAllBytes(tampered, bytes);
+            Check(Authenticode.Check(tampered) == Authenticode.Result.Invalid, "A tampered signed file fails the signature check");
+        }
+        page.ShowAppUpdate(digested);
+        Check((string)page.DownloadSetup.Content == (AppUpdate.IsInstalled ? L.T("نصب به‌روزرسانی", "Install update") : L.T("دانلود نسخهٔ نصبی", "Download installer")),
+            "Installed copies offer to install the update in place");
+        if (Environment.GetEnvironmentVariable("NAVA_TEST_GITHUB") == "1")
+        {
+            var live = AppUpdate.CheckAsync().GetAwaiter().GetResult();
+            Check(live.Installer != null && live.Portable != null, $"Live GitHub release v{live.Version} provides both packages");
+            Check(live.Installer!.Verifiable && live.Portable!.Verifiable, "Live release publishes SHA-256 digests");
+            var progress = new List<double>();
+            string file = "";
+            Pump(Task.Run(async () => file = await AppUpdate.DownloadAsync(live.Installer, new Progress<double>(progress.Add), CancellationToken.None)), 900_000);
+            Check(new FileInfo(file).Length == live.Installer.Size && Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(file))).ToLowerInvariant() == live.Installer.Sha256,
+                "Live installer downloaded through GitHub's redirect and verified");
+            Check(Directory.GetFiles(AppUpdate.DownloadDir).Length == 1, "No partial download files are left behind");
+            var bad = live.Installer with { Sha256 = new string('0', 64) };
+            File.Delete(file);
+            bool rejected = false;
+            try { Pump(AppUpdate.DownloadAsync(bad, null, CancellationToken.None), 900_000); } catch (InvalidDataException) { rejected = true; }
+            Check(rejected && Directory.GetFiles(AppUpdate.DownloadDir).Length == 0, "A download that doesn't match the checksum is deleted");
+            page.ShowAppUpdate(live);
+        }
+        page.AboutCard.BringIntoView(); Wait(300); Shot(window, "app-updates");
+    }
+
+    /// <summary>Every visible button must have a name a screen reader can say (not an icon-font glyph).</summary>
+    private static void CheckButtonNames(DependencyObject root, string where)
+    {
+        var unnamed = new List<string>();
+        int count = 0;
+        void Walk(DependencyObject node)
+        {
+            // parts of another control's template (combo box arrow, slider track) are announced through that control
+            if (node is System.Windows.Controls.Primitives.ButtonBase b && b.IsVisible && b.TemplatedParent is not Control)
+            {
+                count++;
+                var name = System.Windows.Automation.Peers.UIElementAutomationPeer.CreatePeerForElement(b)?.GetName() ?? "";
+                if (NavaPlayer.Controls.AccessibleNames.Readable(name).Length == 0)
+                    unnamed.Add($"{b.GetType().Name}#{b.Name}({(b.Content as string ?? b.Content?.GetType().Name ?? "")}) in {(VisualTreeHelper.GetParent(b) as FrameworkElement)?.Name}");
+            }
+            for (int i = 0; i < VisualTreeHelper.GetChildrenCount(node); i++) Walk(VisualTreeHelper.GetChild(node, i));
+        }
+        Walk(root);
+        Check(count > 0 && unnamed.Count == 0, $"All {count} visible buttons on {where} have accessible names" + (unnamed.Count > 0 ? ": missing " + string.Join(", ", unnamed) : ""));
+    }
+
+    private static void TestWelcome(MainWindow window)
+    {
+        var s = SettingsService.Current;
+        bool translate = s.TranslateEnabled, subs = s.OnlineSubtitles, recognize = s.MediaRecognition;
+        string engine = s.TranslateEngine;
+        var welcome = new WelcomeWindow(window) { Owner = window };
+        welcome.Show(); Wait(300);
+        Check(welcome.TranslateBox.IsChecked == false && welcome.OnlineSubsBox.IsChecked == false && welcome.RecognizeBox.IsChecked == false,
+            "Welcome screen starts with every online feature off");
+        Check(welcome.ChosenLanguage == L.Code && welcome.RestartHint.Visibility != Visibility.Visible, "Welcome screen starts in the current language");
+        (L.En ? welcome.PersianButton : welcome.EnglishButton).IsChecked = true;
+        Check(welcome.RestartHint.Visibility == Visibility.Visible, "Choosing another language explains that Nava reopens");
+        (L.En ? welcome.EnglishButton : welcome.PersianButton).IsChecked = true;
+        welcome.TranslateBox.IsChecked = true; welcome.KeyBox.Password = " welcome-key-42 ";
+        Shot(welcome, "welcome");
+        CheckButtonNames(welcome, "the welcome screen");
+        Check(!welcome.Apply(), "Keeping the language does not restart Nava");
+        welcome.Close();
+        Check(s.TranslateEnabled && !s.OnlineSubtitles && !s.MediaRecognition && s.GeminiApiKey == "welcome-key-42" && s.TranslateEngine == "gemini",
+            "Welcome choices and the Gemini key are applied");
+        var saved = PrivateStore.ReadJson<AppSettings>(AppPaths.SettingsFile, new System.Text.Json.JsonSerializerOptions { NumberHandling = System.Text.Json.Serialization.JsonNumberHandling.AllowNamedFloatingPointLiterals })!;
+        Check(saved.TranslateEnabled && saved.GeminiApiKeyProtected is { Length: > 0 } && !saved.GeminiApiKeyProtected.Contains("welcome-key-42"), "Welcome choices are saved at once, key encrypted");
+        s.TranslateEnabled = translate; s.OnlineSubtitles = subs; s.MediaRecognition = recognize; s.TranslateEngine = engine; s.GeminiApiKey = "";
+        SettingsService.SaveNow();
+    }
+
     private static void TestWindows()
     {
         var window = new MainWindow(); window.Show(); Wait(900);
@@ -669,6 +951,9 @@ internal static class Program
         window.Width = 1280; window.Height = 800;
         window.ShowPage("settings"); Wait(400);
         var settingsPage = (SettingsPage)((ContentControl)window.FindName("SettingsHost")).Content;
+        TestUpdates(settingsPage, window);
+        TestWelcome(window);
+        foreach (var page in new[] { "home", "settings", "library", "music" }) { window.ShowPage(page); Wait(300); CheckButtonNames(window, page); }
         Check(settingsPage.HydrogenAssist.IsChecked == true && settingsPage.HydrogenOff.IsChecked != true && settingsPage.HydrogenMain.IsChecked != true,
             "Settings offer Hydrogen as a helper by default");
         settingsPage.HydrogenAssist.BringIntoView(new Rect(0, -200, 1, 400)); Wait(300); Shot(window, "settings-hydrogen");
@@ -700,12 +985,18 @@ internal static class Program
         if (!File.Exists(sample)) throw new FileNotFoundException(@"Test clips are missing: run tests\make-test-media.ps1 or set NAVA_TEST_MEDIA_DIR.", sample);
         window.ShowPage("player"); vm.OpenPaths(new[] { sample });
         Until(() => vm.HasMedia && vm.Duration > 0, "Local H.264 playback starts");
+        Wait(400);
+        foreach (var w in Application.Current.Windows.OfType<Window>().Where(w => w.IsVisible && w.GetType().Name == "PlayerOverlayWindow"))
+            CheckButtonNames(w, "the player controls");
         vm.Seek(4, false); vm.Seek(8, false); vm.Seek(12, true); Wait(600);
         Check(vm.Position >= Math.Min(11, vm.Duration - 1), "Rapid seeking lands on the final requested position");
         var cues = new List<SubtitleCue> { new(0, 20, "زیرنویس ویرایش‌شده") };
         Pump(vm.ApplyEditedSubtitlesAsync(sample, cues)); Wait(250);
         Check(vm.SubtitleTracks.Any(t => t.Title?.Contains(L.T("ویرایش", "Edited")) == true), "Edited subtitle applied as a separate track");
         var loadedEditor = new SubtitleEditorWindow(window); loadedEditor.Show(); Wait(300); Shot(loadedEditor, "subtitle-loaded"); loadedEditor.Close();
+        TestMediaModes(window, vm);
+        TestPlaybackRecovery(vm);
+        TestSubtitleSwitch(vm, sample);
         foreach (var file in new[] { "av1_10bit.mp4", "hevc10_ac3.mkv" })
         {
             var source = Path.Combine(Path.GetDirectoryName(sample)!, file);
@@ -725,7 +1016,328 @@ internal static class Program
         vm.PlayCatalog(new[] { wavePath }); Until(() => vm.HasMedia && !vm.IsResolving && vm.IsAudioOnly, "Dedicated audio playback mode starts");
         vm.Stop(); vm.ClearPlaylist(); vm.ImportQueue(queue); window.Close(); Wait(300);
         Check(File.Exists(AppPaths.PlaylistFile), "Queue saved on shutdown");
+        foreach (var file in new[] { AppPaths.PlaylistFile, AppPaths.HistoryFile, AppPaths.SettingsFile,
+            Path.Combine(AppPaths.DataDir, "media-catalog.json"), Path.Combine(AppPaths.DataDir, "media-progress.json") })
+            Check(File.ReadAllBytes(file).AsSpan().StartsWith("Nava.DPAPI.1"u8) && PrivateStore.Read(file).Length > 0,
+                "Private data encrypted on disk: " + Path.GetFileName(file));
     }
+    private static void TestPrivacy()
+    {
+        SettingsService.Load();
+        Check(!SettingsService.Current.YouTubeUseCookies && !SettingsService.Current.MediaRecognition &&
+            !SettingsService.Current.OnlineSubtitles && !SettingsService.Current.TranslateEnabled, "New profiles require opt-in for automatic content sharing");
+        Check(!SettingsService.Current.ShowRecentFilesOnTaskbar, "Taskbar history is opt-in");
+        var path = Path.Combine(_root, "private.txt");
+        const string marker = "private-test-marker-8176";
+        File.WriteAllText(path, marker);
+        Check(PrivateStore.Read(path) == marker && !File.ReadAllText(path).Contains(marker) &&
+            PrivateStore.Read(path) == marker, "Legacy state upgrades and decrypts under the Windows user");
+        var damaged = File.ReadAllBytes(path);
+        damaged[^1] ^= 1;
+        File.WriteAllBytes(path, damaged);
+        bool refused = false;
+        try { PrivateStore.Read(path); } catch (InvalidDataException) { refused = true; }
+        Check(refused, "Damaged private state rejected");
+        var kept = Directory.GetFiles(_root, "private.unreadable-*.txt");
+        Check(!File.Exists(path) && kept.Length == 1 && File.ReadAllBytes(kept[0]).SequenceEqual(damaged), "Unreadable private state kept aside byte for byte");
+        PrivateStore.Write(path, "fresh");
+        Check(PrivateStore.Read(path) == "fresh", "Saving continues after unreadable private state");
+        var settings = SettingsService.Current;
+        settings.ProxyUrl = "http://user:" + marker + "@example.invalid";
+        settings.GeminiApiKey = marker;
+        settings.YouTubeUseCookies = true;
+        SettingsService.SaveNow();
+        SettingsService.Load();
+        Check(!File.ReadAllText(AppPaths.SettingsFile).Contains(marker) && SettingsService.Current.ProxyUrl == settings.ProxyUrl &&
+            SettingsService.Current.GeminiApiKey == marker, "Protected settings round trip");
+        Check(!Log.Redact($"https://example.invalid/?key={marker}\nAuthorization: Bearer abc123\n{marker}").Contains(marker)
+            && !Log.Redact("Cookie: user=abc123").Contains("abc123") && !Log.Redact("loadfile D:\\test\\film.mp4").Contains("film.mp4"),
+            "Logs redact private links, credentials and local paths");
+        Check(YouTubePage.IsYouTube("https://www.youtube.com/watch?v=abc") && !YouTubePage.IsYouTube("https://exampleyoutube.com/")
+            && !YouTubePage.IsYouTube("http://youtube.com/"), "WebView accepts only HTTPS YouTube origins");
+        var legacy = Path.Combine(AppPaths.DataDir, "youtube-cookies.txt");
+        File.WriteAllText(legacy, marker);
+        YouTubeCookies.Initialize();
+        Check(!File.Exists(legacy) && !File.ReadAllText(Path.Combine(AppPaths.DataDir, "youtube-cookies.dpapi")).Contains(marker),
+            "Legacy cookie jar migrated");
+        var info = new System.Diagnostics.ProcessStartInfo();
+        Check(YouTubeCookies.Attach(info, "https://example.invalid") == null && info.ArgumentList.Count == 0, "No cookies for other origins");
+        using (var lease = YouTubeCookies.Attach(info, "https://www.youtube.com/watch?v=test"))
+            Check(lease != null && File.ReadAllText(info.ArgumentList.Last()) == marker, "Isolated child jar available during use");
+        Check(!File.Exists(info.ArgumentList.Last()), "Child cookie jar removed on disposal");
+        int revision = YouTubeCookies.Revision;
+        YouTubeCookies.Clear();
+        YouTubeCookies.StoreExport(marker, revision);
+        Check(YouTubeCookies.Attach(info, "https://www.youtube.com/") == null, "Sign-out invalidates pending cookie exports");
+        Check(RemoteService.Key.Length == 43 && RemotePage.Page.Contains("X-Nava-Key") &&
+            !RemotePage.Page.Contains("localStorage.setItem") && !RemotePage.Page.Contains("encodeURIComponent(key"), "Phone secret stays out of persistent browser storage and request URLs");
+        Check(QrCode.Encode("http://192.168.111.111:65535/#k=" + RemoteService.Key).Size > 0, "Pairing link fits the QR encoder");
+        SettingsService.Current.GeminiApiKey = "";
+        SettingsService.Current.ProxyUrl = "";
+        SettingsService.Current.YouTubeUseCookies = false;
+        SettingsService.SaveNow();
+    }
+
+    /// <summary>Saved data that cannot be read must never stop later changes from being saved (2.1.2 lost them).</summary>
+    private static void TestStorageRecovery()
+    {
+        PrivateStore.TakeNotices();
+        string Aside(string name) => Directory.GetFiles(AppPaths.DataDir, Path.GetFileNameWithoutExtension(name) + ".unreadable-*" + Path.GetExtension(name)).SingleOrDefault() ?? "";
+
+        // a file another Windows account (or another PC) encrypted
+        var foreign = Path.Combine(AppPaths.DataDir, "check-foreign.json");
+        var garbage = "Nava.DPAPI.1\n"u8.ToArray().Concat(Enumerable.Range(0, 300).Select(i => (byte)(i * 7))).ToArray();
+        File.WriteAllBytes(foreign, garbage);
+        bool threw = false;
+        try { PrivateStore.ReadJson<List<int>>(foreign); } catch (InvalidDataException) { threw = true; }
+        Check(threw && !File.Exists(foreign) && File.ReadAllBytes(Aside("check-foreign.json")).SequenceEqual(garbage),
+            "Undecryptable data is set aside byte for byte, not deleted");
+        PrivateStore.Write(foreign, "[1,2]");
+        Check(PrivateStore.ReadJson<List<int>>(foreign)!.Sum() == 3, "Changes are saved again after unreadable data");
+        var notices = PrivateStore.TakeNotices();
+        Check(notices.Count == 1 && notices[0].File == "check-foreign.json" && notices[0].SetAside, "User is told once that data was set aside");
+
+        // decrypts but is not valid JSON
+        var broken = Path.Combine(AppPaths.DataDir, "check-broken.json");
+        PrivateStore.Write(broken, "{ not json");
+        threw = false;
+        try { PrivateStore.ReadJson<List<int>>(broken); } catch (InvalidDataException) { threw = true; }
+        Check(threw && !File.Exists(broken) && Aside("check-broken.json").Length > 0, "Damaged JSON is set aside too");
+
+        // in use by another program: left untouched, never replaced this session
+        var busy = Path.Combine(AppPaths.DataDir, "check-busy.json");
+        PrivateStore.Write(busy, "[7]");
+        var before = File.ReadAllBytes(busy);
+        using (new FileStream(busy, FileMode.Open, FileAccess.Read, FileShare.None))
+        {
+            threw = false;
+            try { PrivateStore.Read(busy); } catch (IOException) { threw = true; }
+            Check(threw, "A busy file is reported, not read as empty");
+        }
+        threw = false;
+        try { PrivateStore.Write(busy, "[]"); } catch (IOException) { threw = true; }
+        Check(threw && File.ReadAllBytes(busy).SequenceEqual(before), "A busy file is never overwritten with empty data");
+        notices = PrivateStore.TakeNotices();
+        Check(notices.Any(n => n.File == "check-busy.json" && !n.SetAside), "User is told when data could not be opened");
+
+        // caches are rebuilt silently
+        var cache = Path.Combine(AppPaths.SubtitleCacheDir, "check-cache.json");
+        File.WriteAllBytes(cache, garbage);
+        try { PrivateStore.Read(cache); } catch (InvalidDataException) { }
+        Check(!File.Exists(cache) && PrivateStore.TakeNotices().Count == 0, "Unreadable caches are dropped without bothering the user");
+
+        // the reported bug: one key this PC cannot decrypt stopped every later setting from being saved
+        var s = SettingsService.Current;
+        string skin = s.Skin;
+        s.GeminiApiKey = "";
+        s.GeminiApiKeyProtected = Convert.ToBase64String(Enumerable.Range(0, 64).Select(i => (byte)i).ToArray());
+        string foreignCipher = s.GeminiApiKeyProtected;
+        PrivateStore.Write(AppPaths.SettingsFile, System.Text.Json.JsonSerializer.Serialize(s, new System.Text.Json.JsonSerializerOptions { NumberHandling = System.Text.Json.Serialization.JsonNumberHandling.AllowNamedFloatingPointLiterals }));
+        SettingsService.Load();
+        Check(SettingsService.Current.GeminiApiKey == "" && UnreadableCredentials.Labels.Contains("Gemini") && !SettingsService.SavingSuspended,
+            "An unreadable key does not suspend saving");
+        SettingsService.Current.Skin = "ocean";
+        SettingsService.SaveNow();
+        SettingsService.Load();
+        Check(SettingsService.Current.Skin == "ocean", "Settings changed after an unreadable key survive a restart");
+        Check(SettingsService.Current.GeminiApiKeyProtected == foreignCipher, "The unreadable key is kept for the PC that can read it");
+        SettingsService.Current.GeminiApiKey = "new-key-1234";
+        SettingsService.SaveNow();
+        SettingsService.Load();
+        Check(SettingsService.Current.GeminiApiKey == "new-key-1234" && UnreadableCredentials.Labels.Count == 0, "Entering the key again replaces the unreadable one");
+
+        // a settings file this account cannot read at all
+        File.WriteAllBytes(AppPaths.SettingsFile, garbage);
+        SettingsService.Load();
+        Check(!SettingsService.SavingSuspended && SettingsService.IsFirstRun && File.Exists(Aside("settings.json"))
+            && !SettingsService.Current.TranslateEnabled && !SettingsService.Current.MediaRecognition,
+            "Unreadable settings start fresh (online features off) and are kept aside");
+        SettingsService.Current.Skin = "ocean";
+        SettingsService.SaveNow();
+        SettingsService.Load();
+        Check(SettingsService.Current.Skin == "ocean" && !SettingsService.IsFirstRun, "Settings save normally after a fresh start");
+        Check(PrivateStore.TakeNotices().Any(n => n.File == "settings.json" && n.SetAside), "User is told the old settings were set aside");
+
+        SettingsService.Current.Skin = skin;
+        SettingsService.Current.GeminiApiKey = "";
+        SettingsService.SaveNow();
+        foreach (var f in Directory.GetFiles(AppPaths.DataDir, "*.unreadable-*").Concat(Directory.GetFiles(AppPaths.DataDir, "check-*.json")))
+            File.Delete(f);
+    }
+
+    private static void TestPlaybackGuard()
+    {
+        var guard = new AvSyncGuard();
+        Check(!Enumerable.Range(0, 24).Any(i => guard.Sample(i % 2 == 0 ? 0.3 : -0.3, i * 500)),
+            "Alternating jitter never changes the master clock");
+        guard.Reset();
+        Check(!Enumerable.Range(0, 20).Any(i => guard.Sample(0.12, i * 500)), "Small A/V offsets do not trigger recovery");
+        Check(!Enumerable.Range(0, 4).Any(i => guard.Sample(-0.2, 10000 + i * 500)) &&
+            !guard.Sample(null, 12000) && !guard.Sample(double.NaN, 12500) && !guard.Sample(-0.2, 13000),
+            "Missing or invalid A/V measurements interrupt consecutive drift");
+        Check(!Enumerable.Range(0, 3).Any(i => guard.Sample(-0.2, 13500 + i * 500)) &&
+            !guard.Sample(-0.2, 17500), "A monitoring gap invalidates old sync samples");
+        Check(!Enumerable.Range(0, 3).Any(i => guard.Sample(-0.2, 18000 + i * 500)) &&
+            guard.Sample(-0.2, 19500), "Two seconds of sustained drift trigger recovery");
+        guard.Reset();
+        Check(!guard.Sample(-0.2, 20000), "Changing playback state clears drift history");
+
+        using var player = new MpvPlayer(Dispatcher.CurrentDispatcher);
+        player.SetOption("config", "no");
+        player.SetOption("idle", "yes");
+        player.Initialize();
+        int stale = 0;
+        player.PropertyChanged += (_, _) => stale++;
+        player.Observe("pause", NavaPlayer.Interop.MpvNative.Format.Flag);
+        using var started = new CountdownEvent(3);
+        var readers = Enumerable.Range(0, 3).Select(_ => Task.Run(() =>
+        {
+            started.Signal();
+            while (player.GetString("mpv-version") != null)
+            {
+                player.GetFlag("pause");
+                player.GetDouble("speed");
+                player.GetLong("playlist-count");
+            }
+        })).ToArray();
+        Check(started.Wait(5000), "Concurrent native readers started");
+        Thread.Sleep(40); // let the initial property notification queue without pumping the dispatcher
+        Parallel.Invoke(player.Dispose, player.Dispose);
+        Pump(Task.WhenAll(readers), 5000);
+        Wait(80);
+        Check(stale == 0 && player.Handle == IntPtr.Zero && player.Command("stop") < 0 &&
+            !player.SetString("pause", "yes") && player.GetFlag("pause") == null,
+            "Concurrent shutdown retires native reads and queued UI callbacks");
+        using var unused = new MpvPlayer(Dispatcher.CurrentDispatcher);
+        unused.Dispose();
+        Check(unused.Handle == IntPtr.Zero, "Dispose before initialization is safe");
+    }
+
+    private static void TestMediaModes(MainWindow window, PlayerViewModel vm)
+    {
+        Check(PlayerViewModel.InAudioBand(3900, 8000) && !PlayerViewModel.InAudioBand(4000, 8000)
+            && !PlayerViewModel.InAudioBand(9000, 8000), "Low-rate audio excludes bands at and above Nyquist");
+        Check(PlayerViewModel.SelectToneCurve(false, true, "high") == "spline"
+            && PlayerViewModel.SelectToneCurve(false, true, "eco") == "bt.2390"
+            && PlayerViewModel.SelectToneCurve(false, true, "min") == "auto"
+            && PlayerViewModel.SelectToneCurve(false, false, "high") == "auto"
+            && PlayerViewModel.SelectToneCurve(true, false, "high") == "bt.2446a", "HDR mapping, native output and expansion have independent paths");
+        var page = window.Player;
+        var drawer = page.DrawerContent;
+        var audio = (vm.DialogueBoost, vm.LoudnessMode);
+        var picture = (vm.PictureQuality, vm.PictureDetail);
+        double gain = vm.EqBands[4].Gain;
+        vm.EqBands[4].Gain = 4;
+        page.OpenDrawer("audio"); Wait(350);
+        var peer = System.Windows.Automation.Peers.UIElementAutomationPeer.CreatePeerForElement(drawer.AudioNight);
+        Check(peer?.GetAutomationId() == "AudioNight" && peer.GetName() == L.T("شب", "Night"), "Audio mode exposes its localized name and stable automation ID");
+        Check(page.HandleKey(System.Windows.Input.Key.D3, System.Windows.Input.ModifierKeys.Alt)
+            && drawer.AudioNight.IsChecked == true, "Mode shortcut reaches the non-activating overlay");
+        Wait(650);
+        Shot(Window.GetWindow(drawer), "modes-audio");
+        string af = vm.Mpv.GetString("af") ?? "";
+        Check(af.Contains("precision=f64") && af.Contains("latency=1") && af.IndexOf("loudnorm") > af.IndexOf("precision=f64")
+            && af.IndexOf("alimiter") > af.IndexOf("loudnorm") && af.IndexOf("alimiter") == af.LastIndexOf("alimiter"),
+            "One latency-compensated limiter follows EQ and leveling in mpv");
+        drawer.UndoAudio.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Check((vm.DialogueBoost, vm.LoudnessMode) == audio && vm.EqBands[4].Gain == 4, "Undo restores audio mode and preserves manual EQ");
+        vm.EqBands[4].Gain = gain;
+        page.OpenDrawer("video");
+        drawer.VideoCinema.IsChecked = true;
+        Until(() => vm.Mpv.GetString("dscale") == "lanczos" && vm.Mpv.GetString("linear-downscaling") == "yes", "Cinema activates linear-light SDR downscaling");
+        Shot(Window.GetWindow(drawer), "modes-video");
+        var modes = drawer.Anime4KPanel.Children.OfType<RadioButton>().ToList();
+        Check(modes.Count == 7 && modes.All(b => b.ToolTip is string { Length: > 0 and < 64 }),
+            "All anime presets have concise on-demand help");
+        drawer.Anime4KPanel.BringIntoView(new Rect(0, -60, 300, 240));
+        Shot(Window.GetWindow(drawer), "anime-compact");
+        var help = drawer.AnimeHelp;
+        help.RaiseEvent(new System.Windows.Input.MouseEventArgs(System.Windows.Input.Mouse.PrimaryDevice, 0)
+            { RoutedEvent = UIElement.MouseEnterEvent });
+        Wait(120);
+        Check(help.Showing && help.Tip.ActualHeight > 50 && help.Explanation.Contains("ArtCNN"),
+            "Anime hover opens a wrapped contextual help window");
+        Shot(help.Tip, "anime-help");
+        help.RaiseEvent(new System.Windows.Input.MouseEventArgs(System.Windows.Input.Mouse.PrimaryDevice, 0)
+            { RoutedEvent = UIElement.MouseLeaveEvent });
+        Check(!help.Showing, "Leaving the help circle dismisses hover help");
+        Check(page.HandleKey(System.Windows.Input.Key.Tab, System.Windows.Input.ModifierKeys.None) && drawer.Help433.Showing,
+            "Tab reaches help in the active non-activating drawer");
+        Check(page.HandleKey(System.Windows.Input.Key.Tab, System.Windows.Input.ModifierKeys.Shift) && drawer.Help584.Showing && !drawer.Help433.Showing,
+            "Shift+Tab wraps to the last visible topic");
+        Check(page.HandleKey(System.Windows.Input.Key.Escape, System.Windows.Input.ModifierKeys.None)
+            && !drawer.Help584.Showing && drawer.PaneVideo.IsVisible, "Escape dismisses help before closing the panel");
+        drawer.PaneVideo.ScrollToTop();
+        page.HandleKey(System.Windows.Input.Key.Back, System.Windows.Input.ModifierKeys.Alt);
+        Check((vm.PictureQuality, vm.PictureDetail) == picture, "Picture undo is independent from sound");
+        page.CloseDrawer();
+        window.Width = 740; window.Height = 520; Wait(400);
+        Shot(Window.GetWindow(page), "player-compact");
+        Check(Grid.GetRow(page.CenterControls) != Grid.GetRow(page.RightControls), "Compact transport uses a separate row");
+        window.Width = 1280; window.Height = 800; Wait(300);
+    }
+
+    private static void TestPlaybackRecovery(PlayerViewModel vm)
+    {
+        var mpv = vm.Mpv;
+        Until(() => mpv.GetFlag("vo-configured") == true && mpv.GetLong("current-tracks/audio/id") is > 0 &&
+            vm.VideoTracks.Any(t => t.IsSelected) && vm.AudioTracks.Any(t => t.IsSelected),
+            "Renderer and audio track ready for recovery tests");
+        var audio = vm.AudioTracks.Single(t => t.IsSelected);
+        var video = vm.VideoTracks.Single(t => t.IsSelected);
+        Check(mpv.GetFlag("audio-fallback-to-null") == true, "Clock survives loss of all audio endpoints");
+        const string audioFailure = "Could not open/initialize audio device";
+        vm.TestMpvLog("cplayer", audioFailure);
+        Wait(100);
+        vm.SetAudioTrack(null);
+        vm.TestMpvLog("cplayer", audioFailure);
+        Wait(750);
+        Check(mpv.GetLong("current-tracks/audio/id") == null, "A queued output repair respects Audio off");
+        vm.SetAudioTrack(audio);
+        Until(() => mpv.GetLong("current-tracks/audio/id") == audio.Id, "User can re-enable audio");
+        mpv.SetString("aid", "no"); // reproduce a dropped track without an Audio off selection
+        for (int i = 0; i < 10; i++) vm.TestMpvLog("cplayer", audioFailure);
+        Until(() => mpv.GetLong("current-tracks/audio/id") == audio.Id,
+            "A burst of audio failures restores the selected track", 5000);
+        var smooth = vm.SmoothMotion;
+        var auto = vm.SmoothMotionAuto;
+        var delay = mpv.GetDouble("audio-delay") ?? 0;
+        vm.SmoothMotionAuto = false;
+        vm.SmoothMotion = true;
+        mpv.SetDouble("audio-delay", 0.25);
+        Wait(250);
+        Check(mpv.GetString("video-sync") == "display-resample", "Smooth motion starts on the display clock");
+        for (int i = 0; i <= 4; i++) vm.WatchSync(0.25, i * 500);
+        Check(mpv.GetString("video-sync") == "audio" && mpv.GetFlag("interpolation") == false &&
+            mpv.GetDouble("audio-delay") == 0.25 && vm.SmoothMotion && SettingsService.Current.SmoothMotion,
+            "A/V fallback preserves manual delay and the saved motion preference");
+        vm.SmoothMotion = false; vm.SmoothMotion = true;
+        Check(mpv.GetString("video-sync") == "display-resample", "Explicit motion selection overrides timing recovery");
+        vm.SmoothMotion = smooth; vm.SmoothMotionAuto = auto;
+        mpv.SetDouble("audio-delay", delay);
+        Wait(250);
+        vm.TestMpvLog("cplayer", "Could not initialize video chain");
+        Wait(150);
+        Check(!vm.IsRecoveringVideo, "A delayed video error cannot interrupt an already healthy renderer");
+        mpv.SetString("vid", "no");
+        Until(() => mpv.GetFlag("vo-configured") != true && mpv.GetLong("current-tracks/video/id") == null,
+            "Simulated loss releases the actual mpv renderer");
+        vm.TestMpvLog("cplayer", "Could not initialize video chain");
+        Until(() => vm.IsRecoveringVideo, "Video recovery starts after track loss", 3500);
+        Until(() => !vm.IsRecoveringVideo && mpv.GetFlag("vo-configured") == true &&
+            mpv.GetLong("current-tracks/video/id") == video.Id && mpv.GetLong("current-tracks/audio/id") == audio.Id &&
+            !vm.IsAudioOnly, "Renderer is rebuilt with the previous video and audio tracks", 9500);
+
+        mpv.SetString("vid", "no");
+        Until(() => mpv.GetFlag("vo-configured") != true, "Output loss can precede the driver notification");
+        vm.TestMpvLog("vo/gpu-next/d3d11", "DXGI_ERROR_DEVICE_RESET");
+        Until(() => vm.IsRecoveringVideo, "Late device reset starts a repair without a second error log", 3000);
+        vm.Stop();
+        Wait(1350);
+        Check(!vm.HasMedia && !vm.IsRecoveringVideo && mpv.GetLong("current-tracks/video/id") == null,
+            "Stop cancels pending video recovery before the next file");
+    }
+
     private static void TestLiveUpscale(MainWindow window, string file)
     {
         var vm = window.Vm;

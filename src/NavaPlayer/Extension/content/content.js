@@ -1926,39 +1926,24 @@
     } catch { /* ذخیره اختیاری است */ }
   }
 
-  async function loadSettings() {
+  async function readNavaSettings() {
     try {
-      const stored = await chrome.storage.sync.get(DEFAULT_SETTINGS);
-      const localDefaults = { customGlossary: '', secretsMigratedLocal: false };
-      SECRET_SETTING_KEYS.forEach(key => { localDefaults[key] = ''; });
-      const local = await chrome.storage.local.get(localDefaults);
-      if (!local.secretsMigratedLocal) {
-        const migrated = {};
-        SECRET_SETTING_KEYS.forEach(key => {
-          if (!local[key] && stored[key]) migrated[key] = stored[key];
-        });
-        await chrome.storage.local.set({ ...migrated, secretsMigratedLocal: true });
-        await chrome.storage.sync.remove(SECRET_SETTING_KEYS);
-        Object.assign(local, migrated, { secretsMigratedLocal: true });
-      }
-      const localSecrets = {};
-      SECRET_SETTING_KEYS.forEach(key => { localSecrets[key] = local[key] || ''; });
-      state.settings = {
-        ...DEFAULT_SETTINGS, ...stored, ...localSecrets,
-        customGlossary: local.customGlossary
-      };
-      migrateGeminiDefault(state.settings);
-    } catch { /* با پیش‌فرض‌ها ادامه بده */ }
+      return await chrome.runtime.sendMessage({ type: 'NAVA_SYNC_SETTINGS' }) || { enabled: false };
+    } catch { return { enabled: false }; }
   }
 
-  chrome.storage.onChanged.addListener((changes, area) => {
-    if (area !== 'sync' && area !== 'local') return;
-    if (area === 'local') {
-      changes = Object.fromEntries(Object.entries(changes).filter(([key]) =>
-        key === 'customGlossary' || SECRET_SETTING_KEYS.includes(key)
-      ));
-      if (!Object.keys(changes).length) return;
-    }
+  async function loadSettings() {
+    state.settings = { ...DEFAULT_SETTINGS, ...await readNavaSettings() };
+  }
+
+  window.addEventListener('message', async event => {
+    if (event.source !== window || event.origin !== location.origin ||
+        event.data?.__nava !== 'settings-changed' || !state.settings) return;
+    const incoming = await readNavaSettings();
+    const changes = Object.fromEntries(Object.entries(incoming)
+      .filter(([key, value]) => state.settings[key] !== value)
+      .map(([key, value]) => [key, { newValue: value }]));
+    if (!Object.keys(changes).length) return;
     let needRerun = false;
     for (const [key, change] of Object.entries(changes)) {
       if (!(key in state.settings)) continue;

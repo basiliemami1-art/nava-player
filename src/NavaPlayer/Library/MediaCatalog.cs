@@ -78,7 +78,7 @@ public static class MediaCatalog
         try
         {
             var file = IndexFile;
-            var loaded = await Task.Run(() => File.Exists(file) ? JsonSerializer.Deserialize<List<CatalogEntry>>(File.ReadAllText(file)) : null);
+            var loaded = await Task.Run(() => File.Exists(file) ? PrivateStore.ReadJson<List<CatalogEntry>>(file) : null);
             if (loaded != null && Entries.Count == 0 && !_stopping)
             {
                 Entries = loaded;
@@ -344,7 +344,7 @@ public static class MediaCatalog
             lock (IndexWriteGate)
             {
                 if (generation != Volatile.Read(ref _saveGeneration)) return;
-                try { var tmp = file + ".tmp"; File.WriteAllText(tmp, json); File.Move(tmp, file, true); }
+                try { PrivateStore.Write(file, json); }
                 catch (Exception ex) { Log.Warn("catalog save: " + ex.Message); }
             }
         });

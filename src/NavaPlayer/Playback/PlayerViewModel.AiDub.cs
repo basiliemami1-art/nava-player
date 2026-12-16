@@ -59,7 +59,7 @@ public sealed partial class PlayerViewModel
         _dubber.SetVoice(AiDubVoice);
         _dubber.Start(Volume, IsMuted, Speed, IsPaused);
         ApplyAudioFilters(); // the film's sound gets its "duck" control
-        Osd?.Invoke(DubGlyph, L.T("دوبلهٔ هوشمند فارسی روشن شد — با صدای ", "AI voice-over on — voice: ") + AiDubVoiceName);
+        Osd?.Invoke(DubGlyph, L.T("دوبلهٔ هوشمند روشن شد — با صدای ", "AI voice-over on — voice: ") + AiDubVoiceName);
         Log.Info($"ai dub: on, voice={AiDubVoice} duck={AiDubDuck:0.00}");
         _ = PrepareDubSourceAsync();
     }
@@ -88,7 +88,7 @@ public sealed partial class PlayerViewModel
     }
 
     private string DubReadyText() =>
-        L.T("صدای ", "Voice: ") + AiDubVoiceName + (_dubCues != null ? L.T(" · از زیرنویس فارسیِ خود فیلم", " · from the film's own subtitles") : L.T(" · از ترجمهٔ فارسی", " · from the translation"));
+        L.T("صدای ", "Voice: ") + AiDubVoiceName + (_dubCues != null ? L.T(" · از زیرنویس خود فیلم", " · from the film's own subtitles") : L.T(" · از ترجمه", " · from the translation"));
 
     /// <summary>The time on the clock the dub's lines use (the viewer's subtitle offsets included).</summary>
     private double DubClock(double t) => t - SubDelay - (_dubCues == null ? SettingsService.Current.PersianDelay : 0);
@@ -123,7 +123,7 @@ public sealed partial class PlayerViewModel
                      ?? SubtitleTracks.FirstOrDefault(t => t.IsPersian && t.IsText);
             if (fa != null)
             {
-                AiDubStatus = L.T("خواندن زیرنویس فارسی فیلم…", "Reading the film's subtitles…");
+                AiDubStatus = L.T("خواندن زیرنویس فیلم…", "Reading the film's subtitles…");
                 var cues = await LoadTrackCuesAsync(fa);
                 if (gen != _dubGen || !AiDubOn) return;
                 if (cues is { Count: > 0 })
@@ -138,7 +138,7 @@ public sealed partial class PlayerViewModel
                 }
             }
             // nothing Persian to speak yet: the subtitles are translated first
-            AiDubStatus = L.T("آماده‌سازی زیرنویس فارسی برای دوبله…", "Preparing subtitles for the voice-over…");
+            AiDubStatus = L.T("آماده‌سازی زیرنویس ترجمه‌شده برای دوبله…", "Preparing subtitles for the voice-over…");
             await StartPersianAsync(userInitiated: true);
             if (gen != _dubGen || !AiDubOn) return;
         }
@@ -163,7 +163,7 @@ public sealed partial class PlayerViewModel
         if (item == null) return null;
         try
         {
-            if (t.IsExternal && t.ExternalFile is { } f && File.Exists(f)) return await Task.Run(() => SubtitleParser.ParseFile(f));
+            if (t.IsExternal && t.ExternalFile is { } f && File.Exists(f)) return await Task.Run(() => SubtitleParser.ParseFile(f, t.Lang));
             if (!t.IsExternal && item.Kind == MediaKind.File)
             {
                 if (CanReadNatively(item.Source, t))

@@ -162,10 +162,11 @@ public static class DownloadService
     {
         var ffmpeg = YtDlpService.FindFfmpeg();
         var args = BuildArgs(job, ffmpeg);
+        YouTubeCookies.Lease? cookies = null;
         try
         {
             if (!YtDlpService.IsAvailable) YtDlpService.EnsureInstalled();
-            var psi = YtDlpService.CreateStartInfo(args, withNetworkArgs: true, withCookies: YouTubeUrl.IsYouTube(job.Url));
+            var psi = YtDlpService.CreateStartInfo(args, withNetworkArgs: true, withCookies: YouTubeUrl.IsYouTube(job.Url), cookies: out cookies);
             var p = new Process { StartInfo = psi, EnableRaisingEvents = true };
             job.Process = p;
             job.State = DownloadState.Running;
@@ -173,13 +174,14 @@ public static class DownloadService
             var ui = Application.Current.Dispatcher;
             p.OutputDataReceived += (_, e) => { if (e.Data != null) ui.BeginInvoke(() => OnLine(job, e.Data)); };
             p.ErrorDataReceived += (_, e) => { if (e.Data != null) lock (job.Errors) job.Errors.AppendLine(e.Data); };
-            p.Exited += (_, _) => ui.BeginInvoke(() => OnExited(job));
+            p.Exited += (_, _) => { cookies?.Dispose(); ui.BeginInvoke(() => OnExited(job)); };
             p.Start();
             p.BeginOutputReadLine();
             p.BeginErrorReadLine();
         }
         catch (Exception ex)
         {
+            cookies?.Dispose();
             Log.Error("download start failed", ex);
             Finish(job, DownloadState.Failed, L.T("شروع دانلود ممکن نشد: ", "The download couldn't start: ") + ex.Message);
         }

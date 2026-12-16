@@ -1,0 +1,185 @@
+name: Release
+
+# Push a tag such as v2.2.0 (matching <Version> in NavaPlayer.csproj and AppVersion in NavaPlayer.iss).
+# The release is built from source on GitHub's machines, checked, optionally code-signed (SignPath),
+# given build provenance, and left as a DRAFT release for you to review and publish.
+on:
+  push:
+    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing tag to build, e.g. v2.2.0"
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.event.inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Build release
+    runs-on: windows-latest
+    timeout-minutes: 120
+    permissions:
+      contents: write        # create the draft release
+      id-token: write        # build provenance (Sigstore)
+      attestations: write
+      actions: read          # SignPath reads the uploaded artifact
+    env:
+      DOTNET_NOLOGO: true
+      DOTNET_CLI_TELEMETRY_OPTOUT: true
+      TAG: ${{ github.event.inputs.tag || github.ref_name }}
+      SIGNING: ${{ vars.SIGNPATH_ORGANIZATION_ID != '' && secrets.SIGNPATH_API_TOKEN != '' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.TAG }}
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Version from tag
+        id: v
+        shell: pwsh
+        run: |
+          if ($env:TAG -notmatch '^v(\d+\.\d+\.\d+)$') { throw "Tag '$env:TAG' is not vX.Y.Z" }
+          "version=$($Matches[1])" >> $env:GITHUB_OUTPUT
+
+      - name: Cache pinned downloads
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/nava-deps
+          key: nava-release-deps-${{ hashFiles('.github/scripts/fetch-deps.ps1') }}
+
+      - name: Fetch libmpv, yt-dlp, QuickJS and Inno Setup (SHA-256 pinned)
+        shell: pwsh
+        run: .github/scripts/fetch-deps.ps1 -Tools -Inno -Cache "$env:RUNNER_TEMP/nava-deps"
+
+      - name: Publish the program
+        shell: pwsh
+        run: .github/scripts/build-release.ps1 -Version ${{ steps.v.outputs.version }} -Stage publish
+
+      # ---------------------------------------------------------------- optional code signing (SignPath)
+      - name: Upload program files for signing
+        if: env.SIGNING == 'true'
+        id: unsigned-app
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: unsigned-app
+          path: dist/app-${{ steps.v.outputs.version }}/
+          retention-days: 1
+
+      - name: Sign program files
+        if: env.SIGNING == 'true'
+        uses: signpath/github-action-submit-signing-request@a2c5b60d9c75f073142b653c354b632eedce097b # v3.2
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG || 'nava-player' }}
+          signing-policy-slug: ${{ vars.SIGNPATH_POLICY_SLUG || 'release-signing' }}
+          artifact-configuration-slug: app
+          github-artifact-id: ${{ steps.unsigned-app.outputs.artifact-id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 2400   # each release waits for your approval in SignPath
+          output-artifact-directory: dist/app-${{ steps.v.outputs.version }}
+
+      - name: Build installer, portable ZIP and checksums
+        shell: pwsh
+        run: .github/scripts/build-release.ps1 -Version ${{ steps.v.outputs.version }} -Stage package
+
+      - name: Upload installer for signing
+        if: env.SIGNING == 'true'
+        id: unsigned-setup
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: unsigned-setup
+          path: dist/NavaPlayer-Setup-${{ steps.v.outputs.version }}.exe
+          retention-days: 1
+
+      - name: Sign installer
+        if: env.SIGNING == 'true'
+        uses: signpath/github-action-submit-signing-request@a2c5b60d9c75f073142b653c354b632eedce097b # v3.2
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG || 'nava-player' }}
+          signing-policy-slug: ${{ vars.SIGNPATH_POLICY_SLUG || 'release-signing' }}
+          artifact-configuration-slug: installer
+          github-artifact-id: ${{ steps.unsigned-setup.outputs.artifact-id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 2400   # each release waits for your approval in SignPath
+          output-artifact-directory: dist
+
+      - name: Check signatures and refresh checksums
+        if: env.SIGNING == 'true'
+        shell: pwsh
+        run: |
+          $v = "${{ steps.v.outputs.version }}"
+          foreach ($f in "dist/NavaPlayer-Setup-$v.exe", "dist/app-$v/NavaPlayer.exe") {
+            $s = Get-AuthenticodeSignature $f
+            if ($s.Status -ne 'Valid') { throw "$f is not validly signed: $($s.Status) $($s.StatusMessage)" }
+            Write-Host "$f signed by $($s.SignerCertificate.Subject)"
+          }
+          .github/scripts/build-release.ps1 -Version $v -Stage package   # ZIP and checksums from the signed files
+
+      # ---------------------------------------------------------------- winget manifests (submitted separately)
+      - name: Write winget manifests
+        shell: pwsh
+        run: |
+          $v = "${{ steps.v.outputs.version }}"
+          $sha = (Get-FileHash "dist/NavaPlayer-Setup-$v.exe" -Algorithm SHA256).Hash
+          packaging/winget/New-WingetManifests.ps1 -Version $v -InstallerSha256 $sha -Out "dist/winget"
+
+      - name: Keep winget manifests
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: winget-manifests-${{ steps.v.outputs.version }}
+          path: dist/winget/
+
+      # ---------------------------------------------------------------- provenance and draft release
+      - name: Build provenance
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: |
+            dist/NavaPlayer-Setup-${{ steps.v.outputs.version }}.exe
+            dist/NavaPlayer-Portable-${{ steps.v.outputs.version }}.zip
+
+      - name: Release notes
+        shell: pwsh
+        run: |
+          $v = "${{ steps.v.outputs.version }}"
+          $notes = "docs/release-notes/$v.md"
+          $body = if (Test-Path $notes) { Get-Content $notes -Raw } else { "Nava Player $v" }
+          $sums = Get-Content "dist/SHA256SUMS-$v.txt" -Raw
+          $signed = if ($env:SIGNING -eq 'true') { "Both files are code-signed. Free code signing provided by SignPath.io, certificate by SignPath Foundation ([code signing policy](https://github.com/${env:GITHUB_REPOSITORY}#code-signing-policy))." } else { "These files are not code-signed yet, so Windows SmartScreen may warn before the first run." }
+          @"
+          $body
+
+          <details><summary>Checksums and provenance</summary>
+
+          ``````
+          $sums
+          ``````
+          $signed Built from tag ``$env:TAG`` by GitHub Actions; verify the build with
+          ``gh attestation verify NavaPlayer-Setup-$v.exe --repo ${{ github.repository }}``.
+          </details>
+          "@ | Set-Content dist/release-body.md -Encoding utf8
+
+      - name: Draft the GitHub release
+        uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
+        with:
+          tag_name: ${{ env.TAG }}
+          name: Nava Player ${{ steps.v.outputs.version }}
+          body_path: dist/release-body.md
+          draft: true
+          fail_on_unmatched_files: true
+          files: |
+            dist/NavaPlayer-Setup-${{ steps.v.outputs.version }}.exe
+            dist/NavaPlayer-Portable-${{ steps.v.outputs.version }}.zip
+            dist/SHA256SUMS-${{ steps.v.outputs.version }}.txt

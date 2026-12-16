@@ -31,7 +31,7 @@
                         <TextBlock x:Name="VideoName" Style="{StaticResource Dim}" FontSize="12" TextTrimming="CharacterEllipsis" Margin="0,2,0,0" c:Bidi.Auto="Right" />
                     </StackPanel>
                 </StackPanel>
-                <Button Style="{StaticResource IconButton}" Content="&#xE8BB;" FontSize="11" HorizontalAlignment="Right" VerticalAlignment="Top" Click="OnClose" />
+                <Button Style="{StaticResource IconButton}" Content="&#xE8BB;" ToolTip="{l:T 'بستن', 'Close'}" FontSize="11" HorizontalAlignment="Right" VerticalAlignment="Top" Click="OnClose" />
             </Grid>
 
             <!-- what to look for -->

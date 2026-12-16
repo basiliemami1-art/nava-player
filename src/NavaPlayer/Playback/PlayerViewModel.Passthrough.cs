@@ -98,6 +98,10 @@ public sealed partial class PlayerViewModel
         if (want != _spdif)
         {
             _spdif = want;
+            OnPropertyChanged(nameof(AudioFormatHint));
+            OnPropertyChanged(nameof(DialogueState));
+            _spdifCheck++;
+            UpdateSmoothMotionState();
             _spdifActive = false;
             if (want != null)
             {
@@ -123,6 +127,7 @@ public sealed partial class PlayerViewModel
         if (!HasMedia) return;
         var id = Mpv.GetString("current-tracks/audio/id");
         if (string.IsNullOrEmpty(id)) return;
+        int epoch = _playbackEpoch;
         _spdifReloading = true;
         try
         {
@@ -135,6 +140,7 @@ public sealed partial class PlayerViewModel
             _ = _ui.BeginInvoke(async () =>
             {
                 await Task.Delay(350);
+                if (epoch != _playbackEpoch || _healthClosed) return;
                 _spdifReloading = false;
                 UpdatePassthrough(); // whatever changed meanwhile (another file, another track) is looked at now
             }, DispatcherPriority.Background);

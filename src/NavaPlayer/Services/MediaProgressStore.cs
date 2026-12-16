@@ -15,7 +15,7 @@ public static class MediaProgressStore
     {
         try
         {
-            if (File.Exists(FilePath)) _items = (JsonSerializer.Deserialize<List<Progress>>(File.ReadAllText(FilePath)) ?? new()).GroupBy(p => HistoryService.KeyFor(p.Source)).ToDictionary(g => g.Key, g => g.OrderByDescending(p => p.LastPlayed).First(), StringComparer.Ordinal);
+            if (File.Exists(FilePath)) _items = (PrivateStore.ReadJson<List<Progress>>(FilePath) ?? new()).GroupBy(p => HistoryService.KeyFor(p.Source)).ToDictionary(g => g.Key, g => g.OrderByDescending(p => p.LastPlayed).First(), StringComparer.Ordinal);
             foreach (var history in HistoryService.Items) Remember(history);
         }
         catch (Exception ex) { Log.Warn("library progress load: " + ex.Message); }
@@ -42,7 +42,7 @@ public static class MediaProgressStore
     {
         lock (Gate)
         {
-            try { var tmp = FilePath + ".tmp"; File.WriteAllText(tmp, JsonSerializer.Serialize(_items.Values.OrderByDescending(p => p.LastPlayed).Take(20000))); File.Move(tmp, FilePath, true); }
+            try { PrivateStore.Write(FilePath, JsonSerializer.Serialize(_items.Values.OrderByDescending(p => p.LastPlayed).Take(20000))); }
             catch (Exception ex) { Log.Warn("library progress save: " + ex.Message); }
         }
     }

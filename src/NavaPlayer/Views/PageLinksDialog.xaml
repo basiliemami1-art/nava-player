@@ -28,7 +28,7 @@
                         <TextBlock x:Name="PageTitle" Style="{StaticResource Dim}" FontSize="12" TextTrimming="CharacterEllipsis" Margin="0,2,0,0" c:Bidi.Auto="Right" />
                     </StackPanel>
                 </StackPanel>
-                <Button Style="{StaticResource IconButton}" Content="&#xE8BB;" FontSize="11" HorizontalAlignment="Right" VerticalAlignment="Top" Click="OnCancel" />
+                <Button Style="{StaticResource IconButton}" Content="&#xE8BB;" ToolTip="{l:T 'بستن', 'Close'}" FontSize="11" HorizontalAlignment="Right" VerticalAlignment="Top" Click="OnCancel" />
             </Grid>
 
             <StackPanel Grid.Row="1" Margin="0,16,0,0">

@@ -61,6 +61,7 @@ public sealed class AppSettings
     public Dictionary<string, string> Anime4KShows { get; set; } = new();
     /// <summary>Old-film restore chosen per series, film or file: on | off (missing = automatic).</summary>
     public Dictionary<string, string> FilmRestoreShows { get; set; } = new();
+    public bool ShowRecentFilesOnTaskbar { get; set; }
     public bool ResumePlayback { get; set; } = true;
     /// <summary>Thumbnail above the seek bar while hovering (local files and YouTube).</summary>
     public bool SeekPreview { get; set; } = true;
@@ -174,7 +175,13 @@ public sealed class AppSettings
     /// </summary>
     public string HydrogenMode { get; set; } = "assist";
     public string TranslationStyle { get; set; } = "auto";
-    public string CustomGlossary { get; set; } = "";
+    public string CustomGlossary { get; set; } = ""; // legacy single-language glossary
+    public Dictionary<string, string> Glossaries { get; set; } = new();
+    [JsonIgnore] public string ActiveGlossary
+    {
+        get => Glossaries.GetValueOrDefault(TargetLanguage.Code, "");
+        set => Glossaries[TargetLanguage.Code] = value;
+    }
     public double PersianFontSize { get; set; } = 30;
     public bool PersianBackground { get; set; } = true;
     /// <summary>The Persian subtitle's text colour (#AARRGGBB).</summary>
@@ -209,7 +216,7 @@ public sealed class AppSettings
     public int YouTubeMaxHeight { get; set; }
     /// <summary>The old fixed 1080 default became "auto" once (v1.3.12).</summary>
     public bool QualityAutoMigrated { get; set; }
-    public bool YouTubeUseCookies { get; set; } = true;
+    public bool YouTubeUseCookies { get; set; }
     public bool YouTubeAltSignIn { get; set; }
     /// <summary>Skip community-marked sponsor segments (sponsor.ajay.app, k-anonymous hash prefix lookup).</summary>
     public bool SponsorBlock { get; set; }
@@ -249,6 +256,14 @@ public static class SettingsService
 
     private static readonly byte[] Entropy = Encoding.UTF8.GetBytes("NavaPlayer.v1");
     private static Timer? _saveTimer;
+    private static readonly object SaveGate = new();
+    private static bool _preserveSettings;
+
+    /// <summary>No settings file existed when Nava started (a new installation).</summary>
+    public static bool IsFirstRun { get; private set; }
+
+    /// <summary>The settings file could not be opened this session, so changes are not saved until Nava restarts.</summary>
+    public static bool SavingSuspended => _preserveSettings;
 
     public static AppSettings Current { get; private set; } = new();
 
@@ -256,30 +271,55 @@ public static class SettingsService
 
     public static void Load()
     {
+        _preserveSettings = false;
+        UnreadableCredentials.Clear();
         bool existed = File.Exists(AppPaths.SettingsFile);
+        bool fresh = !existed;
         try
         {
-            if (existed)
-            {
-                var s = JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(AppPaths.SettingsFile), Json);
-                if (s != null) Current = s;
-            }
+            if (existed && PrivateStore.ReadJson<AppSettings>(AppPaths.SettingsFile, Json) is { } s) Current = s;
+        }
+        catch (InvalidDataException ex)
+        {
+            // PrivateStore moved the unreadable file aside (or left it untouched if it could not):
+            // start from defaults, and keep saving unless the original is still in place.
+            Log.Error("settings could not be read; starting with defaults", ex);
+            Current = new AppSettings();
+            fresh = true;
+            _preserveSettings = File.Exists(AppPaths.SettingsFile);
         }
         catch (Exception ex)
         {
-            Log.Error("settings load failed; using defaults", ex);
+            // Busy or access denied: the original stays in place, so this session must not replace it.
+            _preserveSettings = true;
+            Log.Error("settings load failed; preserving the original file", ex);
             Current = new AppSettings();
+            fresh = true;
         }
 
-        Current.GeminiApiKey = Unprotect(Current.GeminiApiKeyProtected);
-        Current.CerebrasApiKey = Unprotect(Current.CerebrasApiKeyProtected);
-        Current.GroqApiKey = Unprotect(Current.GroqApiKeyProtected);
-        Current.TmdbApiKey = Unprotect(Current.TmdbApiKeyProtected);
-        Current.SubdlApiKey = Unprotect(Current.SubdlApiKeyProtected);
-        Current.SubSourceApiKey = Unprotect(Current.SubSourceApiKeyProtected);
-        foreach (var s in Current.IptvSources) s.Password = Unprotect(s.PasswordProtected);
+        if (fresh)
+        {
+            // Starting playback does not imply consent to submit titles, dialogue or audio.
+            Current.MediaRecognition = Current.TranslateEnabled = Current.OnlineSubtitles = false;
+        }
+        // a new installation, or a fresh start after unreadable settings were set aside (not when merely busy)
+        IsFirstRun = fresh && !_preserveSettings;
+        Current.GeminiApiKey = Unprotect(Current.GeminiApiKeyProtected, "Gemini");
+        Current.CerebrasApiKey = Unprotect(Current.CerebrasApiKeyProtected, "Cerebras");
+        Current.GroqApiKey = Unprotect(Current.GroqApiKeyProtected, "Groq");
+        Current.TmdbApiKey = Unprotect(Current.TmdbApiKeyProtected, "TMDB");
+        Current.SubdlApiKey = Unprotect(Current.SubdlApiKeyProtected, "SubDL");
+        Current.SubSourceApiKey = Unprotect(Current.SubSourceApiKeyProtected, "SubSource");
+        foreach (var s in Current.IptvSources) s.Password = Unprotect(s.PasswordProtected, s.Name is { Length: > 0 } n ? n : "IPTV");
         // a new install starts in English; settings from before the English interface were Persian
-        if (Current.UiLanguage is not ("en" or "fa")) Current.UiLanguage = existed ? "fa" : "en";
+        if (Current.UiLanguage is not ("en" or "fa")) Current.UiLanguage = existed && !fresh ? "fa" : "en";
+        Current.Glossaries ??= new();
+        if (!string.IsNullOrWhiteSpace(Current.CustomGlossary))
+        {
+            // Preserve a user's single glossary in the language selected at upgrade.
+            Current.Glossaries.TryAdd(string.IsNullOrEmpty(Current.TranslateTo) ? Current.UiLanguage : Current.TranslateTo, Current.CustomGlossary);
+            Current.CustomGlossary = "";
+        }
         if (Current.Equalizer is not { Length: 10 }) Current.Equalizer = new double[10];
         if (Current.TranslateEngine is not ("instant" or "gemini" or "google")) Current.TranslateEngine = "instant";
         if (Current.GeminiThinking is not ("low" or "medium")) Current.GeminiThinking = "low";
@@ -320,24 +360,28 @@ public static class SettingsService
 
     public static void SaveNow()
     {
+        if (_preserveSettings) return;
+        lock (SaveGate)
         try
         {
-            Current.GeminiApiKeyProtected = Protect(Current.GeminiApiKey);
-            Current.CerebrasApiKeyProtected = Protect(Current.CerebrasApiKey);
-            Current.GroqApiKeyProtected = Protect(Current.GroqApiKey);
-            Current.TmdbApiKeyProtected = Protect(Current.TmdbApiKey);
-            Current.SubdlApiKeyProtected = Protect(Current.SubdlApiKey);
-            Current.SubSourceApiKeyProtected = Protect(Current.SubSourceApiKey);
-            foreach (var s in Current.IptvSources) s.PasswordProtected = s.Password.Length > 0 ? Protect(s.Password) : null;
-            var tmp = AppPaths.SettingsFile + ".tmp";
-            File.WriteAllText(tmp, JsonSerializer.Serialize(Current, Json));
-            File.Move(tmp, AppPaths.SettingsFile, true);
+            // A key this PC cannot decrypt keeps its saved copy until the user enters a new one,
+            // so moving back to the computer that saved it still works.
+            Current.GeminiApiKeyProtected = Protect(Current.GeminiApiKey) ?? Kept(Current.GeminiApiKeyProtected);
+            Current.CerebrasApiKeyProtected = Protect(Current.CerebrasApiKey) ?? Kept(Current.CerebrasApiKeyProtected);
+            Current.GroqApiKeyProtected = Protect(Current.GroqApiKey) ?? Kept(Current.GroqApiKeyProtected);
+            Current.TmdbApiKeyProtected = Protect(Current.TmdbApiKey) ?? Kept(Current.TmdbApiKeyProtected);
+            Current.SubdlApiKeyProtected = Protect(Current.SubdlApiKey) ?? Kept(Current.SubdlApiKeyProtected);
+            Current.SubSourceApiKeyProtected = Protect(Current.SubSourceApiKey) ?? Kept(Current.SubSourceApiKeyProtected);
+            foreach (var s in Current.IptvSources) s.PasswordProtected = s.Password.Length > 0 ? Protect(s.Password) : Kept(s.PasswordProtected);
+            PrivateStore.Write(AppPaths.SettingsFile, JsonSerializer.Serialize(Current, Json));
         }
         catch (Exception ex)
         {
             Log.Error("settings save failed", ex);
         }
     }
+
+    private static string? Kept(string? cipher) => cipher != null && UnreadableCredentials.ContainsCipher(cipher) ? cipher : null;
 
     private static string? Protect(string? plain)
     {
@@ -346,7 +390,7 @@ public static class SettingsService
         return Convert.ToBase64String(data);
     }
 
-    private static string Unprotect(string? cipher)
+    private static string Unprotect(string? cipher, string label)
     {
         if (string.IsNullOrEmpty(cipher)) return "";
         try
@@ -354,9 +398,22 @@ public static class SettingsService
             var data = ProtectedData.Unprotect(Convert.FromBase64String(cipher), Entropy, DataProtectionScope.CurrentUser);
             return Encoding.UTF8.GetString(data);
         }
-        catch
+        catch (Exception ex) when (ex is CryptographicException or FormatException)
         {
+            UnreadableCredentials.Add(label, cipher);
+            Log.Warn($"A saved {label} credential could not be decrypted on this PC; it is kept until a new one is entered.");
             return "";
         }
     }
+}
+
+/// <summary>Saved keys and passwords that this Windows account cannot decrypt (shown once, then entered again).</summary>
+public static class UnreadableCredentials
+{
+    private static readonly List<(string Label, string Cipher)> Items = new();
+    internal static void Add(string label, string cipher) { lock (Items) Items.Add((label, cipher)); }
+    internal static void Clear() { lock (Items) Items.Clear(); }
+    internal static bool ContainsCipher(string cipher) { lock (Items) return Items.Any(i => i.Cipher == cipher); }
+    /// <summary>Names of the services whose saved key could not be read, e.g. "Gemini".</summary>
+    public static IReadOnlyList<string> Labels { get { lock (Items) return Items.Select(i => i.Label).Distinct().ToList(); } }
 }

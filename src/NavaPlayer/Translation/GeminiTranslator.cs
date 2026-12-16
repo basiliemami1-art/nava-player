@@ -6,6 +6,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using NavaPlayer.Services;
+using NavaPlayer.Subtitles;
 
 namespace NavaPlayer.Translation;
 
@@ -31,6 +32,7 @@ public sealed class GlossaryEntry
 
 public sealed class TranslationContext
 {
+    public TargetLang Target { get; init; } = TargetLanguage.Current;
     public string Title { get; init; } = "";
     public string SourceLangName { get; init; } = "the source language";
     public string? Topic { get; set; }
@@ -72,7 +74,8 @@ public static class GeminiTranslator
     });
 
     /// <summary>The system prompt for the chosen target language (the Persian one has extra orthography rules).</summary>
-    private static string SystemPrompt => TargetLanguage.IsFa ? SystemPromptFa : SystemPromptFor(TargetLanguage.Name);
+    internal static string SystemPrompt(TargetLang target) =>
+        (target.Code == "fa" ? SystemPromptFa : SystemPromptFor(target.Name)) + "\n" + SubtitleLanguage.WritingGuide(target);
 
     private static string SystemPromptFor(string lang) => string.Join("\n", new[]
     {
@@ -87,7 +90,7 @@ public static class GeminiTranslator
         $"Before returning, check every id for complete meaning, negation, numbers, terminology and fluent {lang}. Output no analysis or notes.",
     });
 
-    public static string LangName(string? code) => (code ?? "").ToLowerInvariant() switch
+    public static string LangName(string? code) => TargetLanguage.FromTag(code)?.Name ?? ((code ?? "").ToLowerInvariant() switch
     {
         "" or "auto" or "und" => "the source language",
         "en" or "eng" => "English", "de" or "ger" or "deu" => "German", "fr" or "fre" or "fra" => "French",
@@ -97,7 +100,7 @@ public static class GeminiTranslator
         "hi" or "hin" => "Hindi", "nl" or "dut" or "nld" => "Dutch", "sv" or "swe" => "Swedish",
         "pl" or "pol" => "Polish", "uk" or "ukr" => "Ukrainian", "id" or "ind" => "Indonesian",
         var c => c,
-    };
+    });
 
     // ------------------------------------------------------------------ translate
 
@@ -199,7 +202,8 @@ public static class GeminiTranslator
             ["propertyOrdering"] = new JsonArray("translations"),
         };
 
-        var parsed = await engine.CallAsync(SystemPrompt, user, schema, ct);
+        var parsed = await engine.CallAsync(SystemPrompt(ctx.Target), user, schema, ct);
+        ct.ThrowIfCancellationRequested();
         var list = parsed?["translations"] as JsonArray ?? parsed as JsonArray;
         if (list == null) throw new GeminiException(GeminiErrorKind.Other, L.T($"ساختار پاسخ {engine.Label} نامعتبر بود", $"{engine.Label}'s reply had an invalid structure"));
 
@@ -211,7 +215,7 @@ public static class GeminiTranslator
             if (!int.TryParse(o["id"]?.ToString(), out var id) || id < 1 || id > texts.Count) continue;
             if (!seen.Add(id)) { outArr[id - 1] = null; continue; }
             var t = o["text"]?.ToString().Trim();
-            if (!string.IsNullOrEmpty(t)) outArr[id - 1] = TargetLanguage.Normalize(t);
+            if (!string.IsNullOrEmpty(t)) outArr[id - 1] = TargetLanguage.Normalize(t, ctx.Target);
         }
 
         var missing = Enumerable.Range(0, texts.Count).Where(i => outArr[i] == null).ToList();
@@ -259,7 +263,7 @@ public static class GeminiTranslator
     /// <summary>One request that extracts topic, register and a consistent terminology glossary.</summary>
     public static async Task BuildGlossaryAsync(string sample, TranslationContext ctx, CancellationToken ct)
     {
-        var lang = TargetLanguage.Name;
+        var lang = ctx.Target.Name;
         var sys = $"You are a professional translation project manager preparing a {lang} " +
                   "localization of a video. You analyze the transcript and produce a terminology " +
                   "glossary so that the whole subtitle track stays consistent and accurate.";
@@ -277,9 +281,9 @@ public static class GeminiTranslator
             $"\"fa\" is the single {lang} rendering that must be used consistently everywhere " +
             "(transliterate names; keep well-known technical terms in Latin script if that is " +
             $"what {lang} speakers actually use)." +
-            (TargetLanguage.IsFa ? " Follow Persian orthography (ک/ی, نیم‌فاصله).\n" : "\n") +
+            " " + SubtitleLanguage.WritingGuide(ctx.Target) + "\n" +
             "- If there is no meaningful terminology, return an empty glossary array.\n" +
-            (TargetLanguage.IsFa
+            (ctx.Target.Code == "fa"
                 ? "- \"address\": for films and series, who addresses whom with تو (close, family, friends, to children) and who with شما " +
                   "(strangers, superiors, elders, polite distance), as short notes like \"Tom→Anna: تو; Anna→Mr. Hale: شما\"; "
                 : $"- \"address\": for films and series, who addresses whom with the familiar and who with the polite form of address in {lang} " +
@@ -426,8 +430,8 @@ public static class GeminiTranslator
             sb.Append("Translate all ambiguous words according to THIS domain.\n");
         }
         var register = ctx.Style is "formal" or "casual" ? ctx.Style : ctx.Register;
-        var lang = TargetLanguage.Name;
-        if (TargetLanguage.IsFa)
+        var lang = ctx.Target.Name;
+        if (ctx.Target.Code == "fa")
         {
             if (ctx.Style == "literary") sb.Append("Style: literary — polished, expressive and eloquent Persian (ادبی و شیوا), still short enough to read as subtitles; keep the characters' tone.\n");
             else if (register == "formal") sb.Append("Speaker register: formal — use formal Persian (فارسی رسمی).\n");
@@ -464,7 +468,7 @@ public static class GeminiTranslator
 
         sb.Append("\nTranslate these ").Append(texts.Count).Append(" subtitle lines into natural ").Append(lang).Append(".\n");
         sb.Append("Respond with a single json object in exactly this shape — no markdown, no code fences:\n");
-        sb.Append(TargetLanguage.IsFa
+        sb.Append(ctx.Target.Code == "fa"
             ? "{\"translations\": [{\"id\": 1, \"text\": \"ترجمهٔ خط ۱\"}, {\"id\": 2, \"text\": \"ترجمهٔ خط ۲\"}]}\n"
             : "{\"translations\": [{\"id\": 1, \"text\": \"<line 1 translated>\"}, {\"id\": 2, \"text\": \"<line 2 translated>\"}]}\n");
         sb.Append("Return exactly ").Append(texts.Count).Append(" entries, one per input line, where \"id\" is that line's number below.\n\n");
@@ -589,15 +593,16 @@ public static class GeminiTranslator
     /// <summary>A line heard in an audio clip: seconds from the clip's start, the words as spoken, and in Persian.</summary>
     public sealed record SpeechLine(double Start, double End, string Text, string Fa);
 
-    private static string SpeechPrompt => string.Join("\n", new[]
+    private static string SpeechPrompt(TargetLang target) => string.Join("\n", new[]
     {
-        $"You are a professional subtitler for {TargetLanguage.Name} viewers.",
+        $"You are a professional subtitler for {target.Name} viewers.",
         "You receive an audio clip cut from a video. Write subtitles for ALL speech in it.",
         "Rules:",
         "- One entry per subtitle line: at most two short sentences, at most about 7 seconds, split at natural pauses.",
         "- start and end are seconds from the beginning of THIS clip (decimals allowed), matching when the words are actually spoken.",
         "- text = the words exactly as spoken, in the spoken language.",
-        $"- fa = a natural, fluent {TargetLanguage.Name} subtitle for that line (if the speech is already {TargetLanguage.Name}, fa = the same words, correctly spelled).",
+        $"- fa = a natural, fluent {target.Name} subtitle for that line (if the speech is already {target.Name}, fa = the same words, correctly spelled).",
+        SubtitleLanguage.WritingGuide(target),
         "- Skip music, songs, background noise and silence; do not describe sounds.",
         "- Return an empty list when nobody speaks.",
     });
@@ -627,7 +632,9 @@ public static class GeminiTranslator
         var media = new JsonObject { ["inline_data"] = new JsonObject { ["mime_type"] = mime, ["data"] = Convert.ToBase64String(audio) } };
         var user = (title.Length > 0 ? "Video title: " + (title.Length > 200 ? title[..200] : title) + "\n" : "") +
                    $"The clip is {clipLength.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture)} seconds long. Write its subtitles as json: {{\"lines\": [{{\"start\": 1.2, \"end\": 3.8, \"text\": \"...\", \"fa\": \"...\"}}]}}";
-        var parsed = await CallWithRetryAsync(SpeechPrompt, user, schema, ct, media);
+        var target = TargetLanguage.Current;
+        var parsed = await CallWithRetryAsync(SpeechPrompt(target), user, schema, ct, media);
+        ct.ThrowIfCancellationRequested();
         var list = parsed?["lines"] as JsonArray ?? parsed as JsonArray;
         var result = new List<SpeechLine>();
         if (list == null) return result;
@@ -636,7 +643,7 @@ public static class GeminiTranslator
             if (item is not JsonObject o) continue;
             double start = o["start"]?.GetValue<double>() ?? -1, end = o["end"]?.GetValue<double>() ?? -1;
             var text = o["text"]?.ToString().Trim() ?? "";
-            var fa = TargetLanguage.Normalize(o["fa"]?.ToString().Trim() ?? "");
+            var fa = TargetLanguage.Normalize(o["fa"]?.ToString().Trim() ?? "", target);
             if (start < 0 || fa.Length == 0 || start > clipLength + 1) continue;
             if (end <= start) end = start + Math.Clamp(fa.Length / 12.0, 1.2, 6);
             result.Add(new SpeechLine(start, Math.Min(end, start + 9), text, fa));
@@ -830,19 +837,19 @@ public static class PersianText
     // Machine translation often writes «فیل ها» / «می رود»; Persian orthography wants a ZWNJ.
     private static readonly Regex Suffix = new(@"(?<=[؀-ۿ]) (ها|های|هایی|هایم|هایت|هایش|هایمان|هایتان|هایشان|تر|ترین|ای)(?=$|[\s.،؛!؟:»)\]])", RegexOptions.Compiled);
     private static readonly Regex Prefix = new(@"(?<=^|[\s«(\[])(ن?می) (?=[؀-ۿ]{2,})", RegexOptions.Compiled);
-    private static readonly Regex SpaceBeforePunct = new(@"\s+([،؛؟!.:])", RegexOptions.Compiled);
+    private static readonly Regex SpaceBeforePunct = new(@"[ \t]+([،؛؟!.:])", RegexOptions.Compiled);
 
     public static string Normalize(string s)
     {
         s = s.Replace('ك', 'ک').Replace('ي', 'ی').Replace('ى', 'ی')
              .Replace("‌ ", " ").Replace(" ‌", " ");
-        s = Suffix.Replace(s, "‌$1");
-        s = Prefix.Replace(s, "$1‌");
         s = SpaceBeforePunct.Replace(s, "$1");
         s = LatinPunct.Replace(s, m => m.Value switch { "," => "،", "?" => "؟", _ => "؛" });
+        s = Suffix.Replace(s, "‌$1");
+        s = Prefix.Replace(s, "$1‌");
         return s.Trim();
     }
 
     // Only punctuation that follows Persian text; numbers such as 1,000 stay untouched.
-    private static readonly Regex LatinPunct = new(@"(?<=[؀-ۿ‌»)])[,?;]", RegexOptions.Compiled);
+    private static readonly Regex LatinPunct = new(@"(?<=[\u0621-\u063A\u0641-\u065F\u0671-\u06D3‌»])[,?;]", RegexOptions.Compiled);
 }

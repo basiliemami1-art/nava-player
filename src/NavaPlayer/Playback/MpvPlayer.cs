@@ -17,13 +17,43 @@ public sealed unsafe class MpvPlayer : IDisposable
     private readonly Dispatcher _dispatcher;
     private readonly Thread _eventThread;
     private readonly Dictionary<ulong, string> _observed = new();
-    private readonly Dictionary<string, object?> _pendingProps = new();
+    private Dictionary<string, object?> _pendingProps = new();
     private readonly object _pendingLock = new();
     private bool _flushScheduled;
     private ulong _nextObserveId = 1;
     private volatile bool _disposed;
 
-    public IntPtr Handle { get; private set; }
+    // A frame read or property query may outlive the window. Pin the native client for
+    // the entire call (including event data and node readers), never across a UI wait.
+    private readonly object _lifetime = new();
+    private readonly IntPtr _handle;
+    private int _references = 1; // owner's reference
+    public IntPtr Handle => _disposed ? IntPtr.Zero : _handle;
+
+    private readonly ref struct ClientLease(MpvPlayer? owner)
+    {
+        internal IntPtr Pointer => owner?._handle ?? IntPtr.Zero;
+        public void Dispose() => owner?.Release();
+    }
+
+    private ClientLease Acquire()
+    {
+        lock (_lifetime)
+        {
+            if (_disposed) return default;
+            _references++;
+            return new(this);
+        }
+    }
+
+    private void Release()
+    {
+        lock (_lifetime)
+        {
+            if (--_references != 0) return;
+        }
+        mpv_terminate_destroy(_handle);
+    }
 
     /// <summary>Property name, new value (bool/long/double/string or null when unavailable).</summary>
     public event Action<string, object?>? PropertyChanged;
@@ -39,17 +69,20 @@ public sealed unsafe class MpvPlayer : IDisposable
     public MpvPlayer(Dispatcher dispatcher)
     {
         _dispatcher = dispatcher;
-        Handle = mpv_create();
+        _handle = mpv_create();
         if (Handle == IntPtr.Zero) throw new InvalidOperationException("mpv_create failed");
         _eventThread = new Thread(EventLoop) { IsBackground = true, Name = "mpv-events" };
     }
 
     public void SetOption(string name, string value)
     {
+        using var client = Acquire();
+        var handle = client.Pointer;
+        if (handle == IntPtr.Zero) return;
         var n = AllocUtf8(name); var v = AllocUtf8(value);
         try
         {
-            int r = mpv_set_option_string(Handle, (byte*)n, (byte*)v);
+            int r = mpv_set_option_string(handle, (byte*)n, (byte*)v);
             if (r < 0) Services.Log.Warn($"mpv option {name}={value} failed: {ErrorString(r)}");
         }
         finally { Marshal.FreeHGlobal(n); Marshal.FreeHGlobal(v); }
@@ -57,10 +90,13 @@ public sealed unsafe class MpvPlayer : IDisposable
 
     public void Initialize()
     {
-        int r = mpv_initialize(Handle);
+        using var client = Acquire();
+        var handle = client.Pointer;
+        if (handle == IntPtr.Zero) throw new ObjectDisposedException(nameof(MpvPlayer));
+        int r = mpv_initialize(handle);
         if (r < 0) throw new InvalidOperationException("mpv_initialize failed: " + ErrorString(r));
         var lvl = AllocUtf8("warn");
-        try { mpv_request_log_messages(Handle, (byte*)lvl); } finally { Marshal.FreeHGlobal(lvl); }
+        try { mpv_request_log_messages(handle, (byte*)lvl); } finally { Marshal.FreeHGlobal(lvl); }
         _eventThread.Start();
     }
 
@@ -77,14 +113,16 @@ public sealed unsafe class MpvPlayer : IDisposable
     /// </summary>
     public T? ReadFrame<T>(Func<int, int, int, IntPtr, T> read, bool window = false) where T : struct
     {
-        if (_disposed || Handle == IntPtr.Zero) return null;
+        using var client = Acquire();
+        var handle = client.Pointer;
+        if (handle == IntPtr.Zero) return null;
         var args = new[] { AllocUtf8("screenshot-raw"), AllocUtf8(window ? "window" : "video"), IntPtr.Zero };
         try
         {
             MpvNode result = default;
             fixed (IntPtr* p = args)
             {
-                if (mpv_command_ret(Handle, p, &result) < 0) return null;
+                if (mpv_command_ret(handle, p, &result) < 0) return null;
             }
             try
             {
@@ -119,15 +157,17 @@ public sealed unsafe class MpvPlayer : IDisposable
 
     private int RunCommand(string[] args, bool async)
     {
-        if (_disposed || Handle == IntPtr.Zero) return -1;
+        using var client = Acquire();
+        var handle = client.Pointer;
+        if (handle == IntPtr.Zero) return -1;
         var ptrs = new IntPtr[args.Length + 1];
         try
         {
             for (int i = 0; i < args.Length; i++) ptrs[i] = AllocUtf8(args[i]);
             fixed (IntPtr* p = ptrs)
             {
-                int r = async ? mpv_command_async(Handle, 0, p) : mpv_command(Handle, p);
-                if (r < 0) Debug.WriteLine($"mpv command [{string.Join(' ', args)}] failed: {ErrorString(r)}");
+                int r = async ? mpv_command_async(handle, 0, p) : mpv_command(handle, p);
+                if (r < 0) Debug.WriteLine($"mpv command [{args.FirstOrDefault()}] failed: {ErrorString(r)}");
                 return r;
             }
         }
@@ -142,12 +182,14 @@ public sealed unsafe class MpvPlayer : IDisposable
     /// <summary>Sets a property; false when mpv refused it (unknown property, bad value, track already used).</summary>
     public bool SetString(string name, string value)
     {
-        if (_disposed) return false;
+        using var client = Acquire();
+        var handle = client.Pointer;
+        if (handle == IntPtr.Zero) return false;
         var n = AllocUtf8(name); var v = AllocUtf8(value);
         try
         {
-            int r = mpv_set_property_string(Handle, (byte*)n, (byte*)v);
-            if (r < 0) Debug.WriteLine($"mpv set {name}={value} failed: {ErrorString(r)}");
+            int r = mpv_set_property_string(handle, (byte*)n, (byte*)v);
+            if (r < 0) Debug.WriteLine($"mpv set {name} failed: {ErrorString(r)}");
             return r >= 0;
         }
         finally { Marshal.FreeHGlobal(n); Marshal.FreeHGlobal(v); }
@@ -159,11 +201,13 @@ public sealed unsafe class MpvPlayer : IDisposable
 
     public string? GetString(string name)
     {
-        if (_disposed) return null;
+        using var client = Acquire();
+        var handle = client.Pointer;
+        if (handle == IntPtr.Zero) return null;
         var n = AllocUtf8(name);
         try
         {
-            var p = mpv_get_property_string(Handle, (byte*)n);
+            var p = mpv_get_property_string(handle, (byte*)n);
             if (p == IntPtr.Zero) return null;
             try { return FromUtf8(p); } finally { mpv_free(p); }
         }
@@ -172,36 +216,42 @@ public sealed unsafe class MpvPlayer : IDisposable
 
     public double? GetDouble(string name)
     {
-        if (_disposed) return null;
+        using var client = Acquire();
+        var handle = client.Pointer;
+        if (handle == IntPtr.Zero) return null;
         var n = AllocUtf8(name);
         try
         {
             double v;
-            return mpv_get_property(Handle, (byte*)n, Format.Double, &v) >= 0 ? v : null;
+            return mpv_get_property(handle, (byte*)n, Format.Double, &v) >= 0 ? v : null;
         }
         finally { Marshal.FreeHGlobal(n); }
     }
 
     public long? GetLong(string name)
     {
-        if (_disposed) return null;
+        using var client = Acquire();
+        var handle = client.Pointer;
+        if (handle == IntPtr.Zero) return null;
         var n = AllocUtf8(name);
         try
         {
             long v;
-            return mpv_get_property(Handle, (byte*)n, Format.Int64, &v) >= 0 ? v : null;
+            return mpv_get_property(handle, (byte*)n, Format.Int64, &v) >= 0 ? v : null;
         }
         finally { Marshal.FreeHGlobal(n); }
     }
 
     public bool? GetFlag(string name)
     {
-        if (_disposed) return null;
+        using var client = Acquire();
+        var handle = client.Pointer;
+        if (handle == IntPtr.Zero) return null;
         var n = AllocUtf8(name);
         try
         {
             int v;
-            return mpv_get_property(Handle, (byte*)n, Format.Flag, &v) >= 0 ? v != 0 : null;
+            return mpv_get_property(handle, (byte*)n, Format.Flag, &v) >= 0 ? v != 0 : null;
         }
         finally { Marshal.FreeHGlobal(n); }
     }
@@ -213,12 +263,14 @@ public sealed unsafe class MpvPlayer : IDisposable
     /// </summary>
     internal List<(string Desc, IReadOnlyList<long> Samples)>? FreshRenderPasses()
     {
-        if (_disposed) return null;
+        using var client = Acquire();
+        var handle = client.Pointer;
+        if (handle == IntPtr.Zero) return null;
         var name = AllocUtf8("vo-passes");
         try
         {
             MpvNode node = default;
-            if (mpv_get_property(Handle, (byte*)name, Format.Node, &node) < 0) return null;
+            if (mpv_get_property(handle, (byte*)name, Format.Node, &node) < 0) return null;
             try
             {
                 if (node.Format != Format.NodeMap) return null;
@@ -263,10 +315,13 @@ public sealed unsafe class MpvPlayer : IDisposable
 
     public void Observe(string name, Format format)
     {
-        var id = _nextObserveId++;
-        lock (_observed) _observed[id] = name;
+        using var client = Acquire();
+        var handle = client.Pointer;
+        if (handle == IntPtr.Zero) return;
+        ulong id;
+        lock (_observed) _observed[id = _nextObserveId++] = name;
         var n = AllocUtf8(name);
-        try { mpv_observe_property(Handle, id, (byte*)n, format); }
+        try { mpv_observe_property(handle, id, (byte*)n, format); }
         finally { Marshal.FreeHGlobal(n); }
     }
 
@@ -274,11 +329,23 @@ public sealed unsafe class MpvPlayer : IDisposable
 
     private void EventLoop()
     {
-        var handle = Handle;
+        using var client = Acquire();
+        var handle = client.Pointer;
+        if (handle == IntPtr.Zero) return;
         while (!_disposed)
         {
             Event* ev = mpv_wait_event(handle, -1);
             if (ev == null) continue;
+            // Never fold properties of a new stream into a dispatcher batch queued
+            // before its StartFile, or a post-seek update into the old position.
+            if (ev->EventId is EventId.StartFile or EventId.EndFile or EventId.FileLoaded or EventId.PlaybackRestart)
+            {
+                lock (_pendingLock)
+                {
+                    if (_flushScheduled) _pendingProps = new();
+                    _flushScheduled = false;
+                }
+            }
             switch (ev->EventId)
             {
                 case EventId.None:
@@ -323,7 +390,7 @@ public sealed unsafe class MpvPlayer : IDisposable
                         var prefix = FromUtf8(lm->Prefix) ?? "";
                         var level = FromUtf8(lm->Level) ?? "";
                         var text = (FromUtf8(lm->Text) ?? "").TrimEnd();
-                        Debug.WriteLine($"[mpv/{prefix}] {level}: {text}");
+                        Debug.WriteLine(Services.Log.Redact($"[mpv/{prefix}] {level}: {text}"));
                         if (LogMessage != null) Post(() => LogMessage?.Invoke(prefix, level, text));
                         break;
                     }
@@ -352,23 +419,25 @@ public sealed unsafe class MpvPlayer : IDisposable
             };
         }
 
+        Dictionary<string, object?> pending;
         lock (_pendingLock)
         {
+            pending = _pendingProps;
             _pendingProps[name] = value;
             if (_flushScheduled) return;
             _flushScheduled = true;
         }
-        _dispatcher.BeginInvoke(DispatcherPriority.Normal, FlushProperties);
+        Post(() => FlushProperties(pending));
     }
 
-    private void FlushProperties()
+    private void FlushProperties(Dictionary<string, object?> pending)
     {
         KeyValuePair<string, object?>[] batch;
         lock (_pendingLock)
         {
-            batch = _pendingProps.ToArray();
-            _pendingProps.Clear();
-            _flushScheduled = false;
+            batch = pending.ToArray();
+            pending.Clear();
+            if (ReferenceEquals(pending, _pendingProps)) _flushScheduled = false;
         }
         foreach (var kv in batch) PropertyChanged?.Invoke(kv.Key, kv.Value);
     }
@@ -376,20 +445,19 @@ public sealed unsafe class MpvPlayer : IDisposable
     private void Post(Action a)
     {
         if (_disposed) return;
-        _dispatcher.BeginInvoke(DispatcherPriority.Normal, a);
+        _dispatcher.BeginInvoke(DispatcherPriority.Normal, () => { if (!_disposed) a(); });
     }
 
     public void Dispose()
     {
-        if (_disposed) return;
-        _disposed = true;
-        var h = Handle;
-        Handle = IntPtr.Zero;
-        if (h != IntPtr.Zero)
+        lock (_lifetime)
         {
-            mpv_wakeup(h);
-            _eventThread.Join(1500);
-            mpv_terminate_destroy(h);
+            if (_disposed) return;
+            _disposed = true;
         }
+        mpv_wakeup(_handle);
+        // The event loop also has a lease. A timeout must never free a live native client.
+        if (_eventThread.IsAlive && Thread.CurrentThread != _eventThread) _eventThread.Join(300);
+        Release();
     }
 }

@@ -213,20 +213,20 @@ public sealed class XtreamClient(XtreamAccount account)
         var file = CacheFile(what);
         if (!refresh && File.Exists(file) && DateTime.Now - File.GetLastWriteTime(file) < TimeSpan.FromHours(6))
         {
-            try { return JsonSerializer.Deserialize<List<T>>(await File.ReadAllTextAsync(file, ct)) ?? new List<T>(); }
-            catch (JsonException) { /* refetch */ }
+            try { return JsonSerializer.Deserialize<List<T>>(await PrivateStore.ReadAsync(file, ct)) ?? new List<T>(); }
+            catch (Exception ex) when (ex is JsonException or InvalidDataException) { /* refetch */ }
         }
         try
         {
             var list = await fetch();
             Directory.CreateDirectory(Path.GetDirectoryName(file)!);
-            await File.WriteAllTextAsync(file, JsonSerializer.Serialize(list), ct);
+            await PrivateStore.WriteAsync(file, JsonSerializer.Serialize(list), ct);
             return list;
         }
         catch (XtreamException) when (File.Exists(file))
         {
             Log.Info($"xtream: {what} not fetched, using the saved copy");
-            return JsonSerializer.Deserialize<List<T>>(await File.ReadAllTextAsync(file, ct)) ?? new List<T>();
+            return JsonSerializer.Deserialize<List<T>>(await PrivateStore.ReadAsync(file, ct)) ?? new List<T>();
         }
     }
 

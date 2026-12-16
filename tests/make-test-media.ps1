@@ -20,9 +20,10 @@ Make "h264_aac.mp4" @("-f", "lavfi", "-i", "testsrc2=size=854x480:rate=30:durati
     "-f", "lavfi", "-i", "sine=frequency=440:sample_rate=48000:duration=36",
     "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "128k", "-shortest")
 
-# 5 s of 10-bit AV1 at 640x360, 24 fps
-Make "av1_10bit.mp4" @("-f", "lavfi", "-i", "testsrc2=size=640x360:rate=24:duration=5",
-    "-c:v", "libsvtav1", "-preset", "8", "-crf", "35", "-pix_fmt", "yuv420p10le")
+# 5 s of 10-bit AV1 at 640x360, 24 fps (SVT-AV1 when this ffmpeg has it, else libaom: "essentials" builds)
+$av1 = if ((& ffmpeg -hide_banner -encoders 2>$null) -match "libsvtav1") { @("-c:v", "libsvtav1", "-preset", "8", "-crf", "35") }
+       else { @("-c:v", "libaom-av1", "-cpu-used", "8", "-row-mt", "1", "-crf", "35", "-b:v", "0") }
+Make "av1_10bit.mp4" (@("-f", "lavfi", "-i", "testsrc2=size=640x360:rate=24:duration=5") + $av1 + @("-pix_fmt", "yuv420p10le"))
 
 # 5 s of 10-bit HEVC + AC-3 at 640x360, 30 fps
 Make "hevc10_ac3.mkv" @("-f", "lavfi", "-i", "testsrc2=size=640x360:rate=30:duration=5",

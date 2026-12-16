@@ -41,6 +41,8 @@
     </DataGrid.Resources>
     <DataGrid.Columns>
      <DataGridTemplateColumn x:Name="ThumbColumn" Width="46" CanUserResize="False" CanUserSort="False">
+      <!-- no visible title (46 px), but screen readers announce what the column shows -->
+      <DataGridTemplateColumn.Header><TextBlock AutomationProperties.Name="{l:T 'تصویر', 'Picture'}" /></DataGridTemplateColumn.Header>
       <DataGridTemplateColumn.CellTemplate>
        <DataTemplate>
         <Border Width="{Binding ThumbWidth}" Height="34" CornerRadius="3" Background="{DynamicResource Bg3}" ClipToBounds="True" HorizontalAlignment="Center">

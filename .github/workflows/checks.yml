@@ -1,0 +1,77 @@
+name: Checks
+
+# Opens the real player (with its own test data) and runs the automated checks in English and Persian.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Automated checks (${{ matrix.lang }})
+    runs-on: windows-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        lang: [en, fa]
+    env:
+      DOTNET_NOLOGO: true
+      DOTNET_CLI_TELEMETRY_OPTOUT: true
+      NAVA_LANG: ${{ matrix.lang }}
+      NAVA_TEST_AO: "null"       # runners have no sound card
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Cache pinned downloads
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/nava-deps
+          key: nava-deps-${{ hashFiles('.github/scripts/fetch-deps.ps1') }}
+
+      - name: Fetch libmpv and ffmpeg (SHA-256 pinned)
+        shell: pwsh
+        run: .github/scripts/fetch-deps.ps1 -Ffmpeg -Cache "$env:RUNNER_TEMP/nava-deps"
+
+      - name: Make the sample clips
+        shell: pwsh
+        run: tests/make-test-media.ps1
+
+      - name: Build the automated checks
+        run: dotnet build tests/NavaPlayer.Checks/NavaPlayer.Checks.csproj -c Release
+
+      - name: Run the checks
+        shell: pwsh
+        run: |
+          $out = Join-Path $env:RUNNER_TEMP "checks-$env:NAVA_LANG"
+          dotnet run --no-build --project tests/NavaPlayer.Checks/NavaPlayer.Checks.csproj -c Release -- $out 2>&1 | Tee-Object -FilePath "$env:RUNNER_TEMP/checks-$env:NAVA_LANG.log"
+          if ($LASTEXITCODE -ne 0) { throw "checks failed ($LASTEXITCODE)" }
+          $result = Select-String -Path "$env:RUNNER_TEMP/checks-$env:NAVA_LANG.log" -Pattern '^RESULT' | Select-Object -Last 1
+          "### Checks ($env:NAVA_LANG)`n$($result.Line)" >> $env:GITHUB_STEP_SUMMARY
+
+      - name: Keep screenshots and logs
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: checks-${{ matrix.lang }}
+          path: |
+            ${{ runner.temp }}/checks-${{ matrix.lang }}.log
+            ${{ runner.temp }}/checks-${{ matrix.lang }}/*.png
+            ${{ runner.temp }}/checks-${{ matrix.lang }}/failure.txt
+            ${{ runner.temp }}/checks-${{ matrix.lang }}/data/logs/
+          if-no-files-found: ignore
+          retention-days: 14

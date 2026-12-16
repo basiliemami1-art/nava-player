@@ -76,7 +76,7 @@ public static class RemoteService
 
             var k = SettingsService.Current.RemoteKey;
 
-            if (k.Length >= 16) return k;
+            if (k.Length == 43) return k;
 
             k = NewKey();
 
@@ -94,7 +94,7 @@ public static class RemoteService
 
     private static string NewKey() =>
 
-        Convert.ToBase64String(RandomNumberGenerator.GetBytes(12)).Replace('+', 'x').Replace('/', 'y').TrimEnd('=');
+        Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)).Replace('+', '-').Replace('/', '_').TrimEnd('=');
 
 
 
@@ -166,6 +166,7 @@ public static class RemoteService
 
     {
 
+        LastSeen = default;
         _cts?.Cancel();
 
         try { _listener?.Stop(); } catch { /* ignore */ }
@@ -198,6 +199,7 @@ public static class RemoteService
 
     {
 
+        LastSeen = default;
         SettingsService.Current.RemoteKey = NewKey();
 
         SettingsService.Save(notify: false);
@@ -262,7 +264,7 @@ public static class RemoteService
 
 
 
-    public static string? Url => Addresses().FirstOrDefault() is { } ip ? $"http://{ip}:{Port}/?k={Key}" : null;
+    public static string? Url => Addresses().FirstOrDefault() is { } ip ? $"http://{ip}:{Port}/#k={Key}" : null;
 
 
 
@@ -290,6 +292,8 @@ public static class RemoteService
 
 
 
+    private static readonly SemaphoreSlim Clients = new(24, 24);
+
     private static async Task AcceptLoopAsync(TcpListener listener, CancellationToken ct)
 
     {
@@ -308,7 +312,8 @@ public static class RemoteService
 
             catch (SocketException ex) { Log.Warn("remote: accept failed: " + ex.Message); await Task.Delay(500, CancellationToken.None); continue; }
 
-            _ = Task.Run(() => HandleAsync(client));
+            if (!Clients.Wait(0)) { client.Dispose(); continue; }
+            _ = Task.Run(async () => { try { await HandleAsync(client, ct); } finally { Clients.Release(); } });
 
         }
 
@@ -320,7 +325,7 @@ public static class RemoteService
 
 
 
-    private static async Task HandleAsync(TcpClient client)
+    private static async Task HandleAsync(TcpClient client, CancellationToken stop)
 
     {
 
@@ -330,7 +335,8 @@ public static class RemoteService
 
         {
 
-            if (client.Client.RemoteEndPoint is not IPEndPoint ep || !IsPrivate(ep.Address)) return;
+            if (client.Client.RemoteEndPoint is not IPEndPoint ep || !IsPrivate(ep.Address) ||
+                client.Client.LocalEndPoint is not IPEndPoint local || !IsPrivate(local.Address)) return;
 
             client.ReceiveTimeout = 10000;
 
@@ -338,13 +344,14 @@ public static class RemoteService
 
             var stream = client.GetStream();
 
-            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(stop);
+            timeout.CancelAfter(TimeSpan.FromSeconds(15));
 
             var req = await ReadRequestAsync(stream, timeout.Token);
 
             if (req == null) return;
 
-            var (status, type, body, cache) = await RouteAsync(req);
+            var (status, type, body, cache) = await RouteAsync(req, local, timeout.Token);
 
             await WriteResponseAsync(stream, status, type, body, cache, timeout.Token);
 
@@ -402,8 +409,10 @@ public static class RemoteService
 
         }
 
-        int contentLength = headers.TryGetValue("Content-Length", out var cl) && int.TryParse(cl, out var l) ? Math.Clamp(l, 0, 16384) : 0;
-
+        int contentLength = 0;
+        if (headers.ContainsKey("Transfer-Encoding") ||
+            (headers.TryGetValue("Content-Length", out var cl) &&
+             (!int.TryParse(cl, out contentLength) || contentLength is < 0 or > 16384))) return null;
         var body = new byte[contentLength];
 
         int have = Math.Min(contentLength, len - headerEnd - 4);
@@ -416,7 +425,7 @@ public static class RemoteService
 
             int n = await stream.ReadAsync(body.AsMemory(have), ct);
 
-            if (n == 0) break;
+            if (n == 0) return null;
 
             have += n;
 
@@ -464,6 +473,8 @@ public static class RemoteService
 
             .Append("Cache-Control: ").Append(cache ? "max-age=86400" : "no-store").Append("\r\n")
 
+            .Append("X-Frame-Options: DENY\r\nCross-Origin-Resource-Policy: same-origin\r\n")
+            .Append("Content-Security-Policy: frame-ancestors 'none'; base-uri 'none'; object-src 'none'; connect-src 'self'; img-src 'self' blob: data:\r\n")
             .Append("X-Content-Type-Options: nosniff\r\nReferrer-Policy: no-referrer\r\nConnection: close\r\n\r\n");
 
         await stream.WriteAsync(Encoding.ASCII.GetBytes(head.ToString()), ct);
@@ -484,7 +495,7 @@ public static class RemoteService
 
 
 
-    private static async Task<(int Status, string Type, byte[] Body, bool Cache)> RouteAsync(Request r)
+    private static async Task<(int Status, string Type, byte[] Body, bool Cache)> RouteAsync(Request r, IPEndPoint local, CancellationToken ct)
 
     {
 
@@ -492,10 +503,8 @@ public static class RemoteService
 
         var host = r.Headers.TryGetValue("Host", out var h) ? h : "";
 
-        var hostName = host.StartsWith('[') ? host[1..host.IndexOf(']')] : host.Split(':')[0];
-
-        if (!IPAddress.TryParse(hostName, out _) && !hostName.Equals("localhost", StringComparison.OrdinalIgnoreCase))
-
+        if (!host.Equals(local.ToString(), StringComparison.OrdinalIgnoreCase) ||
+            (r.Headers.TryGetValue("Origin", out var origin) && !origin.Equals("http://" + host, StringComparison.OrdinalIgnoreCase)))
             return (421, "text/plain", Utf8("Use the address shown in Nava Player."), false);
 
 
@@ -532,8 +541,9 @@ public static class RemoteService
 
         if (!r.Path.StartsWith("/api/", StringComparison.Ordinal)) return (404, "text/plain", Empty, false);
 
-        var key = r.Query.TryGetValue("k", out var qk) ? qk : r.Headers.TryGetValue("X-Nava-Key", out var hk) ? hk : "";
-
+        ct.ThrowIfCancellationRequested();
+        if (r.Query.ContainsKey("k") || !r.Headers.TryGetValue("X-Nava-Key", out var key))
+            return (403, "application/json", Json(new { error = "key" }), false);
         if (!CryptographicOperations.FixedTimeEquals(Utf8(key), Utf8(Key))) return (403, "application/json", Json(new { error = "key" }), false);
 
         LastSeen = DateTime.Now;
@@ -554,7 +564,7 @@ public static class RemoteService
 
             case "/api/cmd" when r.Method == "POST":
 
-                var result = await w.Dispatcher.InvokeAsync(() => Execute(w, r.Body));
+                var result = await w.Dispatcher.InvokeAsync(() => ct.IsCancellationRequested || key != Key ? Empty : Execute(w, r.Body));
 
                 return (200, "application/json", result, false);
 
@@ -562,7 +572,7 @@ public static class RemoteService
 
                 var art = await w.Dispatcher.InvokeAsync(() => r.Query.TryGetValue("h", out var hi) && int.TryParse(hi, out var i) ? HistoryArt(i) : w.Vm.CurrentArtwork);
 
-                return art != null && File.Exists(art) ? (200, ImageType(art), await File.ReadAllBytesAsync(art), true) : (404, "text/plain", Empty, false);
+                return art != null && File.Exists(art) ? (200, ImageType(art), await File.ReadAllBytesAsync(art, ct), false) : (404, "text/plain", Empty, false);
 
             case "/api/yt/search":
 
@@ -574,7 +584,7 @@ public static class RemoteService
 
                 var thumb = r.Query.TryGetValue("id", out var tid) ? await ThumbnailAsync(tid) : null;
 
-                return thumb != null ? (200, "image/jpeg", thumb, true) : (404, "text/plain", Empty, false);
+                return thumb != null ? (200, "image/jpeg", thumb, false) : (404, "text/plain", Empty, false);
 
             default:
 

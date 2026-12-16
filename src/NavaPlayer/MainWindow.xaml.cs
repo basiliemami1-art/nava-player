@@ -105,6 +105,44 @@ public partial class MainWindow : Window
         ShowPage(App.StartupArgs.Any(a => !a.StartsWith("--")) ? "player" : "home");
         if (App.StartupArgs.Length > 0) HandleExternalArgs(App.StartupArgs, activate: false);
         if (!IsTestMode) Dispatcher.BeginInvoke(JumpListService.Update, DispatcherPriority.ApplicationIdle);
+        PrivateStore.NoticeAdded += () => Dispatcher.BeginInvoke(ShowStorageNotices, DispatcherPriority.Background);
+        Dispatcher.BeginInvoke(() =>
+        {
+            ShowStorageNotices();
+            var keys = UnreadableCredentials.Labels;
+            if (keys.Count > 0)
+                ShowToast(Controls.Glyphs.Warning, string.Format(L.T(
+                    "کلید ذخیره‌شدهٔ {0} روی این رایانه خوانده نشد. لطفاً در تنظیمات دوباره واردش کنید؛ بقیهٔ تنظیمات شما مثل همیشه ذخیره می‌شوند.",
+                    "The saved {0} key couldn't be read on this PC. Please enter it again in Settings; all your other settings are saved as usual."),
+                    string.Join(L.T("، ", ", "), keys)), error: true, seconds: 12);
+            if (!IsTestMode && SettingsService.IsFirstRun) WelcomeWindow.ShowFor(this);
+        }, DispatcherPriority.ApplicationIdle);
+    }
+
+    /// <summary>Tells the user once when saved data could not be read, and what happens to it.</summary>
+    private void ShowStorageNotices()
+    {
+        foreach (var n in PrivateStore.TakeNotices())
+        {
+            string what = n.File.ToLowerInvariant() switch
+            {
+                "settings.json" => L.T("تنظیمات", "settings"),
+                "history.json" => L.T("تاریخچهٔ تماشا", "watch history"),
+                "playlist.json" => L.T("صف پخش", "play queue"),
+                "media-progress.json" => L.T("پیشرفت تماشا", "watch progress"),
+                "media-catalog.json" => L.T("فهرست کتابخانه", "library index"),
+                "library-overrides.json" => L.T("اصلاح عنوان‌های کتابخانه", "library title fixes"),
+                _ => n.File,
+            };
+            ShowToast(Controls.Glyphs.Warning, n.SetAside
+                ? string.Format(L.T(
+                    "{0} ذخیره‌شده روی این رایانه خوانده نشد، پس نوا با {0} تازه شروع کرد. فایل قبلی به‌عنوان نسخهٔ پشتیبان کنارش نگه داشته شد و از این به بعد تغییرات شما عادی ذخیره می‌شوند.",
+                    "Your saved {0} couldn't be read on this PC, so Nava started fresh. The old file was kept next to it as a backup, and from now on your changes are saved as usual."), what)
+                : string.Format(L.T(
+                    "{0} ذخیره‌شده باز نشد (برنامهٔ دیگری از آن استفاده می‌کند یا دسترسی نیست). فایل دست‌نخورده ماند و تغییرات آن در این اجرا ذخیره نمی‌شود؛ نوا را دوباره باز کنید.",
+                    "Your saved {0} couldn't be opened (another program is using it, or access is denied). It was left untouched and changes to it aren't saved this session; please restart Nava."), what),
+                error: true, seconds: 12);
+        }
     }
 
     public void HandleExternalArgs(string[] args, bool activate = true)
@@ -853,7 +891,7 @@ public partial class MainWindow : Window
         FlashWindowEx(ref fi);
     }
 
-    public void ShowToast(string glyph, string text, bool error = false)
+    public void ShowToast(string glyph, string text, bool error = false, double seconds = 0)
     {
         var border = new Border
         {
@@ -885,7 +923,7 @@ public partial class MainWindow : Window
         while (host.Children.Count > 3) host.Children.RemoveAt(host.Children.Count - 1);
 
         border.BeginAnimation(OpacityProperty, new DoubleAnimation(1, TimeSpan.FromMilliseconds(180)));
-        var t = new DispatcherTimer { Interval = TimeSpan.FromSeconds(error ? 6 : 3.2) };
+        var t = new DispatcherTimer { Interval = TimeSpan.FromSeconds(seconds > 0 ? seconds : error ? 6 : 3.2) };
         t.Tick += (_, _) =>
         {
             t.Stop();

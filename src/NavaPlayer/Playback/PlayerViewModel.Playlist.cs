@@ -305,6 +305,7 @@ public sealed partial class PlayerViewModel
         _folderOpenCts?.Cancel();
         _resolveCts?.Cancel();
         _compressedAtOpen = false;
+        ResetPlaybackRecovery();
         ResetPlaybackPerformance();
         var cts = _resolveCts = new CancellationTokenSource();
         CancelReconnect();
@@ -314,6 +315,7 @@ public sealed partial class PlayerViewModel
             SaveProgress();
             if (_current?.Channel == null) CaptureThumbnail();
         }
+        CancelOnlineSubtitles();
         StopPersian();
         CommitWatch();
         if (_current != null) _current.IsCurrent = false;
@@ -460,7 +462,7 @@ public sealed partial class PlayerViewModel
         if (IsResolving) ResolvingText = _reopenText ?? L.T("در حال اتصال…", "Connecting…");
         _reopenText = null;
         var optString = string.Join(",", opts.Select(o => o.Item1 + "=" + Escape(o.Item2)));
-        Log.Info($"loadfile {(item.Kind == MediaKind.File ? target : item.Source)}");
+        Log.Info($"loadfile {item.Kind}");
         ClearCleanFilters(); // inverse telecine and the idet probe are software filters: not for the next file's GPU frames
         // mpv ≥ 0.38: loadfile <url> <flags> <index> <options> (index is ignored for "replace").
         if (optString.Length > 0) Mpv.Command("loadfile", target, "replace", "-1", optString);

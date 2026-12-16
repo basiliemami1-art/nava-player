@@ -39,8 +39,12 @@ public static class JumpListService
             var exe = Environment.ProcessPath;
             if (exe == null || Application.Current == null) return;
             // what the list would hold: nothing is sent when that has not changed
-            var signature = string.Join(";;", HistoryService.Items.Where(h => h.Kind != "file" || File.Exists(h.Source)).Take(8).Select(h => h.Title + "|" + h.Source));
-            if (signature == _applied && _applied.Length > 0) return;
+            var recent = SettingsService.Current.ShowRecentFilesOnTaskbar
+                ? HistoryService.Items.Where(h => h.Kind == "file" && Path.IsPathFullyQualified(h.Source)
+                    && !h.Source.StartsWith(@"\\") && File.Exists(h.Source)).Take(8).ToArray()
+                : Array.Empty<HistoryEntry>();
+            var signature = L.Code + "|" + string.Join(";;", recent.Select(h => h.Title + "|" + h.Source));
+            if (signature == _applied) return;
             var list = new JumpList { ShowRecentCategory = false, ShowFrequentCategory = false };
 
             JumpTask Task(string title, string args, string description) => new()
@@ -55,11 +59,8 @@ public static class JumpListService
             list.JumpItems.Add(Task(L.T("پخش لینک آنلاین…", "Play an online link…"), OpenUrlSwitch, L.T("یوتیوب، آپارات، اینستاگرام و هر لینک ویدیو", "YouTube, Aparat, Instagram and any video link")));
             list.JumpItems.Add(Task(L.T("یوتیوب", "YouTube"), YouTubeSwitch, L.T("یوتیوب با زیرنویس فارسی", "YouTube with translated subtitles")));
 
-            int added = 0;
-            foreach (var h in HistoryService.Items)
+            foreach (var h in recent)
             {
-                if (added >= 8) break;
-                if (h.Kind == "file" && !File.Exists(h.Source)) continue;
                 var title = h.Title.Length > 60 ? h.Title[..57] + "…" : h.Title;
                 list.JumpItems.Add(new JumpTask
                 {
@@ -70,7 +71,6 @@ public static class JumpListService
                     IconResourcePath = exe,
                     CustomCategory = L.T("اخیراً پخش‌شده", "Recently played"),
                 });
-                added++;
             }
             JumpList.SetJumpList(Application.Current, list); // this also hands the list to the shell: no second Apply
             _applied = signature;

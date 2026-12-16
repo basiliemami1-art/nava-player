@@ -33,9 +33,25 @@ public sealed partial class PlayerViewModel
     /// <summary>Test hook: feeds a line through the mpv log path.</summary>
     internal void TestMpvLog(string prefix, string text) => OnMpvLog(prefix, "error", text);
 
-    /// <summary>Per-file reset (StartFile).</summary>
-    private void ResetVideoRecovery()
+    private int _playbackEpoch;
+    private bool _playbackReady, _videoCheckQueued;
+
+    // Invalidate delayed device callbacks immediately, even when the next URL takes time to resolve.
+    private void ResetPlaybackRecovery()
     {
+        _playbackEpoch++;
+        InterruptSync();
+        _preferAudioClock = false;
+        _playbackReady = _videoCheckQueued = false;
+        _deviceLostAt = default;
+        _deviceLostWithVsr = false;
+        _av1Errors.Clear();
+        _dropsBase = -1;
+        _spdifCheck++;
+        _spdifReloading = _spdifActive = false;
+        _audioTrackId = 0;
+        _audioOffByChoice = _silentOutput = false;
+        CancelAudioRepair();
         _recoverTimer?.Stop();
         IsRecoveringVideo = false;
         _recoverAttempts = 0;
@@ -55,6 +71,7 @@ public sealed partial class PlayerViewModel
             if (DateTime.UtcNow - _deviceLostAt > TimeSpan.FromSeconds(5)) _deviceLostWithVsr = false;
             _deviceLostAt = DateTime.UtcNow;
             _deviceLostWithVsr |= _vsrFactor > 0 || _trueHdrActive;
+            if (_videoRendered) QueueVideoCheck(true); // the VO change can arrive before the DXGI message
         }
         else if (prefix == "vf" && text.StartsWith("Disabling filter vsr", StringComparison.Ordinal))
         {
@@ -66,9 +83,34 @@ public sealed partial class PlayerViewModel
             // At file start this means an undecodable video track: nothing to recover. Mid-playback it
             // is the device going away (or a retry of ours that failed again).
             bool deviceLost = DateTime.UtcNow - _deviceLostAt < TimeSpan.FromSeconds(5);
-            if (HasMedia && (_videoRendered || deviceLost || IsRecoveringVideo))
-                _ui.BeginInvoke(() => OnVideoChainLost(deviceLost), DispatcherPriority.Background);
+            if (_videoRendered || deviceLost || IsRecoveringVideo) QueueVideoCheck(deviceLost);
         }
+    }
+
+    private bool VideoOutputReady() => Mpv.GetFlag("vo-configured") == true &&
+        Mpv.GetLong("current-tracks/video/id") is > 0 && Mpv.GetDouble("video-params/w") is > 0;
+
+    private void QueueVideoCheck(bool deviceLost)
+    {
+        if (!_playbackReady || _videoCheckQueued || _healthClosed) return;
+        int epoch = _playbackEpoch;
+        _videoCheckQueued = true;
+        _ui.BeginInvoke(() =>
+        {
+            if (epoch != _playbackEpoch) return;
+            _videoCheckQueued = false;
+            if (!VideoOutputReady()) OnVideoChainLost(deviceLost);
+        }, DispatcherPriority.Background);
+    }
+
+    private void OnVideoOutputChanged(bool configured)
+    {
+        if (configured)
+        {
+            if (IsRecoveringVideo && VideoOutputReady()) FinishVideoRecovery();
+        }
+        else if (_videoRendered && DateTime.UtcNow - _deviceLostAt < TimeSpan.FromSeconds(5))
+            QueueVideoCheck(true);
     }
 
     /// <summary>Remembers the video track the user is watching (it is deselected when the chain dies).</summary>
@@ -80,7 +122,8 @@ public sealed partial class PlayerViewModel
 
     private void OnVideoChainLost(bool deviceLost)
     {
-        if (!HasMedia || IsResolving || IsAudioOnly) return;
+        // vid can already be "no" when the failure log arrives.
+        if (!HasMedia || IsResolving || (IsAudioOnly && (_videoTrackId <= 0 || !_videoRendered))) return;
 
         if (_deviceLostWithVsr && !_vsrFaulted)
         {
@@ -91,11 +134,13 @@ public sealed partial class PlayerViewModel
 
         if (IsRecoveringVideo)
         {
-            // A retry failed: try again sooner than the watchdog would.
-            ScheduleRecoveryStep(TimeSpan.FromMilliseconds(1500));
+            // Shorten a long watchdog once. Repeated driver errors must not keep postponing the retry.
+            if (_recoverTimer != null && _recoverTimer.Interval > TimeSpan.FromMilliseconds(1500))
+                ScheduleRecoveryStep(TimeSpan.FromMilliseconds(1500));
             return;
         }
 
+        if (_recoveriesThisFile > MaxRecoveriesPerFile) return;
         if (++_recoveriesThisFile > MaxRecoveriesPerFile)
         {
             Log.Warn("video recovery: too many GPU failures on this file, giving up");
@@ -125,9 +170,9 @@ public sealed partial class PlayerViewModel
     {
         _recoverTimer!.Stop();
         if (!IsRecoveringVideo) return;
-        if (!HasMedia || IsResolving) { IsRecoveringVideo = false; return; }
+        if (!_playbackReady || !HasMedia || IsResolving || _healthClosed) { IsRecoveringVideo = false; return; }
 
-        if (Mpv.GetString("current-tracks/video/id") is { Length: > 0 } && (Mpv.GetDouble("video-params/w") ?? 0) > 0)
+        if (VideoOutputReady())
         {
             FinishVideoRecovery();
             return;
@@ -145,7 +190,7 @@ public sealed partial class PlayerViewModel
         long id = _videoTrackId > 0 ? _videoTrackId : VideoTracks.FirstOrDefault()?.Id ?? 0;
         if (id <= 0) { IsRecoveringVideo = false; return; }
 
-        if (_recoverAttempts == MaxAttempts && !_hwdecFaulted && HwdecCurrent is "" or "d3d11va")
+        if (_recoverAttempts == MaxAttempts && !_hwdecFaulted && Mpv.GetString("hwdec") != "no")
         {
             // Last try: decode on the CPU, so only presentation still needs the GPU.
             _hwdecFaulted = true;
@@ -156,6 +201,9 @@ public sealed partial class PlayerViewModel
         Log.Info($"video recovery: attempt {_recoverAttempts}, reselecting video track {id}");
         // mpv keeps the vid option when it drops a failed track, so setting it again is a real switch
         // (from "no track" to this one): it builds a new decoder, filter chain and VO.
+        if (Mpv.GetLong("current-tracks/video/id") == id && Mpv.GetFlag("vo-configured") == false
+            && Mpv.GetLong("current-tracks/audio/id") is > 0)
+            Mpv.SetString("vid", "no"); // still selected, but the renderer is gone
         Mpv.SetString("vid", id.ToString(CultureInfo.InvariantCulture));
         // Watchdog: if neither a picture nor another failure arrives, check again.
         ScheduleRecoveryStep(TimeSpan.FromSeconds(4 * _recoverAttempts));
@@ -166,13 +214,15 @@ public sealed partial class PlayerViewModel
     {
         if (width <= 0) return;
         _videoRendered = true;
-        if (IsRecoveringVideo) FinishVideoRecovery();
+        if (IsRecoveringVideo && VideoOutputReady()) FinishVideoRecovery();
     }
 
     private void FinishVideoRecovery()
     {
         _recoverTimer?.Stop();
         IsRecoveringVideo = false;
+        IsAudioOnly = false;
+        UpdateSmoothMotionState();
         Log.Info($"video recovery: picture restored after {_recoverAttempts} attempt(s)");
         Osd?.Invoke("", _vsrFaulted && AiUpscale
             ? L.T("تصویر بازیابی شد · افزایش وضوح هوشمند باعث خطای درایور شد و تا اجرای بعدی خاموش ماند", "Picture recovered · smart upscaling caused a driver error and stays off until the next run")

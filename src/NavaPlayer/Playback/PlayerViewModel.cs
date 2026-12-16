@@ -99,11 +99,12 @@ public sealed partial class PlayerViewModel : ObservableObject, IDisposable
         Ambient = new AmbientSampler(videoWindow);
         Mpv.PropertyChanged += OnMpvProperty;
         Mpv.FileLoaded += OnFileLoaded;
-        Translation.GeminiTranslator.QuotaExhausted += () => _ui.BeginInvoke(OnGeminiQuotaExhausted);
-        Mpv.StartFile += () => { ResetClean(); ErrorText = ""; IsAtEnd = false; ResetVideoRecovery(); _audioTrackId = 0; _persianTriedThisFile = false; ApplyCaptionField(); };
+        Translation.GeminiTranslator.QuotaExhausted += QueueQuotaNotice;
+        Mpv.StartFile += () => { ResetClean(); ErrorText = ""; IsAtEnd = false; ResetPlaybackRecovery(); _persianTriedThisFile = false; ApplyCaptionField(); };
         Mpv.EndFile += OnEndFile;
         Mpv.PlaybackRestart += () =>
         {
+            InterruptSync();
             IsSeeking = false;
             SeekPerformed?.Invoke();
             // mpv does not always report an audio-params change between files, but the decoded
@@ -144,6 +145,8 @@ public sealed partial class PlayerViewModel : ObservableObject, IDisposable
         O("force-window", "no");
         O("cursor-autohide", "no");       // the player overlay handles the cursor
         O("drag-and-drop", "no");         // drops go to our window, not straight into mpv
+        // automated checks on machines without a sound card (CI runners) use mpv's null audio output
+        if (MainWindow.IsTestMode && Environment.GetEnvironmentVariable("NAVA_TEST_AO") is "null") O("ao", "null");
         O("window-dragging", "no");
         O("hwdec", s.HwDec);
         // compiled shaders (Anime4K's networks take seconds to compile) are kept between runs
@@ -162,6 +165,7 @@ public sealed partial class PlayerViewModel : ObservableObject, IDisposable
         O("input-builtin-bindings", "no");
         O("media-controls", "no");
         O("audio-client-name", "Nava Player");
+        O("audio-fallback-to-null", "yes"); // retain the track and clock while no Windows endpoint exists
         O("user-agent", Net.ChromeUserAgent);
         O("cache", "yes");
         O("demuxer-max-bytes", "256MiB");
@@ -175,6 +179,7 @@ public sealed partial class PlayerViewModel : ObservableObject, IDisposable
         // Smooth motion (off by default): frames are timed to the display refresh and blended only
         // at the boundaries (oversample) — no invented in-between frames, no "soap-opera" look.
         O("tscale", "oversample");
+        _smoothTiming = s.SmoothMotion;
         O("video-sync", s.SmoothMotion ? "display-resample" : "audio");
         O("interpolation", s.SmoothMotion ? "yes" : "no");
         O("volume-max", "150");
@@ -198,7 +203,7 @@ public sealed partial class PlayerViewModel : ObservableObject, IDisposable
         O("screenshot-format", s.ScreenshotFormat);
         O("screenshot-template", "Nava-%F-%wH.%wM.%wS");
         // aid/sid too: a track picked in one file (or "off") must not carry to the next channel, where track 2 may not exist (silence)
-        O("reset-on-next-file", "video-aspect-override,video-zoom,video-pan-x,video-pan-y,video-rotate,sub-delay,audio-delay,ab-loop-a,ab-loop-b,aid,sid");
+        O("reset-on-next-file", "video-aspect-override,video-zoom,video-pan-x,video-pan-y,video-rotate,sub-delay,audio-delay,ab-loop-a,ab-loop-b,aid,vid,sid");
         O("image-display-duration", "inf");
         // scalers, debanding and the picture shaders are set per video by ApplyPictureQuality
         var proxy = Net.ProxyUrl;
@@ -221,9 +226,10 @@ public sealed partial class PlayerViewModel : ObservableObject, IDisposable
             ("audio-delay", Format.Double), ("hwdec-current", Format.String), ("video-params", Format.String),
             ("ab-loop-a", Format.Double), ("ab-loop-b", Format.Double), ("demuxer-via-network", Format.Flag),
             ("sid", Format.String), ("aid", Format.String), ("vid", Format.String),
-            ("osd-dimensions", Format.String), ("audio-params/channels", Format.String),
+            ("osd-dimensions", Format.String), ("audio-params/channels", Format.String), ("audio-params/samplerate", Format.Int64),
             ("display-fps", Format.Double), ("container-fps", Format.Double), ("audio-device-list", Format.String),
             ("video-target-params/gamma", Format.String),
+            ("current-ao", Format.String), ("vo-configured", Format.Flag),
         };
         foreach (var (n, f) in props) Mpv.Observe(n, f);
     }
@@ -263,6 +269,7 @@ public sealed partial class PlayerViewModel : ObservableObject, IDisposable
         switch (name)
         {
             case "pause":
+                InterruptSync();
                 IsPaused = v as bool? ?? true;
                 if (!IsPaused) _pausedFrameReady = false;
                 if (HasMedia) ApplyAnime4K();
@@ -306,6 +313,7 @@ public sealed partial class PlayerViewModel : ObservableObject, IDisposable
                 UpdatePassthrough();
                 break;
             case "speed":
+                InterruptSync();
                 if (v is double sp) { Speed = sp; _dubber?.OnSpeed(sp); UpdatePassthrough(); }
                 break;
             case "media-title":
@@ -333,10 +341,12 @@ public sealed partial class PlayerViewModel : ObservableObject, IDisposable
                 else IsAtEnd = false;
                 break;
             case "paused-for-cache":
+                InterruptSync();
                 IsBuffering = v as bool? ?? false;
                 _dubber?.OnPause(IsPaused || IsBuffering); // the picture waits for the network: so does the voice
                 break;
             case "seeking":
+                InterruptSync();
                 IsSeeking = v as bool? ?? false;
                 break;
             case "demuxer-cache-time":
@@ -354,6 +364,7 @@ public sealed partial class PlayerViewModel : ObservableObject, IDisposable
                 SubDelay = _liveAhead ? _liveUserDelay : v as double? ?? 0;
                 break;
             case "audio-delay":
+                InterruptSync();
                 AudioDelay = v as double? ?? 0;
                 if (_current?.ActiveDub != null) _current.DubDelay = AudioDelay; // the offset that syncs the dub
                 break;
@@ -371,6 +382,15 @@ public sealed partial class PlayerViewModel : ObservableObject, IDisposable
                 break;
             case "osd-dimensions":
                 ScheduleVsr();
+                break;
+            case "vo-configured":
+                OnVideoOutputChanged(v is true);
+                break;
+            case "current-ao":
+                OnAudioOutputChanged(v as string);
+                break;
+            case "audio-params/samplerate":
+                OnAudioLayout(Mpv.GetString("audio-params/channels"));
                 break;
             case "audio-params/channels":
                 OnAudioLayout(v as string);
@@ -434,8 +454,11 @@ public sealed partial class PlayerViewModel : ObservableObject, IDisposable
 
     partial void OnSpeedChanged(double value) => OnPropertyChanged(nameof(SpeedText));
 
+    private void QueueQuotaNotice() => _ui.BeginInvoke(() => { if (!_healthClosed) OnGeminiQuotaExhausted(); });
+
     private void OnFileLoaded()
     {
+        _playbackReady = true;
         HasMedia = true;
         IsResolving = false;
         ErrorText = "";
@@ -502,6 +525,7 @@ public sealed partial class PlayerViewModel : ObservableObject, IDisposable
 
     private void OnEndFile(EndFileReason reason, int error)
     {
+        ResetPlaybackRecovery();
         _cadenceJob?.Cancel();
         if (reason == EndFileReason.Error)
         {
@@ -590,6 +614,8 @@ public sealed partial class PlayerViewModel : ObservableObject, IDisposable
         catch (Exception ex) { Log.Warn("track-list parse failed: " + ex.Message); }
         NoteSelectedVideoTrack();
         NoteSelectedAudioTrack();
+        if (_speechCts != null && SpeechAudioTrack() != _speechTrack && HasMedia)
+            _ = StartPersianAsync(userInitiated: true);
         OnPropertyChanged(nameof(HasSubtitleChoice));
         OnPropertyChanged(nameof(HasAudioChoice));
         TracksChanged?.Invoke();
@@ -749,9 +775,11 @@ public sealed partial class PlayerViewModel : ObservableObject, IDisposable
         CancelReconnect();
         SaveProgress();
         CaptureThumbnail();
+        CancelOnlineSubtitles();
         StopPersian();
         _dubber?.Reset();
         CommitWatch();
+        ResetPlaybackRecovery();
         Mpv.Command("stop");
         HasMedia = false;
         Position = 0;
@@ -851,7 +879,10 @@ public sealed partial class PlayerViewModel : ObservableObject, IDisposable
 
     public void SetAudioTrack(TrackItem? t)
     {
-        Mpv.SetString("aid", t == null ? "no" : t.Id.ToString(CultureInfo.InvariantCulture));
+        if (!Mpv.SetString("aid", t == null ? "no" : t.Id.ToString(CultureInfo.InvariantCulture))) return;
+        CancelAudioRepair();
+        _audioOffByChoice = t == null;
+        _audioTrackId = t?.Id ?? 0;
         OnAudioTrackChosen(t);
         RememberChannelTrack("a", t);
         Osd?.Invoke("", t == null ? L.T("صدا خاموش", "Audio off") : L.T("صدا: ", "Audio: ") + t.Display);
@@ -945,7 +976,7 @@ public sealed partial class PlayerViewModel : ObservableObject, IDisposable
                 {
                     var old = entry.Thumbnail;
                     entry.Thumbnail = small;
-                    if (old != null && old != small && old.StartsWith(AppPaths.DataDir) && File.Exists(old)) try { File.Delete(old); } catch { }
+                    if (old != small) HistoryService.DeleteThumbnail(old);
                     HistoryService.Save();
                 });
             }
@@ -969,9 +1000,11 @@ public sealed partial class PlayerViewModel : ObservableObject, IDisposable
         SaveProgress();
         CaptureThumbnail();
         HistoryService.SaveNow();
+        CancelOnlineSubtitles();
         StopPersian();
         _dubber?.Dispose();
         CommitWatch();
+        ResetPlaybackRecovery();
         _saveTimer.Stop();
         _healthTimer?.Stop();
         _smartTimer?.Stop();
@@ -985,7 +1018,15 @@ public sealed partial class PlayerViewModel : ObservableObject, IDisposable
         Win32.SetThreadExecutionState(Win32.ES_CONTINUOUS);
         _cadenceJob?.Cancel();
         _cleanTimer?.Stop();
-        lock (_sampleGate) _healthClosed = true;
-        Mpv.Dispose();
+        _healthClosed = true;
+        _healthTimer?.Stop();
+        _smartTimer?.Stop();
+        _seekDispatch?.Stop();
+        _saveTimer.Stop();
+        ResetPlaybackRecovery();
+        Translation.GeminiTranslator.QuotaExhausted -= QueueQuotaNotice;
+        // The WPF host window is destroyed immediately after this returns. Finish the
+        // current screenshot transaction before tearing down its child renderer.
+        lock (_sampleGate) Mpv.Dispose();
     }
 }
