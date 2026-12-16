@@ -35,8 +35,11 @@ internal static class Program
         task.GetAwaiter().GetResult();
     }
     private static void Wait(int ms) => Pump(Task.Delay(ms));
+    /// <summary>NAVA_TEST_NO_GPU=1: a machine without a graphics card (CI runners) renders every frame on the CPU.</summary>
+    private static readonly bool NoGpu = Environment.GetEnvironmentVariable("NAVA_TEST_NO_GPU") is "1";
     private static void Until(Func<bool> condition, string message, int timeout = 20000)
     {
+        if (NoGpu) timeout *= 3;   // software rendering: playback can run slower than real time
         var sw = System.Diagnostics.Stopwatch.StartNew(); while (!condition() && sw.ElapsedMilliseconds < timeout) Wait(50);
         Check(condition(), message);
     }
@@ -1010,6 +1013,8 @@ internal static class Program
             Wait(300); Check(string.IsNullOrEmpty(vm.ErrorText), "No decoder error for " + file);
         }
         TestLiveUpscale(window, Path.Combine(Path.GetDirectoryName(sample)!, "av1_10bit.mp4"));
+        // the picture-quality checks are done: without a GPU, the rest plays at the light level so that it keeps up
+        if (NoGpu) { vm.LiveUpscale = false; vm.PictureQuality = "eco"; }
         TestCadencePlayback(vm, Path.Combine(Path.GetDirectoryName(sample)!, "telecine-ntsc.mp4"));
         TestTv(window, sample);
         var wavePath = Path.Combine(_root, "audio-test.wav");
