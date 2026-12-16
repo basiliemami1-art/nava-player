@@ -34,9 +34,9 @@
 
 ## ▶ See it in two minutes
 
-https://github.com/user-attachments/assets/cd97f60c-763e-44b1-8e6a-4f46aa1c06c3
+https://github.com/user-attachments/assets/db6174d2-5510-4ae2-b582-d0cd3b7097f1
 
-<p align="center"><sub>The film playing inside the player is generated for the demo, not real footage.</sub></p>
+<p align="center"><sub><strong>Nava Player 2.2.0</strong> · English captions · Original instrumental score<br>Featuring app screenshots, illustrated demos and a short film generated for this tour.</sub></p>
 
 > [!NOTE]
 > **New in 2.2** — your settings and changes are always kept, even when a saved file can't be read · install updates from inside the app, checked against the release's SHA-256 · a welcome screen where you choose which online features to turn on · every button is named for screen readers. [All changes](CHANGELOG.md)
