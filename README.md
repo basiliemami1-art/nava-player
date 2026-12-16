@@ -2,7 +2,7 @@
 
 ![Nava Player — Watch without language barriers. A bilingual subtitle illustration.](docs/images/aurora.jpg)
 
-<p align="center"><strong>Translate subtitles into 20 languages, listen to dialogue in your language and restore older films on Windows.</strong></p>
+<p align="center"><strong>Nava Player is a free, open-source media player for Windows with real-time subtitle translation into 20 languages.</strong></p>
 
 <p align="center">
 <a href="https://github.com/basiliemami1-art/nava-player/releases/download/v2.2.0/NavaPlayer-Setup-2.2.0.exe"><img width="242" src="docs/images/setup.svg" alt="Download Windows installer (.exe)"></a> &nbsp;
@@ -34,7 +34,7 @@ https://github.com/user-attachments/assets/db6174d2-5510-4ae2-b582-d0cd3b7097f1
 
 | Start here | What you can do |
 | --- | --- |
-| [Subtitles](#smart-subtitles) | Read the original and translation together. Click a word to learn it. |
+| [Subtitles](#smart-subtitles) | Use bilingual subtitles for language learning. Click a word to see its meaning. |
 | [Voice and AI](#voice-and-assistant) | Hear translated dialogue or catch up on a scene. |
 | [Picture](#picture-enhancement) | Compare restoration on the exact same frame. |
 | [Audio](#audio-and-music) | Bring out dialogue and soften loud scenes at night. |
@@ -47,7 +47,7 @@ https://github.com/user-attachments/assets/db6174d2-5510-4ae2-b582-d0cd3b7097f1
 
 <picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/tour/captions.jpg"><img src="docs/tour/captions.webp" alt="Example of original and translated subtitles below a moonlit scene" width="100%"></picture>
 
-Load a subtitle file, use an embedded track or search online. With translation enabled, choose **Instant**, **Gemini** or **Google Translate**. No captions? Generate them from speech with a configured provider.
+Load a subtitle file, use an embedded track or search online. With translation enabled, choose **Instant**, **Gemini** or **Google Translate**. No captions? Enable automatic subtitle generation with Groq Whisper or Gemini.
 
 <details><summary>20 target languages and subtitle tools</summary>
 
@@ -61,7 +61,7 @@ Sync to speech, correct two timing points, fix text, export both languages or bu
 
 ### Voice and assistant
 
-Microsoft voices read the translation while the film volume drops. Already have a dub? Sync it to a different cut. Ask Gemini for a recap up to the playhead, an explanation of a phrase or help identifying something in the current frame. AI answers can be inaccurate.
+AI voice-over uses Microsoft neural voices to read translated subtitles while the film volume drops. Already have a dub? Sync it to a different cut. Ask Gemini for a recap up to the playhead, an explanation of a phrase or help identifying something in the current frame. AI answers can be inaccurate.
 
 <details><summary>See voice-over and scene questions</summary>
 
@@ -75,14 +75,14 @@ Microsoft voices read the translation while the film volume drops. Already have 
 
 <picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/tour/restore.jpg"><img src="docs/tour/restore.webp" alt="Illustrated wipe between a faded and a restored frame" width="100%"></picture>
 
-Reduce grain, restore faded colors and compare the result before saving a preset for a film or series. Availability and speed depend on your hardware and drivers.
+Use video restoration to reduce grain and revive faded colors. Compare video upscaling on the same frame before saving a preset. Availability and speed depend on your hardware and drivers.
 
 <details><summary>Compare scaling options and hardware support</summary>
 
 | Source | Options |
 | --- | --- |
 | Live action | NVIDIA RTX Video or Intel VSR on supported hardware |
-| Animation | Anime4K and ArtCNN for lines and detail |
+| Anime upscaling | Anime4K and ArtCNN for lines and detail |
 | Other scaling | FSRCNNX, RAVU and KrigBilateral |
 | Older transfers | Deblocking, black bar removal, interlace and telecine detection |
 | High resolution | HEVC and AV1 hardware decoding, HDR and smooth motion where supported |
@@ -111,7 +111,7 @@ Browse seasons, find missing episodes and pick up where you left off. Scan the Q
 
 ### Streaming and live TV
 
-Open supported web videos via yt-dlp, watch YouTube with subtitles or play HLS streams. Add your own M3U or Xtream service for a program guide, reminders and stream health. [See the guide](docs/tour/tv.webp)
+Translate YouTube subtitles as you watch, open supported links via yt-dlp or play HLS streams. Add an IPTV playlist via M3U or Xtream for a live TV guide, reminders and stream health. [See the guide](docs/tour/tv.webp)
 
 ### Screenshots and themes
 

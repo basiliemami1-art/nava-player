@@ -1,4 +1,4 @@
-# Feature guide
+# Nava Player for Windows — Feature guide
 
 [Download and setup](../README.md#install) · [Privacy](../README.md#privacy)
 
@@ -6,21 +6,21 @@
 
 ![Smart subtitles: Spanish translated live into English](images/smart-subtitles.jpg)
 
-### Smart subtitles, in your language
+### Real-time subtitle translation and bilingual subtitles
 - Any subtitle — a file next to the video, an embedded track, an online link or YouTube — is **translated live while you watch**.
 - Choose from **20 languages** (English, Persian, Arabic, Spanish, French, German, Italian, Portuguese, Russian, Ukrainian, Polish, Dutch, Turkish, Hindi, Urdu, Indonesian, Vietnamese, Chinese, Japanese, Korean).
 - Translation options include **Instant** (Google first, then Gemini replaces each line with a more fluent version), **Gemini** (context-aware, with an automatic glossary for every video) and **Google Translate** (free, no key).
-- **Bilingual mode** shows the original above the translation; a **language-learning mode** explains any word you click.
-- **No subtitles at all?** Groq Whisper or Gemini can generate them from the video’s speech.
+- **Dual subtitles** show the original above the translation. In language learning mode, click a word to see its meaning.
+- **Automatic subtitle generation** uses Groq Whisper or Gemini to transcribe speech. [Review what these services receive](../README.md#privacy).
 
 ### AI voice-over
 Translated lines are read aloud in a natural voice (Microsoft’s neural voices — voice availability varies by language) while the film’s own sound steps back. You can also **sync a dub from another copy** of the same film — a file or a link — and Nava lines it up with the picture, even when that copy is censored or runs at another speed.
 
-### Picture that adapts to your GPU
+### Video upscaling and restoration
 ![Before and after on the same frame](images/before-after.jpg)
 
 - **AI upscaling** with NVIDIA RTX Video and Intel VSR, and film upscaling on compatible GPUs (FSRCNNX, RAVU, KrigBilateral).
-- **Anime and cartoon** upscaling with Anime4K and ArtCNN.
+- **Anime upscaling** with Anime4K and ArtCNN helps preserve lines in cartoons and anime.
 - **Restore old films**: deblocking, noise reduction, faded-colour restoration, removal of black bars and VHS noise strips, automatic interlace and telecine detection.
 - **Compare before/after** on the very same frame, and choose a restore setting per film or series.
 - A frame-time budget eases filters off step by step instead of letting playback stutter. HDR, smooth motion and hardware decoding (HEVC, AV1, 4K/8K) are built in.
@@ -30,7 +30,7 @@ Translated lines are read aloud in a natural voice (Microsoft’s neural voices 
 
 Movies and series with seasons and **missing episodes**, watch state that follows **moved or renamed files**, posters and synopses (optional TMDB key), a music view by artist and album (ID3, FLAC and M4A tags), M3U queues and “continue watching”.
 
-### YouTube, links and live TV
+### YouTube subtitle translation and live TV (IPTV)
 - **YouTube** with your own account, translated subtitles and downloads.
 - **Web links** from supported sites (via [yt-dlp](https://github.com/yt-dlp/yt-dlp)), HLS and live streams.
 - **Live TV** from M3U and Xtream playlists, with a program guide (EPG), reminders and stream health.
