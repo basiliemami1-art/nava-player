@@ -75,11 +75,11 @@ AI voice-over uses Microsoft neural voices to read translated subtitles while th
 
 **Bridalveil Fall, Yosemite** · The same 480p video plays twice in Nava Player 2.2.0. Compare the rock face beside the waterfall. Live upscaling is **off on the left** and **on on the right**.
 
-<a href="https://basiliemami1-art.github.io/nava-player/media/comparison/yosemite.mp4"><picture>
+<picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="site/media/comparison/waterfall.webp">
   <source type="image/avif" srcset="site/media/comparison/preview.avif">
   <img src="site/media/comparison/waterfall.webp" alt="Play the matched waterfall crops with live upscaling off on the left and on on the right" width="100%">
-</picture></a>
+</picture>
 
 **[▶ Play the 1080p comparison · 6.8 seconds](https://basiliemami1-art.github.io/nava-player/media/comparison/yosemite.mp4)** · [Inspect the still](site/media/comparison/waterfall.webp)
 
