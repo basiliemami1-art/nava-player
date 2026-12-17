@@ -61,7 +61,7 @@ $('#langButton').addEventListener('click', () => {
   transition(applyLanguage);
 });
 
-/* ============================================================== hero: the headline is a subtitle */
+/* Subtitle language sampler */
 const hero = {
   order: ['en', 'fa', 'es', 'ja', 'fr', 'ar', 'de', 'zh', 'hi', 'ru', 'ko', 'pt', 'tr', 'it', 'uk', 'id', 'vi', 'pl', 'nl', 'ur'],
   current: 'en', timer: 0, paused: false, visible: true, userChose: false,
@@ -84,7 +84,11 @@ const hero = {
     const i = this.order.indexOf(this.current);
     this.show(this.order[(i + 1) % this.order.length]);
     const chip = $(`.chip[data-code="${this.current}"]`);
-    chip?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: reduceMotion.matches ? 'auto' : 'smooth' });
+    if (chip) {
+      const rail = chip.parentElement;
+      const delta = chip.getBoundingClientRect().left - rail.getBoundingClientRect().left;
+      rail.scrollBy({ left: delta + (chip.offsetWidth - rail.clientWidth) / 2, behavior: reduceMotion.matches ? 'auto' : 'smooth' });
+    }
   },
   schedule() {
     clearTimeout(this.timer);
@@ -321,9 +325,12 @@ function showChapter(i) {
   const c = CHAPTERS[i], [title, text, more] = c[lang];
   const stage = $('[data-chapter-stage]');
   stage.setAttribute('aria-labelledby', `ch-${c.id}`);
-  $('[data-chapter-img]').src = `media/tour/${c.id}.webp`;
+  const motion = $('[data-motion]').getAttribute('aria-pressed') === 'true';
+  const still = $('[data-chapter-still]');
+  still.srcset = `img/chapters/${lang}-${c.id}.avif`;
+  still.media = motion ? 'not all' : 'all';
+  $('[data-chapter-img]').src = `media/tour/${c.id}.${motion ? 'webp' : 'jpg'}`;
   $('[data-chapter-img]').alt = `${title}: ${text}`;
-  $('[data-chapter-still]').srcset = `media/tour/${c.id}.jpg`;
   $('[data-chapter-title]').textContent = title;
   $('[data-chapter-text]').textContent = text;
   $('[data-chapter-more]').textContent = more;
@@ -342,12 +349,10 @@ $('[data-chapters]').addEventListener('keydown', (e) => {
   else if (e.key === 'End') { selectChapter(CHAPTERS.length - 1, true); e.preventDefault(); }
   else if (step) { selectChapter((chapter + step + CHAPTERS.length) % CHAPTERS.length, true); e.preventDefault(); }
 });
-// warm the next pictures once the tour is near
-new IntersectionObserver(([e], o) => {
-  if (!e.isIntersecting) return;
-  o.disconnect();
-  for (const c of CHAPTERS) { const img = new Image(); img.src = `media/tour/${c.id}.${reduceMotion.matches ? 'jpg' : 'webp'}`; }
-}, { rootMargin: '400px' }).observe($('#tour'));
+$('[data-motion]').addEventListener('click', ({ currentTarget: button }) => {
+  button.setAttribute('aria-pressed', String(button.getAttribute('aria-pressed') !== 'true'));
+  showChapter(chapter);
+});
 
 const dialog = $('[data-video]'), video = $('[data-video-el]');
 function openTour(at = 0) {
@@ -522,9 +527,7 @@ function renderRelease() {
   }
   const primary = $('[data-dl-primary]');
   primary.href = r.setup.url;
-  let small = $('small', primary);
-  if (!small) { small = document.createElement('small'); primary.append(small); }
-  small.textContent = u.heroSize(v, megabytes(r.setup.size));
+  $('[data-version]').textContent = u.heroSize(v, megabytes(r.setup.size));
   $('[data-verify-cmd]').textContent = `(Get-FileHash .\\${r.setup.name} -Algorithm SHA256).Hash`;
   $('[data-downloads]').textContent = r.downloads ? u.downloads(nf().format(r.downloads)) : '';
 }
