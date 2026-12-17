@@ -17,7 +17,9 @@
 Translated lines are read aloud in a natural voice (Microsoft’s neural voices — voice availability varies by language) while the film’s own sound steps back. You can also **sync a dub from another copy** of the same film — a file or a link — and Nava lines it up with the picture, even when that copy is censored or runs at another speed.
 
 ### Video upscaling and restoration
-![Before and after on the same frame](images/before-after.jpg)
+[![Live upscaling off and on in Nava](../site/media/comparison/waterfall.webp)](https://basiliemami1-art.github.io/nava-player/media/comparison/yosemite.mp4)
+
+[Footage](https://commons.wikimedia.org/wiki/File:Bridalveil_Falls_from_Valley_View_Yosemite_CA_2023-07-13_18-05-30_1.webm) by G. Edward Johnson · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) · [Crops and processing details](CAPTURE.md)
 
 - **AI upscaling** with NVIDIA RTX Video and Intel VSR, and film upscaling on compatible GPUs (FSRCNNX, RAVU, KrigBilateral).
 - **Anime upscaling** with Anime4K and ArtCNN helps preserve lines in cartoons and anime.

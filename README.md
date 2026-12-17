@@ -18,7 +18,7 @@
 <a href="https://github.com/basiliemami1-art/nava-player/releases"><img src="https://img.shields.io/github/downloads/basiliemami1-art/nava-player/total?label=downloads&amp;color=146885" alt="Total release asset downloads"></a>
 </p>
 
-<p align="center"><a href="https://basiliemami1-art.github.io/nava-player/"><strong>Website</strong></a> · <a href="#-see-it-in-two-minutes">Watch the tour</a> · <a href="#highlights">Highlights</a> · <a href="#install">Get started</a> · <a href="#privacy">Privacy</a> · <a href="#faq">FAQ</a> · <a href="#build-from-source">Developers</a></p>
+<p align="center"><a href="https://basiliemami1-art.github.io/nava-player/"><strong>Website</strong></a> · <a href="#-see-it-in-two-minutes">Watch the tour</a> · <a href="#picture-enhancement">Real footage</a> · <a href="#highlights">Highlights</a> · <a href="#install">Get started</a> · <a href="#privacy">Privacy</a> · <a href="#faq">FAQ</a> · <a href="#build-from-source">Developers</a></p>
 
 ## ▶ See it in two minutes
 
@@ -36,7 +36,7 @@ https://github.com/user-attachments/assets/db6174d2-5510-4ae2-b582-d0cd3b7097f1
 | --- | --- |
 | [Subtitles](#smart-subtitles) | Use bilingual subtitles for language learning. Click a word to see its meaning. |
 | [Voice and AI](#voice-and-assistant) | Hear translated dialogue or catch up on a scene. |
-| [Picture](#picture-enhancement) | Compare restoration on the exact same frame. |
+| [Picture](#picture-enhancement) | Compare live upscaling on a real waterfall and a NASA photograph. |
 | [Audio](#audio-and-music) | Bring out dialogue and soften loud scenes at night. |
 | [Library](#library-and-remote) | Spot missing episodes and resume after renaming a file. |
 | [Streaming](#streaming-and-live-tv) | Open a link, watch YouTube or set a live TV reminder. |
@@ -45,7 +45,7 @@ https://github.com/user-attachments/assets/db6174d2-5510-4ae2-b582-d0cd3b7097f1
 
 ### Smart subtitles
 
-<picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/tour/captions.jpg"><img src="docs/tour/captions.webp" alt="Example of original and translated subtitles below a moonlit scene" width="100%"></picture>
+<picture><source type="image/avif" srcset="site/img/chapters/en-captions.avif"><img src="docs/tour/captions.jpg" alt="Example of original and translated subtitles below a moonlit scene" width="100%"></picture>
 
 Load a subtitle file, use an embedded track or search online. With translation enabled, choose **Instant**, **Gemini** or **Google Translate**. No captions? Enable automatic subtitle generation with Groq Whisper or Gemini.
 
@@ -55,7 +55,7 @@ English, Persian, Arabic, Spanish, French, German, Italian, Portuguese, Russian,
 
 Sync to speech, correct two timing points, fix text, export both languages or burn captions into a copy. The **interface** is available in English and Persian.
 
-<picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/tour/languages.jpg"><img src="docs/tour/languages.webp" alt="Translation targets and a Persian example" width="100%"></picture>
+<picture><source type="image/avif" srcset="site/img/chapters/en-languages.avif"><img src="docs/tour/languages.jpg" alt="Translation targets and a Persian example" width="100%"></picture>
 
 </details>
 
@@ -65,15 +65,31 @@ AI voice-over uses Microsoft neural voices to read translated subtitles while th
 
 <details><summary>See voice-over and scene questions</summary>
 
-<picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/tour/voice.jpg"><img src="docs/tour/voice.webp" alt="Original sound and translated voice levels" width="100%"></picture>
+<picture><source type="image/avif" srcset="site/img/chapters/en-voice.avif"><img src="docs/tour/voice.jpg" alt="Original sound and translated voice levels" width="100%"></picture>
 
-<picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/tour/assistant.jpg"><img src="docs/tour/assistant.webp" alt="Recap using the current playback position" width="100%"></picture>
+<picture><source type="image/avif" srcset="site/img/chapters/en-assistant.avif"><img src="docs/tour/assistant.jpg" alt="Recap using the current playback position" width="100%"></picture>
 
 </details>
 
 ### Picture enhancement
 
-<picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/tour/restore.jpg"><img src="docs/tour/restore.webp" alt="Illustrated wipe between a faded and a restored frame" width="100%"></picture>
+**Bridalveil Fall, Yosemite** · The same 480p video plays twice in Nava Player 2.2.0. Compare the rock face beside the waterfall. Live upscaling is **off on the left** and **on on the right**.
+
+<a href="https://basiliemami1-art.github.io/nava-player/media/comparison/yosemite.mp4"><picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="site/media/comparison/waterfall.webp">
+  <source type="image/avif" srcset="site/media/comparison/preview.avif">
+  <img src="site/media/comparison/waterfall.webp" alt="Play the matched waterfall crops with live upscaling off on the left and on on the right" width="100%">
+</picture></a>
+
+**[▶ Play the 1080p comparison · 6.8 seconds](https://basiliemami1-art.github.io/nava-player/media/comparison/yosemite.mp4)** · [Inspect the still](site/media/comparison/waterfall.webp)
+
+<sub>[Original footage](https://commons.wikimedia.org/wiki/File:Bridalveil_Falls_from_Valley_View_Yosemite_CA_2023-07-13_18-05-30_1.webm) by G. Edward Johnson · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) · Cropped, upscaled, paired and encoded without audio.</sub>
+
+**Earthrise** · Look at the cloud edges. We played a 600 × 480 copy of the Apollo 8 photograph as a still video frame using the same two settings.
+
+![NASA Earthrise detail with Nava live upscaling off and on](site/media/comparison/earthrise.webp)
+
+<sub>[Original photograph](https://commons.wikimedia.org/wiki/File:Earth-moon.jpg) by Bill Anders, Apollo 8 / NASA · [Capture settings and sources](docs/CAPTURE.md)</sub>
 
 Use video restoration to reduce grain and revive faded colors. Compare video upscaling on the same frame before saving a preset. Availability and speed depend on your hardware and drivers.
 
@@ -87,15 +103,13 @@ Use video restoration to reduce grain and revive faded colors. Compare video ups
 | Older transfers | Deblocking, black bar removal, interlace and telecine detection |
 | High resolution | HEVC and AV1 hardware decoding, HDR and smooth motion where supported |
 
-<picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/tour/upscale.jpg"><img src="docs/tour/upscale.webp" alt="Illustration of edge enhancement for animation" width="100%"></picture>
-
-[Compare a frame in the app](docs/images/before-after.jpg) · [Picture settings](docs/images/picture.jpg)
+[Inspect the waterfall frame](site/media/comparison/waterfall.webp) · [Picture settings](docs/images/picture.jpg)
 
 </details>
 
 ### Audio and music
 
-Use Night mode to soften peaks, adjust the equalizer and organize music by artist or album. Save the queue as an M3U playlist. [See the audio demo](docs/tour/audio.webp)
+Use Night mode to soften peaks, adjust the equalizer and organize music by artist or album. Save the queue as an M3U playlist. [See the audio demo](site/img/chapters/en-audio.avif)
 
 ### Library and remote
 
@@ -103,15 +117,15 @@ Browse seasons, find missing episodes and pick up where you left off. Scan the Q
 
 <details><summary>Explore the library and phone controls</summary>
 
-<picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/tour/library.jpg"><img src="docs/tour/library.webp" alt="Episode list with a gap in the season" width="100%"></picture>
+<picture><source type="image/avif" srcset="site/img/chapters/en-library.avif"><img src="docs/tour/library.jpg" alt="Episode list with a gap in the season" width="100%"></picture>
 
-<picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/tour/remote.jpg"><img src="docs/tour/remote.webp" alt="Phone remote beside the player" width="100%"></picture>
+<picture><source type="image/avif" srcset="site/img/chapters/en-remote.avif"><img src="docs/tour/remote.jpg" alt="Phone remote beside the player" width="100%"></picture>
 
 </details>
 
 ### Streaming and live TV
 
-Translate YouTube subtitles as you watch, open supported links via yt-dlp or play HLS streams. Add an IPTV playlist via M3U or Xtream for a live TV guide, reminders and stream health. [See the guide](docs/tour/tv.webp)
+Translate YouTube subtitles as you watch, open supported links via yt-dlp or play HLS streams. Add an IPTV playlist via M3U or Xtream for a live TV guide, reminders and stream health. [See the guide](site/img/chapters/en-tv.avif)
 
 ### Screenshots and themes
 
@@ -121,7 +135,7 @@ Translate YouTube subtitles as you watch, open supported links via yt-dlp or pla
 
 ![Bilingual subtitles in the Windows app](docs/images/smart-subtitles.jpg)
 
-<picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/tour/themes.jpg"><img src="docs/tour/themes.webp" alt="Examples of themes and interface languages" width="100%"></picture>
+<picture><source type="image/avif" srcset="site/img/chapters/en-themes.avif"><img src="docs/tour/themes.jpg" alt="Examples of themes and interface languages" width="100%"></picture>
 
 ![Skin and language settings](docs/images/skins-and-language.jpg)
 
@@ -133,7 +147,7 @@ Translate YouTube subtitles as you watch, open supported links via yt-dlp or pla
 2. Choose English or Persian at first launch. Leave online features off for local viewing. YouTube uses Microsoft Edge WebView2.
 3. Open a film and choose a subtitle track. For live translation, enable a translation service and select your target language.
 
-**Updates** · Settings → About → Check for Nava updates. Nava compares the file with the SHA-256 published by GitHub. Portable users receive a ZIP. [Update demo](docs/tour/update.webp)
+**Updates** · Settings → About → Check for Nava updates. Nava compares the file with the SHA-256 published by GitHub. Portable users receive a ZIP. [Update demo](site/img/chapters/en-update.avif)
 
 ## Privacy
 
