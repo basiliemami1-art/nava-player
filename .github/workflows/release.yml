@@ -158,12 +158,19 @@ jobs:
           $body = if (Test-Path $notes) { Get-Content $notes -Raw } else { "Nava Player $v" }
           $sums = Get-Content "dist/SHA256SUMS-$v.txt" -Raw
           $signed = if ($env:SIGNING -eq 'true') { "Both files are code-signed. Free code signing provided by SignPath.io, certificate by SignPath Foundation ([code signing policy](https://github.com/${env:GITHUB_REPOSITORY}#code-signing-policy))." } else { "These files are not code-signed yet, so Windows SmartScreen may warn before the first run." }
+          $notice = if ($env:SIGNING -eq 'true') {
+            "![Signed](https://img.shields.io/badge/Signed-146885)"
+          } else {
+            "![Unsigned](https://img.shields.io/badge/Unsigned-895000) **Windows SmartScreen** may flag this unsigned build. Download from this repository and compare the SHA-256 with the release checksum. Only if it matches and you trust the source, choose **More info → Run anyway** if Windows offers it. If verification fails, do not run the file."
+          }
           @"
           ![Nava Player](https://raw.githubusercontent.com/$env:GITHUB_REPOSITORY/$env:TAG/docs/images/social.jpg)
 
           **[Windows installer](https://github.com/$env:GITHUB_REPOSITORY/releases/download/$env:TAG/NavaPlayer-Setup-$v.exe)** · **[Portable ZIP](https://github.com/$env:GITHUB_REPOSITORY/releases/download/$env:TAG/NavaPlayer-Portable-$v.zip)**
 
           Windows 10 (1809+) or 11 · x64 · .NET included · [Installation and verification](https://github.com/$env:GITHUB_REPOSITORY#install)
+
+          $notice
 
           $body
 

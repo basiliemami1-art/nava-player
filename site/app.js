@@ -48,6 +48,7 @@ function applyLanguage() {
   button.textContent = lang === 'fa' ? 'EN' : 'فا';
   button.lang = lang === 'fa' ? 'en' : 'fa';
   button.setAttribute('aria-label', lang === 'fa' ? 'English' : 'فارسی');
+  syncTour();
   renderRail(); renderTargets(); renderChapters(); renderSkins(); renderKeys(); renderPrivacy(); renderRelease(); renderPlayer(true);
   hero.show(hero.current, false);
 }
@@ -354,22 +355,23 @@ $('[data-motion]').addEventListener('click', ({ currentTarget: button }) => {
   showChapter(chapter);
 });
 
-const dialog = $('[data-video]'), video = $('[data-video-el]');
-function openTour(at = 0) {
+const video = $('[data-video-el]');
+function syncTour() {
   const src = `media/video/nava-tour-${lang}.mp4`;
-  if (!video.src.endsWith(src)) { video.src = src; }
-  for (const tr of video.textTracks) tr.mode = tr.language === lang ? 'showing' : 'disabled';
-  dialog.showModal();
-  const start = () => { video.currentTime = at; video.play().catch(() => {}); };
-  video.readyState >= 1 ? start() : video.addEventListener('loadedmetadata', start, { once: true });
+  if (video.getAttribute('src') !== src) {
+    video.pause();
+    video.src = src;
+  }
 }
+video.addEventListener('play', () => setPlaying(false));
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-open-tour]');
-  if (b) { setPlaying(false); openTour(parseFloat(b.dataset.openTour) || 0); }
+  if (!b) return;
+  video.currentTime = Number(b.dataset.openTour) || 0;
+  video.focus({ preventScroll: true });
+  video.scrollIntoView({ block: 'center', behavior: reduceMotion.matches ? 'instant' : 'smooth' });
+  video.play().catch(() => { /* Native controls remain available. */ });
 });
-$('[data-video-close]').addEventListener('click', () => dialog.close());
-dialog.addEventListener('close', () => video.pause());
-dialog.addEventListener('click', (e) => { if (e.target === dialog) dialog.close(); });
 
 /* ============================================================== skins */
 function renderSkins() {
@@ -423,7 +425,7 @@ function renderKeys() {
 }
 let osdTimer = 0;
 document.addEventListener('keydown', (e) => {
-  if (!keysInView || e.ctrlKey || e.metaKey || e.altKey || dialog.open) return;
+  if (!keysInView || e.ctrlKey || e.metaKey || e.altKey || e.target === video) return;
   if (e.target.closest('input, select, textarea, [data-player], [contenteditable]')) return;
   const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
   const li = $$('.key[data-keys]').find((x) => x.dataset.keys.split('\u0001').includes(key));
@@ -484,7 +486,7 @@ let release = {
   zip: { name: 'NavaPlayer-Portable-2.2.0.zip', size: 149882160, sha: '28921befc0b60504b884f3e6d7d42ec30b6ad0311805fc944901749a0a0a0243', url: `https://github.com/${REPO}/releases/download/v2.2.0/NavaPlayer-Portable-2.2.0.zip` },
 };
 async function loadRelease() {
-  const KEY = 'nava.release.v1';
+  const KEY = 'nava.release.v2';
   try {
     const cached = JSON.parse(sessionStorage.getItem(KEY) || 'null');
     if (cached && Date.now() - cached.at < 10 * 60 * 1000) { release = cached.release; renderRelease(); return; }
@@ -495,14 +497,20 @@ async function loadRelease() {
     const list = (await res.json()).filter((r) => !r.draft && !r.prerelease);
     if (!list.length) return;
     const latest = list[0];
-    const asset = (re) => {
-      const a = latest.assets.find((x) => re.test(x.name));
+    if (!/^v[0-9]+[.][0-9]+[.][0-9]+$/.test(latest.tag_name)) return;
+    const version = latest.tag_name.slice(1);
+    const asset = (name) => {
+      const url = `https://github.com/${REPO}/releases/download/${latest.tag_name}/${name}`;
+      const a = latest.assets.find((x) => x.name === name && x.browser_download_url === url && x.size > 0);
       return a && { name: a.name, size: a.size, url: a.browser_download_url, sha: /^sha256:([0-9a-f]{64})$/.exec(a.digest || '')?.[1] ?? null };
     };
     const programs = (r) => r.assets.filter((a) => /\.(exe|zip)$/i.test(a.name)).reduce((n, a) => n + a.download_count, 0);
+    const setup = asset(`NavaPlayer-Setup-${version}.exe`);
+    const zip = asset(`NavaPlayer-Portable-${version}.zip`);
+    // Keep the complete built-in pair if either file or checksum is unavailable.
+    if (!setup?.sha || !zip?.sha) return;
     release = {
-      version: latest.tag_name.replace(/^v/, ''), date: latest.published_at,
-      setup: asset(/^NavaPlayer-Setup-.*\.exe$/i) ?? release.setup, zip: asset(/^NavaPlayer-Portable-.*\.zip$/i) ?? release.zip,
+      version, date: latest.published_at, setup, zip,
       downloads: list.reduce((n, r) => n + programs(r), 0),
     };
     try { sessionStorage.setItem(KEY, JSON.stringify({ at: Date.now(), release })); } catch { /* ignore */ }
@@ -525,8 +533,7 @@ function renderRelease() {
     hash.hidden = !a.sha;
     if (a.sha) { $('code', hash).textContent = a.sha; $('code', hash).title = a.sha; }
   }
-  const primary = $('[data-dl-primary]');
-  primary.href = r.setup.url;
+  for (const link of $$('[data-setup-link]')) link.href = r.setup.url;
   $('[data-version]').textContent = u.heroSize(v, megabytes(r.setup.size));
   $('[data-verify-cmd]').textContent = `(Get-FileHash .\\${r.setup.name} -Algorithm SHA256).Hash`;
   $('[data-downloads]').textContent = r.downloads ? u.downloads(nf().format(r.downloads)) : '';

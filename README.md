@@ -9,16 +9,25 @@
 <a href="https://github.com/basiliemami1-art/nava-player/releases/download/v2.2.0/NavaPlayer-Portable-2.2.0.zip"><img width="242" src="docs/images/portable.svg" alt="Download portable archive (.zip)"></a>
 </p>
 
-<p align="center">Windows 10 (1809+) or 11 · x64 · .NET included · Free · No ads · No account required<br><sub><a href="#code-signing-policy">Verify your download</a> · <a href="https://github.com/basiliemami1-art/nava-player/releases/latest">Latest release notes</a></sub></p>
+<p align="center">Windows 10 (1809+) or 11 · x64 · .NET included · Free · No ads · No account required<br><sub><a href="#code-signing-policy">Verify your download</a> · <a href="https://github.com/basiliemami1-art/nava-player/releases/latest">Latest release</a></sub></p>
 
 <p align="center">
 <a href="https://github.com/basiliemami1-art/nava-player/releases/latest"><img src="https://img.shields.io/github/v/release/basiliemami1-art/nava-player?label=release&amp;color=5344bd" alt="Latest release"></a>
 <a href="https://github.com/basiliemami1-art/nava-player/actions/workflows/build.yml"><img src="https://img.shields.io/github/actions/workflow/status/basiliemami1-art/nava-player/build.yml?branch=main&amp;label=build" alt="Build status"></a>
+<a href="#code-signing-policy"><img src="https://img.shields.io/badge/Unsigned-895000" alt="Unsigned"></a>
 <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-5344bd" alt="GPL version 3"></a>
 <a href="https://github.com/basiliemami1-art/nava-player/releases"><img src="https://img.shields.io/github/downloads/basiliemami1-art/nava-player/total?label=downloads&amp;color=146885" alt="Total release asset downloads"></a>
 </p>
 
 <p align="center"><a href="https://basiliemami1-art.github.io/nava-player/"><strong>Website</strong></a> · <a href="#-see-it-in-two-minutes">Watch the tour</a> · <a href="#picture-enhancement">Real footage</a> · <a href="#highlights">Highlights</a> · <a href="#install">Get started</a> · <a href="#privacy">Privacy</a> · <a href="#faq">FAQ</a> · <a href="#build-from-source">Developers</a></p>
+
+<table>
+<tr>
+<td width="33%" align="center"><a href="docs/images/home.jpg"><img src="docs/images/home.jpg" alt="Home in Nava Player" width="100%"></a><br><strong>Home</strong></td>
+<td width="33%" align="center"><a href="docs/images/smart-subtitles.jpg"><img src="docs/images/smart-subtitles.jpg" alt="Bilingual playback in Nava Player" width="100%"></a><br><strong>Bilingual playback</strong></td>
+<td width="33%" align="center"><a href="docs/images/library.jpg"><img src="docs/images/library.jpg" alt="Library in Nava Player" width="100%"></a><br><strong>Library</strong></td>
+</tr>
+</table>
 
 ## ▶ See it in two minutes
 
@@ -129,7 +138,7 @@ Translate YouTube subtitles as you watch, open supported links via yt-dlp or pla
 
 ### Screenshots and themes
 
-[Home](docs/images/home.jpg) · [Quick search](docs/images/quick-search.jpg) · [Library](docs/images/library.jpg) · [Subtitle tools](docs/images/subtitle-tools.jpg) · [All features](docs/FEATURES.md)
+[Quick search](docs/images/quick-search.jpg) · [Subtitle tools](docs/images/subtitle-tools.jpg) · [All features](docs/FEATURES.md)
 
 <details><summary>View the interface and ten skins</summary>
 
@@ -180,11 +189,15 @@ Playing a local file does not require uploading it. Online tools can transmit su
 
 <details><summary>Why might Windows warn about the installer?</summary>
 
-The 2.2.0 binaries are unsigned. Check the release source, checksum and provenance below. If verification fails or the origin is unclear, do not run the file.
+Version 2.2.0 is unsigned. See the [SmartScreen and verification guide](#code-signing-policy) before opening the installer.
 
 </details>
 
 ## Code signing policy
+
+**Nava Player 2.2.0 is unsigned.** **Windows SmartScreen** may flag this unsigned build. Download from this repository and compare the SHA-256 with the release checksum. Only if it matches and you trust the source, choose **More info → Run anyway** if Windows offers it. If verification fails, do not run the file.
+
+[Checksums for 2.2.0](https://github.com/basiliemami1-art/nava-player/releases/download/v2.2.0/SHA256SUMS-2.2.0.txt)
 
 [Release notes and SHA-256 files](https://github.com/basiliemami1-art/nava-player/releases/latest) · [Build attestations](https://github.com/basiliemami1-art/nava-player/attestations)
 

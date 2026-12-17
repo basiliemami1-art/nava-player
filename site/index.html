@@ -44,7 +44,7 @@
   "softwareVersion": "2.2.0",
   "license": "https://www.gnu.org/licenses/gpl-3.0.html",
   "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
-  "downloadUrl": "https://github.com/basiliemami1-art/nava-player/releases/latest",
+  "downloadUrl": "https://github.com/basiliemami1-art/nava-player/releases/download/v2.2.0/NavaPlayer-Setup-2.2.0.exe",
   "url": "https://basiliemami1-art.github.io/nava-player/",
   "image": "https://basiliemami1-art.github.io/nava-player/media/images/social.jpg",
   "screenshot": "https://basiliemami1-art.github.io/nava-player/media/images/smart-subtitles.jpg",
@@ -66,7 +66,7 @@
     <a href="#try" data-i18n="navTry">Try it</a>
     <a href="#tour" data-i18n="navTour">Tour</a>
     <a href="#privacy" data-i18n="navPrivacy">Privacy</a>
-    <a href="#download" data-i18n="navDownload">Download</a>
+    <a href="#download" data-i18n="navDownload">Install options</a>
     <a href="#faq" data-i18n="navFaq">FAQ</a>
   </nav>
   <div class="bar-tools">
@@ -77,7 +77,7 @@
     <a class="tool tool--gh" href="https://github.com/basiliemami1-art/nava-player" aria-label="Source code on GitHub" data-i18n-attr="aria-label:github">
       <svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0a8 8 0 0 0-2.53 15.59c.4.07.55-.17.55-.38v-1.33c-2.23.48-2.7-1.08-2.7-1.08-.36-.92-.89-1.17-.89-1.17-.73-.5.05-.49.05-.49.8.06 1.23.83 1.23.83.72 1.22 1.88.87 2.33.66.07-.52.28-.87.5-1.07-1.78-.2-3.65-.89-3.65-3.95 0-.87.31-1.59.83-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.28.82 2.15 0 3.07-1.87 3.75-3.66 3.95.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8 8 0 0 0 8 0Z"/></svg>
     </a>
-    <a class="tool tool--cta" href="#download" data-i18n="navGet">Download</a>
+    <a class="tool tool--cta" href="https://github.com/basiliemami1-art/nava-player/releases/download/v2.2.0/NavaPlayer-Setup-2.2.0.exe" data-setup-link data-i18n="navGet">Download</a>
   </div>
   <div id="skinMenu" popover class="skin-menu" aria-label="Skins" data-i18n-attr="aria-label:skinsLabel">
     <p class="skin-menu-title" data-i18n="skinMenuTitle">Skins from the app</p>
@@ -98,7 +98,7 @@
       <h1 id="heroTitle"><span class="sr-only" data-i18n="heroSr">Nava Player: </span><span data-i18n="films">Your films.</span><br><span class="shine" data-i18n="language">Your language.</span></h1>
       <p class="lede" data-i18n="lede">A free, open-source Windows player with live subtitle translation in 20 languages, AI voice-over and video upscaling.</p>
     <div class="hero-actions">
-      <a class="btn btn--primary" href="#download" data-dl-primary>
+      <a class="btn btn--primary" href="https://github.com/basiliemami1-art/nava-player/releases/download/v2.2.0/NavaPlayer-Setup-2.2.0.exe" data-dl-primary data-setup-link>
         <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M3 4.5 10.5 3.4v8H3zM11.5 3.3 21 2v9.4h-9.5zM3 12.6h7.5v8L3 19.5zM11.5 12.6H21V22l-9.5-1.3z"/></svg>
         <span data-i18n="heroDownload">Download for Windows</span>
       </a>
@@ -197,7 +197,21 @@
 <section class="section tour" id="tour" aria-labelledby="tourTitle">
   <div class="wrap">
     <header class="section-head">
-      <h2 id="tourTitle" data-i18n="tourTitle">Twelve chapters of the tour</h2>
+      <h2 id="tourTitle" data-i18n="videoTitle">Nava Player in two minutes</h2>
+    </header>
+    <video class="tour-film" data-video-el controls playsinline preload="none" aria-labelledby="tourTitle"
+           src="media/video/nava-tour-en.mp4" poster="media/video/poster.jpg">
+      <track kind="captions" srclang="en" label="English" src="media/video/nava-tour-en.vtt">
+      <track kind="captions" srclang="fa" label="فارسی" src="media/video/nava-tour-fa.vtt">
+      <a href="media/video/nava-tour-en.mp4">Watch the tour (MP4)</a>
+    </video>
+    <div class="app-shots">
+      <a href="media/images/home.jpg"><img src="media/images/home.jpg" loading="lazy" alt=""><span data-i18n="screenHome">Home</span></a>
+      <a href="media/images/smart-subtitles.jpg"><img src="media/images/smart-subtitles.jpg" loading="lazy" alt=""><span data-i18n="screenPlayer">Bilingual playback</span></a>
+      <a href="media/images/library.jpg"><img src="media/images/library.jpg" loading="lazy" alt=""><span data-i18n="screenLibrary">Library</span></a>
+    </div>
+    <header class="section-head">
+      <h3 data-i18n="tourTitle">Twelve chapters of the tour</h3>
       <p data-i18n="tourIntro">Each chapter is a scene from the two-minute video. Choose one to see it, then play the video from there.</p>
     </header>
     <div class="tour-grid">
@@ -279,24 +293,24 @@
       <article class="dl dl--main">
         <h3 data-i18n="setupTitle">Installer</h3>
         <p data-i18n="setupText">Recommended. Installs for you only, without administrator rights, and adds Nava to the Start menu. Later updates install from Settings.</p>
-        <a class="btn btn--primary" data-asset="setup" href="https://github.com/basiliemami1-art/nava-player/releases/latest">
+        <a class="btn btn--primary" data-asset="setup" href="https://github.com/basiliemami1-art/nava-player/releases/download/v2.2.0/NavaPlayer-Setup-2.2.0.exe">
           <span data-i18n="setupButton">Download installer</span><small data-size="setup"></small>
         </a>
-        <div class="hash" data-hash="setup" hidden>
+        <div class="hash" data-hash="setup">
           <span data-i18n="sha">SHA-256</span>
-          <code></code>
+          <code dir="ltr">3cb07265260ac79d827cbdc6515aef8275aeb7be3c3c1d1a821ba8cde9510042</code>
           <button type="button" class="copy" data-i18n="copy">Copy</button>
         </div>
       </article>
       <article class="dl">
         <h3 data-i18n="zipTitle">Portable</h3>
         <p data-i18n="zipText">A folder you can run from anywhere, such as a USB drive. Extract the whole ZIP and open NavaPlayer.exe.</p>
-        <a class="btn btn--ghost" data-asset="zip" href="https://github.com/basiliemami1-art/nava-player/releases/latest">
+        <a class="btn btn--ghost" data-asset="zip" href="https://github.com/basiliemami1-art/nava-player/releases/download/v2.2.0/NavaPlayer-Portable-2.2.0.zip">
           <span data-i18n="zipButton">Download ZIP</span><small data-size="zip"></small>
         </a>
-        <div class="hash" data-hash="zip" hidden>
+        <div class="hash" data-hash="zip">
           <span data-i18n="sha">SHA-256</span>
-          <code></code>
+          <code dir="ltr">28921befc0b60504b884f3e6d7d42ec30b6ad0311805fc944901749a0a0a0243</code>
           <button type="button" class="copy" data-i18n="copy">Copy</button>
         </div>
       </article>
@@ -307,7 +321,7 @@
           <code data-verify-cmd>(Get-FileHash .\NavaPlayer-Setup-2.2.0.exe -Algorithm SHA256).Hash</code>
           <button type="button" class="copy" data-copy-cmd data-i18n="copy">Copy</button>
         </div>
-        <p class="note" data-i18n-html="smartscreen">The files aren't code-signed yet, so Windows SmartScreen may warn on first run. Choose <strong>More info</strong>, then <strong>Run anyway</strong>.</p>
+        <p class="note" data-i18n-html="smartscreen">Version 2.2.0 is unsigned. If SmartScreen appears, verify the SHA-256 and source first. Only if both checks pass, choose <strong>More info → Run anyway</strong> if available. Otherwise, do not run the file.</p>
       </article>
     </div>
     <p class="dl-links">
@@ -348,6 +362,7 @@
       <a href="https://github.com/basiliemami1-art/nava-player/issues/new" data-i18n="footIssue">Report a problem</a>
     </nav>
     <nav class="foot-langs" aria-label="Read about Nava in" data-i18n-attr="aria-label:footLangs">
+      <a href="?lang=fa" lang="fa" dir="rtl" hreflang="fa">فارسی</a>
       <a href="https://github.com/basiliemami1-art/nava-player/blob/main/docs/lang/ar.md" lang="ar">العربية</a>
       <a href="https://github.com/basiliemami1-art/nava-player/blob/main/docs/lang/es.md" lang="es">Español</a>
       <a href="https://github.com/basiliemami1-art/nava-player/blob/main/docs/lang/fr.md" lang="fr">Français</a>
@@ -359,17 +374,5 @@
   </div>
 </footer>
 
-<dialog class="video" data-video aria-labelledby="videoTitle">
-  <div class="video-head">
-    <h2 id="videoTitle" data-i18n="videoTitle">Nava Player in two minutes</h2>
-    <button type="button" class="tool" data-video-close aria-label="Close" data-i18n-attr="aria-label:close">
-      <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3 3l10 10M13 3 3 13" stroke="currentColor" stroke-width="1.6" fill="none"/></svg>
-    </button>
-  </div>
-  <video controls playsinline preload="none" poster="media/video/poster.jpg" data-video-el>
-    <track kind="captions" srclang="en" label="English" src="media/video/nava-tour-en.vtt">
-    <track kind="captions" srclang="fa" label="فارسی" src="media/video/nava-tour-fa.vtt">
-  </video>
-</dialog>
 </body>
 </html>
