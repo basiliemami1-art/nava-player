@@ -5,8 +5,8 @@
 <p align="center"><strong>Nava Player is a free, open-source media player for Windows with real-time subtitle translation into 20 languages.</strong></p>
 
 <p align="center">
-<a href="https://github.com/basiliemami1-art/nava-player/releases/download/v2.2.0/NavaPlayer-Setup-2.2.0.exe"><img width="242" src="docs/images/setup.svg" alt="Download Windows installer (.exe)"></a> &nbsp;
-<a href="https://github.com/basiliemami1-art/nava-player/releases/download/v2.2.0/NavaPlayer-Portable-2.2.0.zip"><img width="242" src="docs/images/portable.svg" alt="Download portable archive (.zip)"></a>
+<a href="https://github.com/basiliemami1-art/nava-player/releases/download/v2.3.0/NavaPlayer-Setup-2.3.0.exe"><img width="242" src="docs/images/setup.svg" alt="Download Windows installer (.exe)"></a> &nbsp;
+<a href="https://github.com/basiliemami1-art/nava-player/releases/download/v2.3.0/NavaPlayer-Portable-2.3.0.zip"><img width="242" src="docs/images/portable.svg" alt="Download portable archive (.zip)"></a>
 </p>
 
 <p align="center">Windows 10 (1809+) or 11 · x64 · .NET included · Free · No ads · No account required<br><sub><a href="#code-signing-policy">Verify your download</a> · <a href="https://github.com/basiliemami1-art/nava-player/releases/latest">Latest release</a></sub></p>
@@ -35,7 +35,7 @@ https://github.com/user-attachments/assets/db6174d2-5510-4ae2-b582-d0cd3b7097f1
 
 <p align="center"><sub>Nava Player 2.2.0 · English captions · Original instrumental score<br>App screenshots, illustrated demos and a generated short film</sub></p>
 
-**New in [2.2.0](https://github.com/basiliemami1-art/nava-player/releases/tag/v2.2.0)** · Choose online features at first launch, install verified updates from Settings and recover from unreadable preferences. [Changelog](CHANGELOG.md)
+**New in [2.3.0](https://github.com/basiliemami1-art/nava-player/releases/tag/v2.3.0)** · Report a problem from Settings with your version and Windows details filled in. Since 2.2.0: choose online features at first launch and install verified updates from Settings. [Changelog](CHANGELOG.md)
 
 <a id="-highlights"></a>
 
@@ -152,7 +152,7 @@ Translate YouTube subtitles as you watch, open supported links via yt-dlp or pla
 
 ## Install
 
-1. Choose the [installer](https://github.com/basiliemami1-art/nava-player/releases/download/v2.2.0/NavaPlayer-Setup-2.2.0.exe) for a per-user installation or extract the entire [portable ZIP](https://github.com/basiliemami1-art/nava-player/releases/download/v2.2.0/NavaPlayer-Portable-2.2.0.zip) and run `NavaPlayer.exe`. [Verify your download](#code-signing-policy).
+1. Choose the [installer](https://github.com/basiliemami1-art/nava-player/releases/download/v2.3.0/NavaPlayer-Setup-2.3.0.exe) for a per-user installation or extract the entire [portable ZIP](https://github.com/basiliemami1-art/nava-player/releases/download/v2.3.0/NavaPlayer-Portable-2.3.0.zip) and run `NavaPlayer.exe`. [Verify your download](#code-signing-policy).
 2. Choose English or Persian at first launch. Leave online features off for local viewing. YouTube uses Microsoft Edge WebView2.
 3. Open a film and choose a subtitle track. For live translation, enable a translation service and select your target language.
 
@@ -189,7 +189,7 @@ Playing a local file does not require uploading it. Online tools can transmit su
 
 <details><summary>Why might Windows warn about the installer?</summary>
 
-Version 2.2.0 is unsigned. See the [SmartScreen and verification guide](#code-signing-policy) before opening the installer.
+Version 2.3.0 is unsigned. See the [SmartScreen and verification guide](#code-signing-policy) before opening the installer.
 
 </details>
 
@@ -197,9 +197,9 @@ Version 2.2.0 is unsigned. See the [SmartScreen and verification guide](#code-si
 
 Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org), starting with the first release after SignPath Foundation accepts the project. Until then releases are unsigned.
 
-**Nava Player 2.2.0 is unsigned.** **Windows SmartScreen** may flag this unsigned build. Download from this repository and compare the SHA-256 with the release checksum. Only if it matches and you trust the source, choose **More info → Run anyway** if Windows offers it. If verification fails, do not run the file.
+**Nava Player 2.3.0 is unsigned.** **Windows SmartScreen** may flag this unsigned build. Download from this repository and compare the SHA-256 with the release checksum. Only if it matches and you trust the source, choose **More info → Run anyway** if Windows offers it. If verification fails, do not run the file.
 
-[Checksums for 2.2.0](https://github.com/basiliemami1-art/nava-player/releases/download/v2.2.0/SHA256SUMS-2.2.0.txt)
+[Checksums for 2.3.0](https://github.com/basiliemami1-art/nava-player/releases/download/v2.3.0/SHA256SUMS-2.3.0.txt)
 
 [Release notes and SHA-256 files](https://github.com/basiliemami1-art/nava-player/releases/latest) · [Build attestations](https://github.com/basiliemami1-art/nava-player/attestations)
 
@@ -208,8 +208,8 @@ Free code signing provided by [SignPath.io](https://about.signpath.io), certific
 In PowerShell, replace the example name with your downloaded file. Compare the result with the matching entry in the release checksum file. With GitHub CLI installed, verify the build attestation too.
 
 ```powershell
-Get-FileHash .\NavaPlayer-Setup-2.2.0.exe -Algorithm SHA256
-gh attestation verify .\NavaPlayer-Setup-2.2.0.exe --repo basiliemami1-art/nava-player
+Get-FileHash .\NavaPlayer-Setup-2.3.0.exe -Algorithm SHA256
+gh attestation verify .\NavaPlayer-Setup-2.3.0.exe --repo basiliemami1-art/nava-player
 ```
 
 A matching checksum checks file integrity. It does not establish the publisher’s identity.
@@ -236,8 +236,8 @@ YouTube, Gemini and Google Translate are services of Google LLC; NVIDIA RTX Vide
 ---
 
 <p align="center">
-<a href="https://github.com/basiliemami1-art/nava-player/releases/download/v2.2.0/NavaPlayer-Setup-2.2.0.exe"><img width="242" src="docs/images/setup.svg" alt="Download Windows installer (.exe)"></a> &nbsp;
-<a href="https://github.com/basiliemami1-art/nava-player/releases/download/v2.2.0/NavaPlayer-Portable-2.2.0.zip"><img width="242" src="docs/images/portable.svg" alt="Download portable archive (.zip)"></a>
+<a href="https://github.com/basiliemami1-art/nava-player/releases/download/v2.3.0/NavaPlayer-Setup-2.3.0.exe"><img width="242" src="docs/images/setup.svg" alt="Download Windows installer (.exe)"></a> &nbsp;
+<a href="https://github.com/basiliemami1-art/nava-player/releases/download/v2.3.0/NavaPlayer-Portable-2.3.0.zip"><img width="242" src="docs/images/portable.svg" alt="Download portable archive (.zip)"></a>
 </p>
 
 <p align="center"><a href="https://github.com/basiliemami1-art/nava-player/issues/new">Report a problem</a> · <a href="https://github.com/basiliemami1-art/nava-player/releases">All releases</a> · <a href="#highlights">Back to highlights</a></p>
