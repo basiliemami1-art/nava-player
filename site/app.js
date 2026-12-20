@@ -364,6 +364,12 @@ function syncTour() {
   }
 }
 video.addEventListener('play', () => setPlaying(false));
+// the poster (150 KB) loads only when the film comes near, not with the page
+new IntersectionObserver(([e], o) => {
+  if (!e.isIntersecting) return;
+  o.disconnect();
+  if (video.dataset.poster) video.poster = video.dataset.poster;
+}, { rootMargin: '600px 0px' }).observe(video);
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-open-tour]');
   if (!b) return;

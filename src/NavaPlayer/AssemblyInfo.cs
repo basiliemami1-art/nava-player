@@ -10,3 +10,4 @@ using System.Windows;
 )]
 
 [assembly: System.Runtime.CompilerServices.InternalsVisibleTo("NavaPlayer.Checks")]
+[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("NavaPlayer.Tests")]

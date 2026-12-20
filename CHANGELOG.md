@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- **Report a problem** (Settings → About) opens a GitHub bug form with your Nava version, build type and Windows version filled in, and copies the last lines of the log for you to check before pasting.
+- Logged instead of silently ignored: unreadable metadata cache, MKV subtitle blocks that can't be decompressed, folders that can't be listed for the playlist.
+- **Builds.**
+  - Unit tests (subtitle parsing, file-name recognition, log privacy, the problem report) run in CI; a new compiler warning now fails the build.
+  - CodeQL scans C# and the website's JavaScript every week and on every push; Dependabot keeps actions and NuGet packages current.
+  - Security policy, code of conduct, issue and pull request templates.
+- **Website.** Language alternates for search engines, a FAQ that search results can show, and the video poster loads only when you scroll to it.
+
 ## 2.2.0
 
 - **Changes are always kept.** If saved data can't be read (a key from another PC, a damaged file, a file held by another program), Nava keeps the old file as a backup and tells you once. Saving then continues as usual; before, it stopped without notice.

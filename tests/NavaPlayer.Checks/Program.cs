@@ -960,6 +960,10 @@ internal static class Program
         window.ShowPage("settings"); Wait(400);
         var settingsPage = (SettingsPage)((ContentControl)window.FindName("SettingsHost")).Content;
         TestUpdates(settingsPage, window);
+        settingsPage.ReportProblem.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent)); Wait(100);
+        Check(SettingsPage.LastReportUrl is { } report && report.StartsWith(ProblemReport.NewIssue + "?template=bug.yml", StringComparison.Ordinal)
+              && report.Contains("&version=" + AppUpdate.Current, StringComparison.Ordinal) && settingsPage.ReportStatus.Visibility == Visibility.Visible,
+            "Report a problem opens the bug form with the version filled in");
         TestWelcome(window);
         foreach (var page in new[] { "home", "settings", "library", "music" }) { window.ShowPage(page); Wait(300); CheckButtonNames(window, page); }
         Check(settingsPage.HydrogenAssist.IsChecked == true && settingsPage.HydrogenOff.IsChecked != true && settingsPage.HydrogenMain.IsChecked != true,

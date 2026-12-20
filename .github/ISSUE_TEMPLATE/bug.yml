@@ -1,0 +1,52 @@
+name: Bug report
+description: Something in Nava Player doesn't work as expected.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. In Nava, **Settings → About → Report a problem** fills in the version and system details for you.
+        Remove private file paths, playlist addresses and keys before posting.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open a film with English subtitles
+        2. Turn on translation into Persian
+        3. ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Nava version
+      placeholder: "2.2.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: build
+    attributes:
+      label: Installer or portable?
+      options: [Installer, Portable ZIP, Built from source]
+    validations:
+      required: true
+  - type: textarea
+    id: system
+    attributes:
+      label: System
+      description: Windows version, GPU and driver. For playback problems, the file's video and audio codecs (press I in the player).
+      placeholder: Windows 11 24H2, NVIDIA RTX 3060, driver 572.16, HEVC 10-bit
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: The last lines of %LOCALAPPDATA%\NavaPlayer\logs\nava.log around the problem. Nava already hides addresses and keys in it.
+      render: text

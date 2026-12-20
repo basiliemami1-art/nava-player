@@ -27,6 +27,16 @@ dotnet build src/NavaPlayer/NavaPlayer.csproj -c Release
 .\src\NavaPlayer\bin\Release\net10.0-windows10.0.19041.0\win-x64\NavaPlayer.exe
 ```
 
+### Unit tests
+
+Fast tests of the parts that need no player window (subtitle parsing, file-name recognition, log privacy, the problem report), in a throwaway data folder:
+
+```powershell
+dotnet test tests/NavaPlayer.Tests/NavaPlayer.Tests.csproj -c Release
+```
+
+The build treats warnings as errors, so a new warning fails CI.
+
 ### Automated checks
 
 The checks open the real app with separate test data (nothing touches your own settings), so they need the native files above and ffmpeg on `PATH` for the sample clips:

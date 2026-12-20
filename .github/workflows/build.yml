@@ -35,3 +35,6 @@ jobs:
 
       - name: Build the automated checks
         run: dotnet build tests/NavaPlayer.Checks/NavaPlayer.Checks.csproj -c Release
+
+      - name: Run the unit tests
+        run: dotnet test tests/NavaPlayer.Tests/NavaPlayer.Tests.csproj -c Release --logger "console;verbosity=normal"

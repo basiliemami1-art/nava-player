@@ -961,6 +961,33 @@ public partial class SettingsPage : UserControl
         AssocStatus.Text = L.T("ثبت حذف شد.", "Unregistered.");
     }
 
+    /// <summary>The URL the last Report a problem opened (the checks read it instead of a browser opening).</summary>
+    internal static string? LastReportUrl { get; private set; }
+
+    private void OnReportProblem(object sender, RoutedEventArgs e)
+    {
+        var system = ProblemReport.SystemLine(Environment.OSVersion.Version,
+            System.Runtime.InteropServices.RuntimeInformation.OSArchitecture, GpuInfo.RenderAdapterName());
+        var url = ProblemReport.FormUrl(AppUpdate.Current.ToString(), AppUpdate.IsInstalled, system);
+        LastReportUrl = url;
+        // the log's last lines go to the clipboard, so they can be pasted into the form's Log box after reading them
+        var tail = ProblemReport.LogTail(Log.LogFile);
+        bool copied = false;
+        if (!MainWindow.IsTestMode && tail.Length > 0)
+        {
+            try { Clipboard.SetText(tail); copied = true; }
+            catch (System.Runtime.InteropServices.ExternalException) { /* clipboard busy: the Logs folder button still works */ }
+        }
+        ReportStatus.Text = copied
+            ? L.T("فرم در مرورگر باز شد. آخرین خطوط گزارش (بدون نشانی‌ها و کلیدها) کپی شد؛ پس از خواندن، آن را در بخش Log جای‌گذاری کنید.",
+                  "The form opened in your browser. The log's last lines (without addresses or keys) are copied: read them, then paste them into the Log box.")
+            : L.T("فرم در مرورگر باز شد.", "The form opened in your browser.");
+        ReportStatus.Visibility = Visibility.Visible;
+        if (MainWindow.IsTestMode) return;
+        try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); }
+        catch (Exception ex) { Log.Warn("report form not opened: " + ex.GetType().Name); ReportStatus.Text = url; }
+    }
+
     private void OnOpenLogs(object sender, RoutedEventArgs e) =>
         Process.Start(new ProcessStartInfo(Path.GetDirectoryName(Log.LogFile)!) { UseShellExecute = true });
 

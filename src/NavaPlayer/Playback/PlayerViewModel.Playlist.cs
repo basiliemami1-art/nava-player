@@ -161,7 +161,7 @@ public sealed partial class PlayerViewModel
                 .Take(1000)
                 .ToList();
         }
-        catch { return new List<string> { file }; }
+        catch (Exception ex) { Log.Warn($"folder not listed for the playlist: {ex.GetType().Name}"); return new List<string> { file }; }
     }
 
     public static bool IsAudioFile(string path) => IsAudioExt(Path.GetExtension(path));

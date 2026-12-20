@@ -8,6 +8,9 @@
 <meta name="color-scheme" content="dark light">
 <meta name="theme-color" content="#0E1017">
 <link rel="canonical" href="https://basiliemami1-art.github.io/nava-player/">
+<link rel="alternate" hreflang="en" href="https://basiliemami1-art.github.io/nava-player/?lang=en">
+<link rel="alternate" hreflang="fa" href="https://basiliemami1-art.github.io/nava-player/?lang=fa">
+<link rel="alternate" hreflang="x-default" href="https://basiliemami1-art.github.io/nava-player/">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" type="image/png" href="img/logo-64.png">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
@@ -30,9 +33,67 @@
     var d = document.documentElement, q = new URLSearchParams(location.search), s = localStorage;
     var lang = q.get('lang') || s.getItem('nava.lang') || ((navigator.language || '').slice(0, 2) === 'fa' ? 'fa' : 'en');
     if (lang === 'fa') { d.lang = 'fa'; d.dir = 'rtl'; }
+    // ?lang=fa is its own page for search engines: point the canonical link at it
+    if (q.get('lang') === 'fa') document.querySelector('link[rel=canonical]').href += '?lang=fa';
     var skin = s.getItem('nava.skin'); if (skin) d.dataset.skin = skin;
     d.classList.add('js');
   })();
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Is Nava really free?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Yes. It's free software under the GNU GPL 3.0, with no ads, no account and no usage tracking. The source code is on GitHub."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Do I need an API key?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. Subtitles translate with Google Translate without a key. A free Gemini key gives more fluent, context-aware translations and the assistant. A free TMDB key adds posters and plot summaries."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Which languages can subtitles be translated into?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "English, Persian, Arabic, Spanish, French, German, Italian, Portuguese, Russian, Ukrainian, Polish, Dutch, Turkish, Hindi, Urdu, Indonesian, Vietnamese, Chinese, Japanese and Korean. The app itself is in English and Persian."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Will my settings survive an update?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Yes. Updates keep your settings, history and library. Since 2.2.0, if a saved file can't be read, Nava keeps a backup copy, tells you once, and goes on saving your changes."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How do I update?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Open Settings, then About, and choose Check for Nava updates. Install update downloads the new version, checks it against the SHA-256 published on GitHub, then updates and reopens Nava."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Does it work on older PCs?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Yes. Nava watches how long each frame takes and turns picture filters down step by step before playback would stutter. Hardware decoding covers H.264, HEVC and AV1 up to 8K where your GPU supports it."
+      }
+    }
+  ]
+}
 </script>
 <script type="application/ld+json">
 {
@@ -200,7 +261,7 @@
       <h2 id="tourTitle" data-i18n="videoTitle">Nava Player in two minutes</h2>
     </header>
     <video class="tour-film" data-video-el controls playsinline preload="none" aria-labelledby="tourTitle"
-           src="media/video/nava-tour-en.mp4" poster="media/video/poster.jpg">
+           src="media/video/nava-tour-en.mp4" data-poster="media/video/poster.jpg">
       <track kind="captions" srclang="en" label="English" src="media/video/nava-tour-en.vtt">
       <track kind="captions" srclang="fa" label="فارسی" src="media/video/nava-tour-fa.vtt">
       <a href="media/video/nava-tour-en.mp4">Watch the tour (MP4)</a>
@@ -328,6 +389,7 @@
       <a href="https://github.com/basiliemami1-art/nava-player/releases/latest" data-i18n="releaseNotes">Release notes</a>
       <a href="https://github.com/basiliemami1-art/nava-player/releases" data-i18n="allReleases">All releases</a>
       <a href="https://github.com/basiliemami1-art/nava-player#build-from-source" data-i18n="build">Build it yourself</a>
+      <a href="https://github.com/basiliemami1-art/nava-player#code-signing-policy" data-i18n="footSigning">Code signing policy</a>
       <span class="dl-count" data-downloads></span>
     </p>
   </div>

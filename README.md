@@ -195,6 +195,8 @@ Version 2.2.0 is unsigned. See the [SmartScreen and verification guide](#code-si
 
 ## Code signing policy
 
+Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org), starting with the first release after SignPath Foundation accepts the project. Until then releases are unsigned.
+
 **Nava Player 2.2.0 is unsigned.** **Windows SmartScreen** may flag this unsigned build. Download from this repository and compare the SHA-256 with the release checksum. Only if it matches and you trust the source, choose **More info → Run anyway** if Windows offers it. If verification fails, do not run the file.
 
 [Checksums for 2.2.0](https://github.com/basiliemami1-art/nava-player/releases/download/v2.2.0/SHA256SUMS-2.2.0.txt)
@@ -211,8 +213,6 @@ gh attestation verify .\NavaPlayer-Setup-2.2.0.exe --repo basiliemami1-art/nava-
 ```
 
 A matching checksum checks file integrity. It does not establish the publisher’s identity.
-
-Planned free code signing by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).
 
 - Signing starts once SignPath Foundation accepts the project; until then releases are unsigned.
 - Installers and program files are built from this repository's source by the [Release workflow](.github/workflows/release.yml) on GitHub-hosted runners, and only those builds are eligible for signing.

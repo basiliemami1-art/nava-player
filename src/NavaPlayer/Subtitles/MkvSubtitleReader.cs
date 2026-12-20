@@ -262,7 +262,7 @@ public static class MkvSubtitleReader
                     return null; // bzlib / lzo1x: not used for text in practice
             }
         }
-        catch { return null; }
+        catch (Exception ex) { Log.Warn($"mkv subtitle block could not be decompressed: {ex.GetType().Name}"); return null; }
     }
 
     private static int VintLength(byte first)

@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Question or idea
+    url: https://github.com/basiliemami1-art/nava-player/discussions
+    about: Ask how something works, share an idea or show your setup.
+  - name: Security problem
+    url: https://github.com/basiliemami1-art/nava-player/security/advisories/new
+    about: Report it privately, not in a public issue.

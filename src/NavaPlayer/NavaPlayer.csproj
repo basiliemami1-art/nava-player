@@ -24,6 +24,8 @@
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
     <InvariantGlobalization>false</InvariantGlobalization>
     <NoWarn>$(NoWarn);CA1416</NoWarn>
+    <!-- The build has no warnings: keep it that way (CI fails on a new one). -->
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <!-- The vulnerability audit needs api.nuget.org, which is unreachable from some networks. -->
     <NuGetAudit>false</NuGetAudit>
   </PropertyGroup>

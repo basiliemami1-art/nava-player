@@ -1,0 +1,21 @@
+name: Feature request
+description: Suggest something Nava Player could do.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What would you like to do?
+      description: Describe what you're trying to do and what gets in the way today.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: How could Nava help?
+      description: Your idea for how it could work. Screenshots or examples from other apps are welcome.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options: [Subtitles and translation, Voice-over and audio, Picture quality, Library, Live TV, YouTube, Phone remote, Interface, Other]

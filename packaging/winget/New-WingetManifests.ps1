@@ -1,5 +1,5 @@
 <#
-  Writes the three winget manifests (schema 1.12.0) for one release of Nava Player:
+  Writes the three winget manifests (schema 1.28.0) for one release of Nava Player:
     manifests/n/Nava/NavaPlayer/<version>/Nava.NavaPlayer{,.installer,.locale.en-US}.yaml
   The first version has to be submitted to microsoft/winget-pkgs by hand (see docs/RELEASING.md);
   after that, .github/workflows/winget.yml submits each new release automatically.
@@ -16,7 +16,7 @@ $ErrorActionPreference = "Stop"
 $Version = $Version.TrimStart("v")
 $id = "Nava.NavaPlayer"
 $repo = "https://github.com/basiliemami1-art/nava-player"
-$schema = "1.12.0"
+$schema = "1.28.0"
 $productCode = "{6C9D2B1E-4A7F-4B53-9E2A-5D1F8C3B7A10}_is1"   # Inno Setup: AppId + "_is1"
 $url = "$repo/releases/download/v$Version/NavaPlayer-Setup-$Version.exe"
 $sha = $InstallerSha256.ToUpperInvariant()

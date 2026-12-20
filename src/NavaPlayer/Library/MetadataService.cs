@@ -413,7 +413,7 @@ public static class MetadataService
             if (m.BackdropFile != null && !File.Exists(m.BackdropFile)) m.BackdropFile = null;
             return m;
         }
-        catch { return null; }
+        catch (Exception ex) { Log.Warn($"metadata cache unreadable, fetching again: {ex.GetType().Name}"); return null; }
     }
 
     private static void Save(MediaMeta m)
