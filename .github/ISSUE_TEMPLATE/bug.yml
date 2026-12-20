@@ -28,7 +28,7 @@ body:
     id: version
     attributes:
       label: Nava version
-      placeholder: "2.2.0"
+      placeholder: "2.3.0"
     validations:
       required: true
   - type: dropdown

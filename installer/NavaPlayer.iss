@@ -2,7 +2,7 @@
 ; Build:  ISCC.exe installer\NavaPlayer.iss   (after "dotnet publish" into dist\app)
 
 #define AppName "Nava Player"
-#define AppVersion "2.2.0"
+#define AppVersion "2.3.0"
 #define AppExe "NavaPlayer.exe"
 #define SourceDir "..\dist\app-" + AppVersion
 

@@ -15,7 +15,7 @@
     <RootNamespace>NavaPlayer</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>
-    <Version>2.2.0</Version>
+    <Version>2.3.0</Version>
     <Product>Nava Player</Product>
     <!-- FileDescription: the name Windows shows in the media flyout, Task Manager and "Open with" -->
     <AssemblyTitle>Nava Player</AssemblyTitle>

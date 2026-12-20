@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.3.0
 
 - **Report a problem** (Settings → About) opens a GitHub bug form with your Nava version, build type and Windows version filled in, and copies the last lines of the log for you to check before pasting.
 - Logged instead of silently ignored: unreadable metadata cache, MKV subtitle blocks that can't be decompressed, folders that can't be listed for the playlist.
