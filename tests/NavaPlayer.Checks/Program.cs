@@ -1416,11 +1416,15 @@ internal static class Program
         page.HandleKey(System.Windows.Input.Key.Back, System.Windows.Input.ModifierKeys.Alt);
         Check((vm.PictureQuality, vm.PictureDetail) == picture, "Picture undo is independent from sound");
         page.CloseDrawer();
-        window.Width = 740; window.Height = 520; Wait(400);
+        window.Width = 740; window.Height = 520;
+        // the overlay re-fits its controls after a layout pass; a CPU-only runner needs longer than a fixed wait
+        bool CompactFits() => page.MoreControls.IsVisible && page.TechnicalLine.Visibility == Visibility.Collapsed &&
+            page.RightControls.ActualWidth + page.LeftControls.ActualWidth <= page.ControlRow.ActualWidth;
+        var fitWatch = System.Diagnostics.Stopwatch.StartNew();
+        while (!CompactFits() && fitWatch.ElapsedMilliseconds < (NoGpu ? 15000 : 5000)) Wait(50);
+        Check(CompactFits(), "Compact transport keeps essential actions and removes clipped diagnostics" + (CompactFits() ? "" :
+            $" (more={page.MoreControls.IsVisible} tech={page.TechnicalLine.Visibility} left={page.LeftControls.ActualWidth:0} right={page.RightControls.ActualWidth:0} row={page.ControlRow.ActualWidth:0})"));
         Shot(Window.GetWindow(page), "player-compact");
-        Check(page.MoreControls.IsVisible && page.TechnicalLine.Visibility == Visibility.Collapsed &&
-            page.RightControls.ActualWidth + page.LeftControls.ActualWidth <= page.ControlRow.ActualWidth,
-            "Compact transport keeps essential actions and removes clipped diagnostics");
         var timelinePeer = System.Windows.Automation.Peers.UIElementAutomationPeer.CreatePeerForElement(page.SeekBar);
         Check(timelinePeer?.GetPattern(System.Windows.Automation.Peers.PatternInterface.RangeValue) is
             System.Windows.Automation.Provider.IRangeValueProvider { Maximum: > 0 }, "Playback timeline exposes a readable range");
