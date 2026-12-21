@@ -90,7 +90,7 @@ public partial class LiveTvPage
         if (_tab != "guide") return;
         var end = _gStart.AddMinutes(GuideMinutes);
         string day = _gStart.Date == DateTime.Today ? L.T("امروز", "Today") : _gStart.Date == DateTime.Today.AddDays(1) ? L.T("فردا", "Tomorrow") : _gStart.Date == DateTime.Today.AddDays(-1) ? L.T("دیروز", "Yesterday") : Fa.Digits(_gStart.ToString("MM/dd"));
-        GuideRange.Text = day + " · " + Fa.Digits(_gStart.ToString("HH:mm")) + L.T(" تا ", " to ") + Fa.Digits(end.ToString("HH:mm"));
+        GuideRange.Text = day + L.Sep + Fa.Digits(_gStart.ToString("HH:mm")) + L.T(" تا ", " to ") + Fa.Digits(end.ToString("HH:mm"));
         Ruler.InvalidateVisual();
         foreach (var v in FindVisuals<GuideRowView>(GuideGrid)) v.InvalidateVisual();
         AlignRuler();

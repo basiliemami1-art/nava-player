@@ -77,6 +77,8 @@ public sealed partial class PlayerViewModel
     private void ResetRestore()
     {
         _cropTimer?.Stop();
+        _netDeferred = _netBlockedForFile = _waitForPause = false;
+        _netCheckKey = null;
         _cropSamples.Clear();
         _cropTries = 0;
         _cropFound = null;
@@ -145,9 +147,11 @@ public sealed partial class PlayerViewModel
         if (w <= 0 || h <= 0 || outW <= 0 || outH <= 0) return default;
         double fit = Math.Min(outW / w, outH / h);
         bool hdr = _sourceGamma is "pq" or "hlg" || _trueHdrActive;
-        bool net = !hdr && !Lightened(RenderBudget.Shed.RestoreNetOff) && RestoreNetReady(startIfMissing: true);
+        bool net = !_netBlockedForFile && !hdr && !Lightened(RenderBudget.Shed.RestoreNetOff) && RestoreNetReady(startIfMissing: true);
         // NVIDIA's VSR is the measured base of chains 1 and 2; Intel's carries the picture only when the network cannot
         RestoreChain.Plan Choose(bool withNet) => RestoreChain.Choose(fit, h, srcH, vsrReady && (VsrVendor == "nvidia" || !withNet), withNet);
+        if (net && _waitForPause && !IsPaused) return Choose(false);
+        if (IsPaused) _waitForPause = false;
         var plan = Choose(net);
         // taken in only while the picture renders steadily (or at the start, or paused): switching the network
         // in loads it into the renderer, which must not land on a scene that is already struggling
@@ -166,7 +170,7 @@ public sealed partial class PlayerViewModel
         new[] { RestoreNetShader, KrigShader, WriteFilmRestore(RestoreChain.Tuning(new(RestoreChain.Kind.Net, 0))) ?? "" };
 
     private string? _netKey;
-    private bool _netDeferred;
+    private bool _netDeferred, _netBlockedForFile, _waitForPause;
     private long _lastDropTick;
     // the first switch to the network in this run is watched: a stall means the prepared shaders did not hold
     private string? _netCheckKey, _netConfirmedKey;
@@ -187,15 +191,22 @@ public sealed partial class PlayerViewModel
         }
         if (_netCheckKey != null)
         {
-            if (now <= _netCheckUntil) _netCheckDrops += drops;
-            else
+            if (!RestoreUsesNet || _restoreShaders == null)
             {
-                // a few dropped frames are normal when the picture chain changes; a second or more of them is a stall
-                long limit = (long)Math.Max(12, fps);
-                if (_netCheckDrops >= limit)
+                _netCheckKey = null;
+                return;
+            }
+            if (now <= _netCheckUntil) _netCheckDrops += drops;
+            if (now > _netCheckUntil || _netCheckDrops > 2)
+            {
+                if (_netCheckDrops > 2)
                 {
-                    Log.Info($"restore network: switching it in dropped {_netCheckDrops} frames; it will be prepared again at the next start");
-                    NetWarmup.Invalidate(_netCheckKey);
+                    Log.Info($"restore network: {_netCheckDrops} drops, reverting for this item");
+                    if (_netCheckDrops >= Math.Max(12, fps)) NetWarmup.Invalidate(_netCheckKey);
+                    _netBlockedForFile = true;
+                    _netCheckKey = null;
+                    ApplyVsr();
+                    return;
                 }
                 else
                 {
@@ -228,6 +239,12 @@ public sealed partial class PlayerViewModel
             NetWarmup.Start(key, files, _gpuName).ContinueWith(t => _ui.BeginInvoke(() =>
             {
                 Log.Info("restore network: " + (t.Result ? "ready" : "not available"));
+                if (t.Result && HasMedia && _restoreActive && !RestoreUsesNet && !IsPaused)
+                {
+                    _waitForPause = true;
+                    _netDeferred = false;
+                    Log.Info("restore network: prepared during playback, deferred until pause or next item");
+                }
                 ScheduleVsr();
             }), TaskScheduler.Default);
         }
@@ -271,7 +288,7 @@ public sealed partial class PlayerViewModel
             }
             var (w, h) = RestoreSourceSize(srcW, srcH);
             string Size(double x, double y) => Fa.Digits($"{(int)Math.Round(x)}×{(int)Math.Round(y)}");
-            var parts = new List<string> { L.T("فعال · ", "Active · ") + Size(w, h) };
+            var parts = new List<string> { L.T("فعال، ", "Active · ") + Size(w, h) };
             if (factor > 0) parts[0] += " → " + Size(w * factor, h * factor) + L.T(" با هوش مصنوعی کارت گرافیک", " with the graphics card's AI");
             if (plan.UsesNet && shaders != null)
             {
@@ -283,10 +300,12 @@ public sealed partial class PlayerViewModel
             parts.Add(L.T("نرم کردن نوارهای رنگی", "Smoothing color banding"));
             if (plan.Kind == RestoreChain.Kind.Shader && factor <= 0 && vsrState.Length > 0) parts.Add(L.T("هوش مصنوعی کارت گرافیک: ", "Graphics card AI: ") + vsrState);
             if (!plan.UsesNet && NetWarmup.IsRunning) parts.Add(L.T("شبکهٔ عصبی بازسازی برای نخستین بار در پس‌زمینه آماده می‌شود…", "The restore network is getting ready in the background for the first time…"));
+            if (_waitForPause) parts.Add(L.T("بازسازی پیشرفته با مکث یا فیلم بعدی فعال می‌شود", "Enhanced restoration starts at pause or the next item"));
+            if (_netBlockedForFile) parts.Add(L.T("برای جلوگیری از افت فریم، بازسازی سبک فعال شد", "Using lighter restoration after frame drops"));
             if (_crop != null) parts.Add(L.T("قاب سیاه دور تصویر حذف شد", "Black borders around the picture removed"));
             if (_vhsCut > 0 && FilmRestoreCrop) parts.Add(L.T("نوار پارازیت VHS پایین تصویر بریده شد", "VHS noise bar at the bottom cropped"));
             else if (FilmRestoreCrop && _cropTimer?.IsEnabled == true) parts.Add(L.T("در حال یافتن قاب سیاه دور تصویر…", "Looking for black borders around the picture…"));
-            FilmRestoreState = string.Join(" · ", parts);
+            FilmRestoreState = string.Join(L.Sep, parts);
         }
         bool same = shaders == null ? _restoreShaders == null : _restoreShaders != null && shaders.SequenceEqual(_restoreShaders);
         if (!same)

@@ -624,7 +624,7 @@ public sealed partial class PlayerViewModel
         var l = Mpv.GetString("video-params/colorlevels") ?? "";
         string M(string v) => v switch { "bt.601" => "BT.601", "bt.709" => "BT.709", "bt.2020-ncl" => "BT.2020", "" => L.T("؟", "?"), _ => v };
         string Rng(string v) => v switch { "limited" => L.T("محدود (TV)", "Limited (TV)"), "full" => L.T("کامل (PC)", "Full (PC)"), "" => L.T("؟", "?"), _ => v };
-        SourceColorInfo = m.Length == 0 && l.Length == 0 ? "" : L.T($"این فایل: ماتریس رنگ {M(m)} · محدودهٔ {Rng(l)}. اگر رنگ پوست مایل به زرد/سبز یا سیاهی‌ها خاکستری است، حالت دیگر را امتحان کنید.", $"This file: color matrix {M(m)} · range {Rng(l)}. If skin looks yellow/green or blacks look grey, try the other setting.");
+        SourceColorInfo = m.Length == 0 && l.Length == 0 ? "" : L.T($"این فایل: ماتریس رنگ {M(m)}، محدودهٔ {Rng(l)}. اگر رنگ پوست مایل به زرد/سبز یا سیاهی‌ها خاکستری است، حالت دیگر را امتحان کنید.", $"This file: color matrix {M(m)} · range {Rng(l)}. If skin looks yellow/green or blacks look grey, try the other setting.");
         double w = Mpv.GetDouble("video-params/w") ?? 0, h = Mpv.GetDouble("video-params/h") ?? 0;
         double dw = Mpv.GetDouble("video-params/dw") ?? 0, dh = Mpv.GetDouble("video-params/dh") ?? 0;
         bool sd = w is 720 or 704 or 352 or 480 && h is 576 or 480 or 288 or 240;
@@ -827,7 +827,7 @@ public sealed partial class PlayerViewModel
         if (playing && NoiseMode != "off" && _analysisDone && _noiseSigma >= 0)
         {
             var noise = L.T("نویز ", "Noise ") + (_noiseSigma < 1.3 ? L.T("ناچیز", "negligible") : _noiseSigma < 3 ? L.T("کم", "low") : _noiseSigma < 6 ? L.T("متوسط", "medium") : L.T("زیاد", "high"));
-            if (_denoiseShader != null) noise += L.T(" · کاهش نویز ", " · noise reduction ") + (NoiseMode == "auto" ? L.T("خودکار", "auto") : NoiseLabel(NoiseMode)) + L.T(" فعال", " active");
+            if (_denoiseShader != null) noise += L.T("، کاهش نویز ", " · noise reduction ") + (NoiseMode == "auto" ? L.T("خودکار", "auto") : NoiseLabel(NoiseMode)) + L.T(" فعال", " active");
             parts.Add(noise);
         }
         else if (playing && _denoiseShader != null) parts.Add(L.T("کاهش نویز ", "Noise reduction ") + NoiseLabel(NoiseMode) + L.T(" فعال", " active"));
@@ -849,7 +849,7 @@ public sealed partial class PlayerViewModel
         else if (playing && ToneWanted && !_toneKnown) parts.Add(L.T("بررسی رنگ و روشنایی فیلم…", "Checking the film's color and brightness…"));
         if (playing && Lightened(RenderBudget.Shed.Minimal) && (NoiseMode != "off" || DeblockMode != "off")) parts.Add(L.T("برای پخش روان‌تر، موقتاً خاموش", "Temporarily off for smoother playback"));
         else if (playing && _denoiseShader?.EndsWith("-r1.glsl") == true) parts.Add(L.T("کاهش نویز برای پخش روان‌تر موقتاً سبک شده", "Noise reduction temporarily lightened for smoother playback"));
-        var state = string.Join(" · ", parts);
+        var state = string.Join(L.Sep, parts);
         if (state != CleanState) CleanState = state;
     }
 

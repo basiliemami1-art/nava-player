@@ -61,6 +61,26 @@ public partial class MainWindow : Window
         Vm = new PlayerViewModel(Dispatcher, _videoHost.Handle);
         DataContext = Vm;
         Vm.GpuName = GpuInfo.RenderAdapterName();
+        Vm.ChooseSubtitleTarget = (items, file) =>
+        {
+            var panel = new StackPanel { Margin = new Thickness(18) };
+            var chooser = new ComboBox { ItemsSource = items, DisplayMemberPath = "Source", Margin = new Thickness(0,12,0,16) };
+            var apply = new Button { Content = L.T("اتصال زیرنویس", "Attach subtitle"), IsDefault = true, IsEnabled = false };
+            var dialog = new Window { Owner = this, Title = L.T("انتخاب فیلم", "Choose a video"),
+                FlowDirection = L.Flow, Width = 540, SizeToContent = SizeToContent.Height,
+                WindowStartupLocation = WindowStartupLocation.CenterOwner, Content = panel };
+            dialog.SetResourceReference(BackgroundProperty, "Bg1");
+            dialog.SetResourceReference(ForegroundProperty, "Text");
+            panel.Children.Add(new TextBlock { Text = Path.GetFileName(file), TextWrapping = TextWrapping.Wrap });
+            panel.Children.Add(chooser);
+            var buttons = new StackPanel { Orientation = Orientation.Horizontal };
+            buttons.Children.Add(apply);
+            buttons.Children.Add(new Button { Content = L.T("رد کردن", "Skip"), IsCancel = true, Margin = new Thickness(8,0,0,0) });
+            panel.Children.Add(buttons);
+            chooser.SelectionChanged += (_, _) => apply.IsEnabled = chooser.SelectedItem != null;
+            apply.Click += (_, _) => dialog.DialogResult = true;
+            return dialog.ShowDialog() == true ? chooser.SelectedItem as PlaylistItem : null;
+        };
         Vm.VideoClicked += () => { if (_page != "player") ShowPage("player"); };
         Vm.PageLinksFound += (item, scan) => Dispatcher.BeginInvoke(() => ChoosePageLink(item, scan));
         ReminderService.Due += ShowReminder;
@@ -843,7 +863,7 @@ public partial class MainWindow : Window
         texts.Children.Add(new TextBlock { Text = r.Title, FontWeight = FontWeights.Bold, FontSize = 14, TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = 330 });
         texts.Children.Add(new TextBlock
         {
-            Text = (started ? L.T("شروع شد", "Started") : L.T("تا یک دقیقهٔ دیگر", "In a minute")) + " · " + r.ChannelName + L.T(" · شبکهٔ ", " · channel ") + Fa.Digits(r.ChannelNumber.ToString()),
+            Text = (started ? L.T("شروع شد", "Started") : L.T("تا یک دقیقهٔ دیگر", "In a minute")) + L.Sep + r.ChannelName + L.T("، شبکهٔ ", " · channel ") + Fa.Digits(r.ChannelNumber.ToString()),
             Foreground = (Brush)FindResource("TextDim"), FontSize = 12, Margin = new Thickness(0, 2, 0, 0), TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = 330,
         });
         Grid.SetColumn(texts, 1);
@@ -1009,6 +1029,12 @@ public partial class MainWindow : Window
         if (Keyboard.FocusedElement is TextBox or PasswordBox or ComboBox) return;
         if (_page == "youtube") return;
         if (_page != "player" && !(e.Key is Key.MediaPlayPause or Key.MediaNextTrack or Key.MediaPreviousTrack)) return;
+        if (_page == "player" && e.Key == Key.F6 && mods == ModifierKeys.None && Vm.HasMedia)
+        {
+            _overlay.FocusTransport();
+            e.Handled = true;
+            return;
+        }
         if (Player.HandleKey(e.Key == Key.System ? e.SystemKey : e.Key, mods)) e.Handled = true;
     }
 

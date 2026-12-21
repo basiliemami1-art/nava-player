@@ -144,7 +144,7 @@ public sealed partial class PlayerViewModel
             var (text, ext) = downloaded ?? await SubtitleSearch.DownloadAsync(c, q, ct);
             ct.ThrowIfCancellationRequested();
             var cues = SubtitleParser.Parse(text, ext);
-            string syncNote = c.HashMatch ? L.T(" · ساخته‌شده برای همین فایل", " · made for this exact file") : "";
+            string syncNote = c.HashMatch ? L.T("، ساخته‌شده برای همین فایل", " · made for this exact file") : "";
             if (sync && !c.HashMatch)
             {
                 OnlineSubState = L.T("هم‌زمان‌سازی با صدای فیلم…", "Syncing to the film's audio…");
@@ -154,10 +154,10 @@ public sealed partial class PlayerViewModel
                     cues = SubtitleAligner.Apply(cues, r);
                     text = SubtitleParser.ToSrt(cues);
                     ext = ".srt";
-                    syncNote = " · " + DescribeShift(r);
+                    syncNote = L.Sep + DescribeShift(r);
                 }
-                else if (r is { Confident: true }) syncNote = L.T(" · زمان‌بندی از قبل درست بود", " · the timing was already right");
-                else syncNote = L.T(" · هم‌زمان‌سازی خودکار مطمئن نبود؛ در صورت نیاز با Z و X تنظیم کنید", " · automatic sync wasn't sure; adjust with Z and X if needed");
+                else if (r is { Confident: true }) syncNote = L.T("، زمان‌بندی از قبل درست بود", " · the timing was already right");
+                else syncNote = L.T("، هم‌زمان‌سازی خودکار مطمئن نبود؛ در صورت نیاز با Z و X تنظیم کنید", " · automatic sync wasn't sure; adjust with Z and X if needed");
             }
             ct.ThrowIfCancellationRequested();
             if (_current != item || !HasMedia || c.Target.Code != TargetLanguage.Code) return "";
@@ -283,7 +283,7 @@ public sealed partial class PlayerViewModel
         foreach (var t in SubtitleTracks.Where(t => t.IsExternal && string.Equals(t.ExternalFile, file, StringComparison.OrdinalIgnoreCase)).ToList())
             Mpv.Command("sub-remove", t.Id.ToString(CultureInfo.InvariantCulture)); // a new version of the same file
         if (PersianOn || PersianBusy) StopPersian(); // a person's translation beats the machine's
-        Mpv.Command("sub-add", file, "select", TargetLanguage.DisplayName(TargetLanguage.Current) + " · " + source, TargetLanguage.Code);
+        Mpv.Command("sub-add", file, "select", TargetLanguage.DisplayName(TargetLanguage.Current) + L.Sep + source, TargetLanguage.Code);
         Mpv.SetFlag("sub-visibility", true);
         PersianStatus = L.T("زیرنویس از ", "Subtitles from ") + source + L.T(" نمایش داده می‌شود", " are shown");
         RememberSubtitle(item, file);
@@ -305,7 +305,7 @@ public sealed partial class PlayerViewModel
             Mpv.SetString("sid", loaded.Id.ToString(CultureInfo.InvariantCulture));
             return;
         }
-        Mpv.Command("sub-add", file, "select", TargetLanguage.DisplayName(TargetLanguage.Current) + " · " + SourceOf(file), TargetLanguage.Code);
+        Mpv.Command("sub-add", file, "select", TargetLanguage.DisplayName(TargetLanguage.Current) + L.Sep + SourceOf(file), TargetLanguage.Code);
         Log.Info("subtitles: re-attached");
     }
 
@@ -409,7 +409,7 @@ public sealed partial class PlayerViewModel
                     File.WriteAllText(fixedFile, SubtitleParser.ToSrt(SubtitleAligner.Apply(cues, r)), new UTF8Encoding(true));
                 }
                 SetSubDelay(0);
-                Mpv.Command("sub-add", fixedFile, "select", (track.Title ?? L.T("زیرنویس", "Subtitles")) + L.T(" · هم‌زمان‌شده", " · synced"), track.Lang ?? "");
+                Mpv.Command("sub-add", fixedFile, "select", (track.Title ?? L.T("زیرنویس", "Subtitles")) + L.T("، هم‌زمان‌شده", " · synced"), track.Lang ?? "");
                 msg = DescribeShift(r);
             }
             OnlineSubState = msg;

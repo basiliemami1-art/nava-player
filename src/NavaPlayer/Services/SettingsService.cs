@@ -14,6 +14,14 @@ public sealed class AppSettings
     public string UiLanguage { get; set; } = "";
     /// <summary>The language smart subtitles are translated into (<see cref="TargetLanguage"/>); empty = the interface language.</summary>
     public string TranslateTo { get; set; } = "";
+    public int PictureControlsLevel { get; set; } = 1;
+    public int LibraryView { get; set; }
+    public int MusicView { get; set; }
+    public bool MinimalControls { get; set; }
+    public double ControlsOpacity { get; set; } = 1;
+    public double ControlsScale { get; set; } = 1;
+    public bool FocusPlayer { get; set; }
+    public bool MirrorControls { get; set; }
     public string Skin { get; set; } = "midnight";
     public bool Translucent { get; set; }
     public bool PersianDigits { get; set; } = true;

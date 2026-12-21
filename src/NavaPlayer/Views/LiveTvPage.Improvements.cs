@@ -8,6 +8,19 @@ namespace NavaPlayer.Views;
 
 public partial class LiveTvPage
 {
+    private void FitGroups(double width)
+    {
+        bool compact = width < 980;
+        bool collapse = compact && _tab is "live" or "guide";
+        CompactGroup.Visibility = collapse ? Visibility.Visible : Visibility.Collapsed;
+        RailSplitter.Visibility = collapse ? Visibility.Collapsed : Visibility.Visible;
+        RailColumn.MinWidth = collapse ? 0 : width < 1100 ? 120 : 190;
+        if (collapse) RailColumn.Width = new GridLength(0);
+        else if (width < 1100) RailColumn.Width = new GridLength(150);
+        else if (RailColumn.Width.Value < 190)
+            RailColumn.Width = new GridLength(SettingsService.Current.IptvRailWidth is >= RailMin and <= RailMax and var rail ? rail : RailDefault);
+        SearchBox.Margin = compact ? new Thickness(collapse ? 176 : 0,8,0,0) : new Thickness(0);
+    }
     private DispatcherTimer? _tuneDebounce;
     private (IReadOnlyList<ChannelRow> Rows, ChannelRow Chosen)? _queuedChannel;
     private static IEnumerable<IptvChannel> ChannelsWithoutDuplicates(IEnumerable<IptvChannel> channels) => SettingsService.Current.HideDuplicateChannels
@@ -29,9 +42,7 @@ public partial class LiveTvPage
             Grid.SetColumnSpan(TvSourceTools, compact ? 2 : 1);
             TvSourceTools.Margin = compact ? new Thickness(0, 8, 0, 0) : new Thickness(0);
             SourceCombo.Width = compact ? 180 : 230;
-            RailColumn.MinWidth = compactStage ? 120 : 190;
-            if (compactStage) RailColumn.Width = new GridLength(150);
-            else if (RailColumn.Width.Value < 190) RailColumn.Width = new GridLength(250);
+
             TvChannelsColumn.MinWidth = compactStage ? 0 : 300;
             TvStageColumn.Width = new GridLength(compactStage ? 0 : 470);
             Stage.Visibility = compactStage ? Visibility.Collapsed : Visibility.Visible;
@@ -39,7 +50,7 @@ public partial class LiveTvPage
             TvSearchColumn.Width = compact ? new GridLength(0) : new GridLength(320);
             TvSearchRow.Height = compact ? GridLength.Auto : new GridLength(0);
             Grid.SetRow(SearchBox, compact ? 1 : 0); Grid.SetColumn(SearchBox, compact ? 0 : 1);
-            SearchBox.Margin = compact ? new Thickness(0, 8, 0, 0) : new Thickness(0);
+            FitGroups(e.NewSize.Width);
         };
         _window.Vm.PropertyChanged += (_, e) =>
         {

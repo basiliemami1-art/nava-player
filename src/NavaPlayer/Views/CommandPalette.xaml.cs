@@ -172,7 +172,7 @@ public partial class CommandPalette : Window
         {
             var entry = h;
             double pct = h.Duration > 0 ? Math.Clamp(h.Position / h.Duration, 0, 1) : 0;
-            var sub = (pct > 0.02 ? Fa.Num(Math.Round(pct * 100)) + L.T("٪ دیده شده · ", "% watched · ") : "") + When(h.LastPlayed);
+            var sub = (pct > 0.02 ? Fa.Num(Math.Round(pct * 100)) + L.T("٪ دیده شده، ", "% watched · ") : "") + When(h.LastPlayed);
             var glyph = h.Kind == "youtube" ? Glyphs.Code(0xE714) : h.Kind == "url" ? Glyphs.Globe : Glyphs.Code(0xE8B2);
             Add(GHistory, glyph, h.ShownTitle, sub, null, h.Title + " " + Path.GetFileName(h.Source), () =>
             {

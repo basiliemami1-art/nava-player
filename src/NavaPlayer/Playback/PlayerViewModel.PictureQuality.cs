@@ -236,7 +236,7 @@ public sealed partial class PlayerViewModel
             parts.Add(hdrSource || _trueHdrActive ? L.T("وضوح بیشتر برای تصویر HDR به کار نمی‌رود", "Extra detail isn't used for HDR pictures") : CartoonActive ? L.T("وضوح بیشتر: ارتقای کارتون خودش لبه‌ها را تیز می‌کند", "Extra detail: cartoon upscaling sharpens the edges itself") : _restoreActive ? L.T("وضوح بیشتر: بازسازی فیلم خودش انجام می‌دهد", "Extra detail: the film restore does it itself") : "");
         if (playing && hdrSource && _hdrToneMapped && !_trueHdrActive)
             parts.Add("HDR → SDR · " + SelectToneCurve(false, true, level));
-        var state = string.Join(" · ", parts.Where(p => p.Length > 0));
+        var state = string.Join(L.Sep, parts.Where(p => p.Length > 0));
         if (state != PictureQualityState) PictureQualityState = state;
     }
 
@@ -265,8 +265,8 @@ public sealed partial class PlayerViewModel
         {
             on = true;
             state = HdrBoost <= 500
-                ? L.T($"فعال · نورهای درخشان تا {Fa.Num(HdrBoost)} نیت باز می‌شوند؛ سایه‌ها و میان‌مایه‌ها سر جایشان می‌مانند", $"Active · bright highlights open up to {Fa.Num(HdrBoost)} nits; shadows and midtones stay where they are")
-                : L.T($"فعال · نورهای درخشان تا {Fa.Num(HdrBoost)} نیت باز می‌شوند و کل تصویر کمی روشن‌تر می‌شود", $"Active · bright highlights open up to {Fa.Num(HdrBoost)} nits and the whole picture gets a little brighter");
+                ? L.T($"فعال، نورهای درخشان تا {Fa.Num(HdrBoost)} نیت باز می‌شوند؛ سایه‌ها و میان‌مایه‌ها سر جایشان می‌مانند", $"Active · bright highlights open up to {Fa.Num(HdrBoost)} nits; shadows and midtones stay where they are")
+                : L.T($"فعال، نورهای درخشان تا {Fa.Num(HdrBoost)} نیت باز می‌شوند و کل تصویر کمی روشن‌تر می‌شود", $"Active · bright highlights open up to {Fa.Num(HdrBoost)} nits and the whole picture gets a little brighter");
         }
         if (state != HdrBoostState) HdrBoostState = state;
         string peak = on ? HdrBoost.ToString(CultureInfo.InvariantCulture) : "auto";

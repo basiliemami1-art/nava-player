@@ -139,7 +139,7 @@ public partial class SettingsPage : UserControl
         try
         {
             var v = await YtDlpService.VersionAsync();
-            YtDlpVersion.Text = string.IsNullOrEmpty(v) ? L.T("نصب نیست", "Not installed") : L.T("نسخهٔ ", "Version ") + v + (SettingsService.Current.LastYtDlpUpdate > DateTime.MinValue ? L.T(" · آخرین بررسی ", " · last checked ") + Fa.Ago(SettingsService.Current.LastYtDlpUpdate.ToLocalTime()) : "");
+            YtDlpVersion.Text = string.IsNullOrEmpty(v) ? L.T("نصب نیست", "Not installed") : L.T("نسخهٔ ", "Version ") + v + (SettingsService.Current.LastYtDlpUpdate > DateTime.MinValue ? L.T("، آخرین بررسی ", " · last checked ") + Fa.Ago(SettingsService.Current.LastYtDlpUpdate.ToLocalTime()) : "");
         }
         catch { YtDlpVersion.Text = "—"; }
         var ff = YtDlpService.FindFfmpeg();
@@ -153,7 +153,7 @@ public partial class SettingsPage : UserControl
         try
         {
             var files = new DirectoryInfo(AppPaths.SubtitleCacheDir).GetFiles("*.json");
-            CacheInfo.Text = Fa.Digits(files.Length.ToString()) + L.T(" ترجمهٔ ذخیره‌شده · ", " saved translations · ") + Fa.Size(files.Sum(f => f.Length));
+            CacheInfo.Text = Fa.Digits(files.Length.ToString()) + L.T(" ترجمهٔ ذخیره‌شده، ", " saved translations · ") + Fa.Size(files.Sum(f => f.Length));
         }
         catch { CacheInfo.Text = ""; }
     }
@@ -303,7 +303,7 @@ public partial class SettingsPage : UserControl
         foreach (var lang in TargetLanguage.All)
         {
             var shown = TargetLanguage.DisplayName(lang);
-            TranslateToBox.Items.Add(new ComboBoxItem { Content = shown == lang.Native ? shown : shown + " · " + lang.Native, Tag = lang.Code });
+            TranslateToBox.Items.Add(new ComboBoxItem { Content = shown == lang.Native ? shown : shown + L.Sep + lang.Native, Tag = lang.Code });
         }
         TranslateToBox.SelectedIndex = Array.IndexOf(TargetLanguage.All, TargetLanguage.Current);
 
@@ -719,7 +719,7 @@ public partial class SettingsPage : UserControl
     private void UpdateLibraryCacheInfo()
     {
         var (titles, bytes) = Library.MetadataService.CacheStats();
-        LibraryCacheInfo.Text = titles == 0 ? L.T("هنوز چیزی ذخیره نشده است", "Nothing saved yet") : Fa.Digits(titles.ToString()) + L.T(" عنوان · ", " titles · ") + Fa.Size(bytes);
+        LibraryCacheInfo.Text = titles == 0 ? L.T("هنوز چیزی ذخیره نشده است", "Nothing saved yet") : Fa.Digits(titles.ToString()) + L.T(" عنوان، ", " titles · ") + Fa.Size(bytes);
     }
 
     private void OnSoundChanged(object sender, RoutedEventArgs e)

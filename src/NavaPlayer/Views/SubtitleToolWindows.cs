@@ -305,7 +305,7 @@ public sealed class BurnWindow : Window
         {
             bar.Value = p;
             double secs = (Environment.TickCount64 - started) / 1000.0;
-            string left = p > 0.02 ? L.T(" · حدود ", " · about ") + Fa.Num(Math.Ceiling(secs / p * (1 - p) / 60)) + L.T(" دقیقه مانده", " min left") : "";
+            string left = p > 0.02 ? L.T("، حدود ", " · about ") + Fa.Num(Math.Ceiling(secs / p * (1 - p) / 60)) + L.T(" دقیقه مانده", " min left") : "";
             status.Text = Fa.Percent(p) + left;
         });
         Closing += (_, e) => { if (!_done) { _cts.Cancel(); } };

@@ -1,5 +1,18 @@
 # Changelog
 
+## 2.3.1
+
+- **Faster opening.** The chosen file plays first; the rest of its folder (up to 1,000 neighbouring files) joins the queue in the background.
+- **Film, dub and subtitles together.** Sound files opened with a video become its dubs; subtitles stay attached to their video in the queue, and Nava asks when the match is unclear.
+- **Errors.** With autoplay off, a failed file no longer skips ahead; the message offers *Try again* and *Next*. Events from a previous file can't affect a newly picked one.
+- **Controls.** Focus mode, simple controls, mirrored order, size and opacity (*⋯* on the player bar); a second row in small windows; **F6** focuses the timeline, which screen readers read as a slider.
+- **Library and music.** List, grid or poster view; choosing an album filters its tracks; paste a link from Home.
+- **Picture and sound.** Simple, Advanced and Expert picture levels with per-filter render time; equalizer presets for headphones, TV and speakers; a newly prepared picture model is switched in at a pause or the next file.
+- **TV.** The group picker sits next to search in narrow windows.
+- **Home.** Quick-access tiles with the icon beside the title and a one-line description, two rows of two in narrow windows; a progress bar on the continue-watching card.
+- **Persian interface.** Status lines use the Persian comma; the middle dot read as the digit zero (۰) next to Persian numbers.
+- **Builds.** WebView2 1.0.4402.50, Vortice.DXGI 3.9.0, upload-pages-artifact 5.0.1 and the SignPath action 3.3 (the open Dependabot updates).
+
 ## 2.3.0
 
 - **Report a problem** (Settings → About) opens a GitHub bug form with your Nava version, build type and Windows version filled in, and copies the last lines of the log for you to check before pasting.

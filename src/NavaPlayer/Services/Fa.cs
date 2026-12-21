@@ -75,7 +75,7 @@ public static class Fa
     /// would join its LTR run ("TED · ۱۴" + "دقیقه"); RLMs around the separator keep each part in place.
     /// </summary>
     public static string Join(IEnumerable<string?> parts) =>
-        string.Join(L.En ? " · " : "\u200F · \u200F", parts.Where(p => !string.IsNullOrWhiteSpace(p)));
+        string.Join(L.Sep, parts.Where(p => !string.IsNullOrWhiteSpace(p)));
 
     public static string Percent(double fraction) => Num(Math.Round(fraction * 100)) + (L.En ? "%" : "٪");
 

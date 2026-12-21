@@ -74,7 +74,14 @@ internal static class Program
             HistoryService.Load(); MediaProgressStore.Load();
             TestPlaybackGuard(); TestRenderBudget(); TestLightening(); TestNetActivation(); TestSearchIndex(); TestCatalogUpdates(); TestLiveUpscaler(); TestRestoreChain(); TestTranslationEngines(); TestFrameAnalysis(); TestSubtitles(); TestSubtitleLanguages(); TestRange(); TestTags(); TestCache(); TestCatalog();
             LibraryService.Initialize();
-            TestWindows();
+            if (Environment.GetEnvironmentVariable("NAVA_LAYOUT_ONLY") == "1") TestLayoutMatrix();
+            else if (Environment.GetEnvironmentVariable("NAVA_EDGE_ONLY") == "1")
+            {
+                var edge = new MainWindow(); edge.Show(); edge.ShowPage("player");
+                TestFileInputs(edge.Vm, Path.Combine(Environment.GetEnvironmentVariable("NAVA_TEST_MEDIA_DIR")!, "h264_aac.mp4"));
+                edge.Close(); Wait(300);
+            }
+            else TestWindows();
             MediaCatalog.Shutdown();
             Check(UiErrors.Count == 0, "No unhandled UI exceptions: " + string.Join(" | ", UiErrors));
             Console.WriteLine($"RESULT {_passed} checks passed; artifacts: {_root}");
@@ -830,7 +837,8 @@ internal static class Program
     private static void Shot(FrameworkElement window, string name)
     {
         Wait(250); window.UpdateLayout();
-        var dpi = VisualTreeHelper.GetDpi(window);
+        var dpi = Environment.GetEnvironmentVariable("NAVA_CAPTURE_DIP") == "1"
+            ? new DpiScale(1,1) : VisualTreeHelper.GetDpi(window);
         var bitmap = new RenderTargetBitmap(Math.Max(1, (int)(window.ActualWidth * dpi.DpiScaleX)), Math.Max(1, (int)(window.ActualHeight * dpi.DpiScaleY)), dpi.PixelsPerInchX, dpi.PixelsPerInchY, PixelFormats.Pbgra32);
         bitmap.Render(window); var png = new PngBitmapEncoder(); png.Frames.Add(BitmapFrame.Create(bitmap)); using var file = File.Create(Path.Combine(_root, name + ".png")); png.Save(file);
     }
@@ -951,6 +959,110 @@ internal static class Program
         SettingsService.SaveNow();
     }
 
+    // Exercise available space independently of the host's physical display settings.
+    // A bitmap DPI is a render test, not a substitute for moving between real monitors.
+    private static void TestLayoutMatrix()
+    {
+        var window = new MainWindow();
+        window.Show();
+        window.ShowPage("library");
+        Wait(600);
+        var library = (MediaLibraryPage)((ContentControl)window.FindName("LibraryHost")).Content;
+        library.FiltersButton.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+        void Capture(FrameworkElement element, string name, int width)
+        {
+            element.UpdateLayout();
+            foreach (int percent in new[] { 100, 150, 200 })
+            {
+                double scale = percent / 100d;
+                var bitmap = new RenderTargetBitmap((int)Math.Ceiling(element.ActualWidth * scale),
+                    (int)Math.Ceiling(element.ActualHeight * scale), 96 * scale, 96 * scale, PixelFormats.Pbgra32);
+                bitmap.Render(element);
+                var png = new PngBitmapEncoder();
+                png.Frames.Add(BitmapFrame.Create(bitmap));
+                using var file = File.Create(Path.Combine(_root, $"{name}-{width}-{percent}.png"));
+                png.Save(file);
+                Check(file.Length > 1024, $"Render {name} {width} at {percent}%");
+            }
+        }
+        var sizes = new[] { (740,520), (1280,800), (1920,1080) };
+        foreach (var (w,h) in sizes)
+        {
+            window.Width = w; window.Height = h; Wait(180);
+            Check(library.YearFilter.IsVisible && library.QualityFilter.IsVisible &&
+                library.YearFilter.ActualWidth >= 130 && library.QualityFilter.ActualWidth >= 150 &&
+                library.MediaList.ActualHeight > 85, $"Library filters and results at {w}");
+            Capture(window, "library", w);
+        }
+        var vm = window.Vm;
+        window.ShowPage("player");
+        vm.OpenPaths([Path.Combine(Environment.GetEnvironmentVariable("NAVA_TEST_MEDIA_DIR")!, "h264_aac.mp4")]);
+        Until(() => vm.HasMedia && vm.Duration > 0, "Layout test video starts");
+        if (!vm.IsPaused) vm.PlayPause();
+        var page = window.Player;
+        foreach (var (w,h) in sizes)
+        {
+            window.Width = w; window.Height = h;
+            page.TestShowControls(); Wait(350);
+            Rect Bounds(FrameworkElement el) => el.TransformToAncestor(page.ControlRow)
+                .TransformBounds(new Rect(0, 0, el.ActualWidth, el.ActualHeight));
+            var rects = new[] { Bounds(page.LeftControls), Bounds(page.CenterControls), Bounds(page.RightControls) };
+            Check(rects.All(r => r.Left >= -1 && r.Right <= page.ControlRow.ActualWidth + 1) &&
+                rects.All(r => rects.All(t => t == r || Rect.Intersect(r,t).Width <= 1 || Rect.Intersect(r,t).Height <= 1)),
+                $"Transport controls fit without overlap at {w}");
+            Capture(Window.GetWindow(page), "player", w);
+        }
+        vm.Stop(); window.Close(); Wait(250);
+    }
+
+    private static void TestFileInputs(PlayerViewModel vm, string sample)
+    {
+        var folder = Directory.CreateDirectory(Path.Combine(_root, "edge")).FullName;
+        var first = Path.Combine(folder, "a0000.mp4");
+        var last = Path.Combine(folder, "z9999.mp4");
+        File.Copy(sample, first, true); File.Copy(sample, last, true);
+        for (int i = 1; i < 1000; i++) File.WriteAllBytes(Path.Combine(folder, $"a{i:0000}.mp4"), []);
+        vm.OpenPaths([last]);
+        Until(() => vm.HasMedia && vm.Playlist.Count >= 1000, "Large sibling queue is populated");
+        Check(vm.Current?.Source == last && vm.Mpv.GetString("filename") == "z9999.mp4" &&
+              vm.Playlist.Count(p => p.Source == last) == 1, "Explicit selection survives the 1000-file cap");
+        string sub = Path.Combine(_root, "ترجمه جدید.srt");
+        File.WriteAllText(sub, "1\n00:00:00,000 --> 00:00:15,000\nسلام\n");
+        vm.OpenPaths([sub, first, sub]);
+        Until(() => vm.HasMedia && vm.Current?.Source == first && vm.SubtitleTracks.Count == 1, "Mixed subtitle drop attaches exactly once");
+        vm.AddSubtitleFile(sub); Wait(300);
+        Check(vm.SubtitleTracks.Count == 1, "Repeated subtitle input selects the existing track");
+        var item = vm.Current!;
+        vm.PlayItem(item);
+        Until(() => vm.HasMedia && vm.SubtitleTracks.Count == 1, "Subtitle returns on replay");
+        var other = Path.Combine(_root, "a0000.en.srt");
+        File.WriteAllText(other, "1\n00:00:00,000 --> 00:00:15,000\nEnglish\n");
+        vm.OpenPaths([first, other, sub]);
+        Until(() => vm.HasMedia && vm.SubtitleTracks.Count == 2, "Two explicitly supplied languages are both available");
+        vm.OpenPaths([first, last, other]);
+        Until(() => vm.HasMedia && vm.Current?.Source == first && vm.SubtitleTracks.Count == 1 &&
+            vm.Playlist.Count == 2, "A language-suffixed subtitle matches only its movie");
+        vm.OpenPaths([last]);
+        vm.OpenPaths([first, last]);
+        Wait(450);
+        Check(vm.Current?.Source == first && vm.Playlist.Count == 2, "A stale folder scan cannot replace a newer queue");
+        var bad = Path.Combine(_root, "bad.mp4");
+        File.WriteAllBytes(bad, [1,2,3]);
+        bool old = SettingsService.Current.AutoPlayNext;
+        try
+        {
+            SettingsService.Current.AutoPlayNext = false;
+            vm.OpenPaths([bad, first]);
+            Until(() => !string.IsNullOrEmpty(vm.ErrorText) || vm.Current?.Source == first, "Broken media reports failure");
+            Wait(500);
+            Check(vm.Current?.Source == bad && !string.IsNullOrEmpty(vm.ErrorText), "Disabled autoplay stays on a broken item");
+            SettingsService.Current.AutoPlayNext = true;
+            vm.OpenPaths([bad, first]);
+            Until(() => vm.Current?.Source == first && vm.HasMedia, "Enabled autoplay skips a failed item");
+        }
+        finally { SettingsService.Current.AutoPlayNext = old; }
+    }
+
     private static void TestWindows()
     {
         var window = new MainWindow(); window.Show(); Wait(900);
@@ -976,11 +1088,23 @@ internal static class Program
         mediaList.SelectedIndex = 0; Wait(100);
         Check(((TextBlock)library.FindName("SeriesSummary")).Text.Contains(L.En ? " 1 episodes missing" : "۱"), "Series view reports the missing episode");
         window.Width = 740; window.Height = 520; Shot(window, "library-compact");
-        Check(mediaList.ActualHeight > 90, "Compact library retains a usable media list");
+        Check(mediaList.ActualHeight > 135, "Compact library retains a usable media list");
+        library.FiltersButton.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+        Wait(120); Shot(window, "library-filters");
+        Check(library.YearFilter.ActualWidth >= 130 && library.QualityFilter.ActualWidth >= 150, "Year and quality text have room in both languages");
+        library.FiltersButton.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+        library.ViewMode.SelectedIndex = 2; Wait(240); Shot(window, "library-posters");
+        Check(library.Gallery.IsVisible && library.Gallery.Items.Count > 0, "Poster view uses filtered library results");
+        library.ViewMode.SelectedIndex = 1; Wait(150);
+        Check(library.Gallery.IsVisible && library.Gallery.Items.Count > 0, "Grid view renders the same catalog");
+        library.ViewMode.SelectedIndex = 0;
         window.Width = 1280; window.Height = 800; window.ShowPage("music"); Shot(window, "music");
         var music = (MediaLibraryPage)((ContentControl)window.FindName("MusicHost")).Content;
         var musicList = (DataGrid)music.FindName("MediaList");
         Check(musicList.Items.Count == 4, "Music page isolates audio files"); musicList.SelectedIndex = 1; Shot(window, "music-selected");
+        music.ViewMode.SelectedIndex = 2; Wait(220); Shot(window, "music-albums");
+        Check(music.Gallery.Items.Count > 0 && music.MusicQueue.IsVisible, "Albums and queue available on the music page");
+        music.ViewMode.SelectedIndex = 0;
         var vm = window.Vm;
         vm.Playlist.ReplaceWith(new[] { PlaylistItem.FromUrl("https://example.com/a", "A"), PlaylistItem.FromUrl("https://example.com/a", "A copy"), PlaylistItem.FromUrl("https://example.com/b", "B") });
         Check(vm.RemoveQueueDuplicates() == 1 && vm.Playlist.Count == 2, "Queue removes duplicate sources");
@@ -1020,6 +1144,7 @@ internal static class Program
         // the picture-quality checks are done: without a GPU, the rest plays at the light level so that it keeps up
         if (NoGpu) { vm.LiveUpscale = false; vm.PictureQuality = "eco"; }
         TestCadencePlayback(vm, Path.Combine(Path.GetDirectoryName(sample)!, "telecine-ntsc.mp4"));
+        TestFileInputs(vm, sample);
         TestTv(window, sample);
         var wavePath = Path.Combine(_root, "audio-test.wav");
         using (var wav = new BinaryWriter(File.Create(wavePath)))
@@ -1264,6 +1389,8 @@ internal static class Program
         Until(() => vm.Mpv.GetString("dscale") == "lanczos" && vm.Mpv.GetString("linear-downscaling") == "yes", "Cinema activates linear-light SDR downscaling");
         vm.Adaptive = adaptive;
         Shot(Window.GetWindow(drawer), "modes-video");
+        drawer.PictureControls.SelectedIndex = 2;
+        Wait(100);
         var modes = drawer.Anime4KPanel.Children.OfType<RadioButton>().ToList();
         Check(modes.Count == 7 && modes.All(b => b.ToolTip is string { Length: > 0 and < 64 }),
             "All anime presets have concise on-demand help");
@@ -1291,7 +1418,12 @@ internal static class Program
         page.CloseDrawer();
         window.Width = 740; window.Height = 520; Wait(400);
         Shot(Window.GetWindow(page), "player-compact");
-        Check(Grid.GetRow(page.CenterControls) != Grid.GetRow(page.RightControls), "Compact transport uses a separate row");
+        Check(page.MoreControls.IsVisible && page.TechnicalLine.Visibility == Visibility.Collapsed &&
+            page.RightControls.ActualWidth + page.LeftControls.ActualWidth <= page.ControlRow.ActualWidth,
+            "Compact transport keeps essential actions and removes clipped diagnostics");
+        var timelinePeer = System.Windows.Automation.Peers.UIElementAutomationPeer.CreatePeerForElement(page.SeekBar);
+        Check(timelinePeer?.GetPattern(System.Windows.Automation.Peers.PatternInterface.RangeValue) is
+            System.Windows.Automation.Provider.IRangeValueProvider { Maximum: > 0 }, "Playback timeline exposes a readable range");
         window.Width = 1280; window.Height = 800; Wait(300);
     }
 
@@ -1404,12 +1536,19 @@ internal static class Program
             vm.AutoInterlace = false;
             Until(() => vm.Mpv.GetString("vf")?.Contains("fieldmatch") != true && !vm.TechInfo.Contains("IVTC"),
                 "Disabling cadence correction restores the playback filter chain");
-            vm.DeblockMode = "strong";
-            Until(() => vm.Mpv.GetString("glsl-shaders")?.Contains("nava-deblock-") == true &&
+            // Pin the budget only during this shader/status assertion. TestLightening covers load shedding.
+            var adaptive = vm.Adaptive;
+            try
+            {
+                vm.Adaptive = false;
+                vm.DeblockMode = "strong";
+                Until(() => vm.Mpv.GetString("glsl-shaders")?.Contains("nava-deblock-") == true &&
                 vm.AiUpscaleState.Contains(L.T("کاهش آثار فشرده‌سازی", "compression artifacts")), "Native deblocking status follows the active shader");
             vm.DeblockMode = "off";
             Until(() => vm.Mpv.GetString("glsl-shaders")?.Contains("nava-deblock-") != true &&
                 !vm.AiUpscaleState.Contains(L.T("کاهش آثار فشرده‌سازی", "compression artifacts")), "Disabling deblocking clears both shader and status");
+            }
+            finally { vm.Adaptive = adaptive; }
         }
         finally
         {

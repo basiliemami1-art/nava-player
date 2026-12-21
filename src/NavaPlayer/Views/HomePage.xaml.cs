@@ -93,7 +93,7 @@ public partial class HomePage : UserControl
         WhatsNewVersion.Text = L.T("نسخهٔ ", "Version ") + Fa.AlwaysDigits(WhatsNewId);
         UpdateHistoryState();
         UpdateContinueCard();
-        TryPrefillClipboard();
+
     }
 
     private void UpdateHistoryState()
@@ -105,13 +105,13 @@ public partial class HomePage : UserControl
         HistoryCount.Text = Fa.Digits(n.ToString());
     }
 
-    private void TryPrefillClipboard()
+    private void OnPasteLink(object sender, RoutedEventArgs e)
     {
-        if (UrlBox.Text.Length > 0) return;
+        UrlBox.Focus();
         var t = SafeClipboard.Text();
-        if (t is { Length: < 300 } && Uri.TryCreate(t, UriKind.Absolute, out var u) && (u.Scheme is "http" or "https" or "rtsp" or "rtmp"))
+        if (!string.IsNullOrWhiteSpace(t))
         {
-            UrlBox.Text = t;
+            UrlBox.Text = t.Trim();
             UrlBox.SelectAll();
         }
     }

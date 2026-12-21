@@ -72,96 +72,90 @@ public sealed partial class PlayerViewModel
     private void OpenPathsCore(IEnumerable<string> paths, bool append = false)
     {
         var list = paths.ToList();
-        var subs = list.Where(p => File.Exists(p) && SubtitleExtensions.Contains(Path.GetExtension(p))).ToList();
-        if (subs.Count > 0 && subs.Count == list.Count && HasMedia)
+        var subs = list.Where(p => SubtitleExtensions.Contains(Path.GetExtension(p)) && File.Exists(p))
+            .Select(Path.GetFullPath).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        if (subs.Count > 0 && list.All(p => SubtitleExtensions.Contains(Path.GetExtension(p))))
         {
-            foreach (var s in subs) AddSubtitleFile(s);
+            foreach (var path in subs) AddSubtitleFile(path);
             return;
         }
 
-        // A video opened or dropped together with sound files: the sound is its dub.
-        if (!append)
+        var items = new List<PlaylistItem>();
+        foreach (var path in list)
         {
-            var videos = list.Where(p => File.Exists(p) && MediaExtensions.Contains(Path.GetExtension(p)) && !IsAudioFile(p)
-                                         && Path.GetExtension(p).ToLowerInvariant() is not (".m3u" or ".m3u8" or ".pls")).ToList();
-            var sounds = list.Where(p => File.Exists(p) && IsAudioFile(p)).ToList();
-            if (videos.Count == 1 && sounds.Count > 0 && videos.Count + sounds.Count == list.Count)
+            if (Uri.TryCreate(path, UriKind.Absolute, out var url) && !url.IsFile)
+                items.Add(PlaylistItem.FromUrl(path));
+            else if (!SubtitleExtensions.Contains(Path.GetExtension(path)) && File.Exists(path))
+                items.Add(PlaylistItem.FromPath(Path.GetFullPath(path)));
+            else if (list.Count == 1)
             {
-                var video = videos[0];
-                Playlist.Clear();
-                foreach (var s in SiblingMedia(video)) Playlist.Add(PlaylistItem.FromPath(s));
-                var start = Playlist.FirstOrDefault(i => string.Equals(i.Source, video, StringComparison.OrdinalIgnoreCase));
-                if (start == null) { start = PlaylistItem.FromPath(video); Playlist.Add(start); }
-                start.DubFiles.AddRange(sounds);
-                start.ActiveDub = sounds[0];
-                Log.Info($"dub: opened with the video: {string.Join(" | ", sounds.Select(Path.GetFileName))}");
-                PlayItem(start);
+                ErrorText = L.T("فایل در دسترس نیست", "File unavailable");
                 return;
             }
-        }
-
-        var items = new List<PlaylistItem>();
-        foreach (var p in list)
-        {
-            if (Directory.Exists(p)) items.AddRange(ExpandFolder(p).Select(PlaylistItem.FromPath));
-            else if (File.Exists(p) && !SubtitleExtensions.Contains(Path.GetExtension(p))) items.Add(PlaylistItem.FromPath(p));
-            else if (Uri.TryCreate(p, UriKind.Absolute, out var u) && !u.IsFile) items.Add(PlaylistItem.FromUrl(p));
         }
         if (items.Count == 0) return;
-
-        // A single file: queue its siblings too, like most desktop players do.
-        if (!append && items.Count == 1 && items[0].Kind == MediaKind.File)
+        var videos = items.Where(i => i.Kind == MediaKind.File && !IsAudioFile(i.Source) &&
+            MediaExtensions.Contains(Path.GetExtension(i.Source)) &&
+            Path.GetExtension(i.Source).ToLowerInvariant() is not (".m3u" or ".m3u8" or ".pls")).ToList();
+        if (!append && videos.Count == 1 && items.Count > 1 &&
+            items.All(i => i == videos[0] || i.Kind == MediaKind.File && IsAudioFile(i.Source)))
         {
-            var file = items[0].Source;
-            var siblings = SiblingMedia(file);
-            if (siblings.Count > 1)
-            {
-                Playlist.Clear();
-                foreach (var s in siblings) Playlist.Add(PlaylistItem.FromPath(s));
-                var start = Playlist.FirstOrDefault(i => string.Equals(i.Source, file, StringComparison.OrdinalIgnoreCase)) ?? Playlist[0];
-                PlayItem(start);
-                return;
-            }
+            var film = videos[0];
+            film.DubFiles.AddRange(items.Where(i => i != film).Select(i => i.Source));
+            film.ActiveDub = film.DubFiles[0];
+            items = videos;
         }
-
-        if (!append) Playlist.Clear();
-        foreach (var i in items) Playlist.Add(i);
-        if (!append || !HasMedia) PlayItem(items[0]);
+        foreach (var sub in subs)
+        {
+            var match = LocalQueue.Match(videos, sub);
+            if (match == null && videos.Count > 1) match = ChooseSubtitleTarget?.Invoke(videos, sub);
+            match?.AttachedSubtitles.Add(sub);
+        }
+        if (append) Playlist.ReplaceWith(Playlist.Concat(items));
+        else Playlist.ReplaceWith(items);
+        if (!append || !HasMedia)
+        {
+            PlayItem(items[0]);
+            if (!append && items.Count == 1 && items[0].Kind == MediaKind.File)
+                _ = PopulateNeighborsAsync(items[0], _resolveCts!.Token);
+        }
         else Osd?.Invoke("", Fa.Digits(items.Count.ToString()) + L.T(" مورد به فهرست پخش اضافه شد", " items added to the play queue"));
     }
 
-    private static List<string> ExpandFolder(string dir)
+    public Func<IReadOnlyList<PlaylistItem>, string, PlaylistItem?>? ChooseSubtitleTarget { get; set; }
+
+    private async Task PopulateNeighborsAsync(PlaylistItem selected, CancellationToken token)
+    {
+        try
+        {
+            var items = await Task.Run(() => LocalQueue.Neighbors(selected, token), token);
+            if (!token.IsCancellationRequested && _current == selected && Playlist.Count == 1 &&
+                Playlist[0] == selected && items.Count > 1)
+            {
+                Playlist.ReplaceWith(items);
+                OnPropertyChanged(nameof(NextItem));
+            }
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex) { Log.Warn($"folder not listed: {ex.GetType().Name}"); }
+    }
+
+    private static List<string> ExpandFolder(string dir, CancellationToken token)
     {
         try
         {
             return Directory.EnumerateFiles(dir, "*", new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true, AttributesToSkip = FileAttributes.ReparsePoint })
-                .Where(f => MediaExtensions.Contains(Path.GetExtension(f)))
+                .Where(f => { token.ThrowIfCancellationRequested(); return MediaExtensions.Contains(Path.GetExtension(f)); })
                 .OrderBy(f => f, NaturalComparer.Instance)
                 .Take(5000)
                 .ToList();
         }
+        catch (OperationCanceledException) { throw; }
         catch (Exception ex)
         {
             Log.Warn("folder scan failed: " + ex.Message);
             return new List<string>();
         }
-    }
-
-    private static List<string> SiblingMedia(string file)
-    {
-        try
-        {
-            var dir = Path.GetDirectoryName(file);
-            if (dir == null) return new List<string> { file };
-            var ext = Path.GetExtension(file);
-            bool isVideo = !IsAudioExt(ext);
-            return Directory.EnumerateFiles(dir)
-                .Where(f => MediaExtensions.Contains(Path.GetExtension(f)) && IsAudioExt(Path.GetExtension(f)) != isVideo)
-                .OrderBy(f => f, NaturalComparer.Instance)
-                .Take(1000)
-                .ToList();
-        }
-        catch (Exception ex) { Log.Warn($"folder not listed for the playlist: {ex.GetType().Name}"); return new List<string> { file }; }
     }
 
     public static bool IsAudioFile(string path) => IsAudioExt(Path.GetExtension(path));
@@ -302,6 +296,7 @@ public sealed partial class PlayerViewModel
 
     private async Task PlayItemAsync(PlaylistItem item, double? startAt)
     {
+        Mpv.BeginSelection();
         _folderOpenCts?.Cancel();
         _resolveCts?.Cancel();
         _compressedAtOpen = false;
@@ -335,6 +330,8 @@ public sealed partial class PlayerViewModel
         ErrorText = "";
         IsAtEnd = false;
         ResetPerFile();
+        ResetUpNext();
+        OnPropertyChanged(nameof(NextItem));
 
         // Resume point from history (only when not explicitly given)
         _resumeEntry = null;
@@ -462,6 +459,7 @@ public sealed partial class PlayerViewModel
         if (IsResolving) ResolvingText = _reopenText ?? L.T("در حال اتصال…", "Connecting…");
         _reopenText = null;
         var optString = string.Join(",", opts.Select(o => o.Item1 + "=" + Escape(o.Item2)));
+        _loadRequestedAt = Environment.TickCount64;
         Log.Info($"loadfile {item.Kind}");
         ClearCleanFilters(); // inverse telecine and the idet probe are software filters: not for the next file's GPU frames
         // mpv ≥ 0.38: loadfile <url> <flags> <index> <options> (index is ignored for "replace").

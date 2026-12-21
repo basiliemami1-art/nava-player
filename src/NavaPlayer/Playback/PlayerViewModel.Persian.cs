@@ -215,7 +215,7 @@ public sealed partial class PlayerViewModel
                     if (gen != _persianGen) return;
                     if (faCues is { Count: > 0 })
                     {
-                        AddCuesAsTrack(faCues, TargetLanguage.Current.Short, L.T("یوتیوب · زیرنویس", "YouTube · subtitles"), select: true);
+                        AddCuesAsTrack(faCues, TargetLanguage.Current.Short, L.T("یوتیوب، زیرنویس", "YouTube · subtitles"), select: true);
                         PersianStatus = L.T("زیرنویس خودِ ویدیو نمایش داده می‌شود", "The video's own subtitles in your language are shown");
                         return;
                     }
@@ -230,7 +230,7 @@ public sealed partial class PlayerViewModel
                     if (gen != _persianGen) return;
                     if (ownCues is { Count: > 0 })
                     {
-                        AddCuesAsTrack(ownCues, TargetLanguage.Current.Short, L.T("یوتیوب · زیرنویس", "YouTube · subtitles") + (own!.IsAuto ? L.T(" (خودکار)", " (auto)") : ""), select: true);
+                        AddCuesAsTrack(ownCues, TargetLanguage.Current.Short, L.T("یوتیوب، زیرنویس", "YouTube · subtitles") + (own!.IsAuto ? L.T(" (خودکار)", " (auto)") : ""), select: true);
                         PersianStatus = L.T("گفتار ویدیو به زبان انتخاب‌شده است — زیرنویس خود یوتیوب نمایش داده می‌شود", "The video is spoken in your language — YouTube's own subtitles are shown");
                         Osd?.Invoke("", PersianStatus);
                         Log.Info($"persian: Persian video, showing its own {(own.IsAuto ? "auto" : "manual")} captions (no translation)");
@@ -251,7 +251,7 @@ public sealed partial class PlayerViewModel
                     if (gen != _persianGen) return;
                     lang = cap.Lang.Replace("-orig", "");
                     asr = cap.IsAuto;
-                    PersianSource = L.T("یوتیوب · ", "YouTube · ") + cap.Name + (cap.IsAuto ? L.T(" (خودکار)", " (auto)") : "");
+                    PersianSource = L.T("یوتیوب، ", "YouTube · ") + cap.Name + (cap.IsAuto ? L.T(" (خودکار)", " (auto)") : "");
                     if (cues is { Count: > 0 }) AddCuesAsTrack(cues, lang, PersianSource, select: false);
                 }
             }
@@ -302,7 +302,7 @@ public sealed partial class PlayerViewModel
             {
                 int seeded = session.SeedFromYouTube(youTubeFa);
                 Log.Info($"persian: {seeded} line(s) from YouTube's own Persian translation");
-                if (seeded > 0) PersianSource += L.T(" · ترجمهٔ اولیهٔ یوتیوب", " · YouTube's first-pass translation");
+                if (seeded > 0) PersianSource += L.T("، ترجمهٔ اولیهٔ یوتیوب", " · YouTube's first-pass translation");
             }
             _session = session;
             session.Changed += () => _ui.BeginInvoke(() => { if (_session == session) UpdatePersianStatus(); }, DispatcherPriority.Background);

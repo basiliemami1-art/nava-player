@@ -43,6 +43,8 @@ public sealed partial class PlaylistItem : ObservableObject
     public bool AvoidAv1 { get; set; }
     /// <summary>Audio language the viewer picked for this item (YouTube dubbed tracks); kept across reconnects and re-resolves.</summary>
     public string? AudioLanguage { get; set; }
+    /// <summary>Subtitle files the viewer opened with this item; selected again on every (re)open and kept in the saved queue.</summary>
+    public List<string> AttachedSubtitles { get; } = new();
     /// <summary>Dub sound in separate files the viewer put on this item; attached again on every (re)open.</summary>
     public List<string> DubFiles { get; } = new();
     /// <summary>The dub file that was playing (selected again after a quality switch or reconnect), or null for the item's own sound.</summary>

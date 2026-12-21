@@ -18,6 +18,12 @@ public static class L
     public static string Code => En ? "en" : "fa";
 
     public static FlowDirection Flow => En ? FlowDirection.LeftToRight : FlowDirection.RightToLeft;
+    /// <summary>
+    /// Separator for meta lines ("2 results · 0 unavailable"). Persian uses its comma: a middle dot next to
+    /// a Persian digit reads as the digit zero (۰). The RLMs keep a Latin word and the Persian digits after
+    /// it in their own runs.
+    /// </summary>
+    public static string Sep => En ? " · " : "\u200F، \u200F";
 
     /// <summary>For left-to-right text (names, addresses) placed on the interface's start edge. The Persian layout
     /// was tuned with <c>Right</c> on such elements; in the English UI the start edge is the left.</summary>

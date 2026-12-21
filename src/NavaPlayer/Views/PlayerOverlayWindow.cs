@@ -15,6 +15,15 @@ namespace NavaPlayer.Views;
 internal sealed class PlayerOverlayWindow : Window
 {
     private readonly MainWindow _owner;
+    private bool _keyboardMode;
+    internal void FocusTransport()
+    {
+        if (!IsVisible) return;
+        _keyboardMode = true;
+        _owner.Player.RevealControls();
+        Activate();
+        _owner.Player.SeekBar.Focus();
+    }
     private IntPtr _hwnd;
     private (int X, int Y, int W, int H) _placed;
 
@@ -49,12 +58,28 @@ internal sealed class PlayerOverlayWindow : Window
         };
         // Buttons and sliders here must not take keyboard focus: that would activate this window and
         // pull the shortcuts away from the main window. (Mouse clicks work without focus.)
-        PreviewGotKeyboardFocus += (_, e) => e.Handled = true;
+        PreviewGotKeyboardFocus += (_, e) => e.Handled = !_keyboardMode;
+        Deactivated += (_, _) => _keyboardMode = false;
         // Clicking the video (e.g. coming back from another app) should make the player the active
         // window, so its keyboard shortcuts work — the overlay itself never activates.
         PreviewMouseDown += (_, _) => { if (!_owner.IsActive && !MainWindow.IsTestMode) _owner.Activate(); };
         // If something inside still gets keys, the shortcuts must keep working.
-        PreviewKeyDown += (_, e) => _owner.HandleOverlayKey(e);
+        PreviewKeyDown += (_, e) =>
+        {
+            if (_keyboardMode)
+            {
+                if (e.Key is Key.F6 or Key.Escape)
+                {
+                    _keyboardMode = false;
+                    _owner.Activate();
+                    e.Handled = true;
+                    return;
+                }
+                if (e.Key is Key.Tab or Key.Space or Key.Enter or Key.Home or Key.End or Key.Left or Key.Right
+                    or Key.Up or Key.Down or Key.PageDown or Key.PageUp) return;
+            }
+            _owner.HandleOverlayKey(e);
+        };
         PreviewMouseUp += (_, _) =>
         {
             if (!_reactivateOwner) return;

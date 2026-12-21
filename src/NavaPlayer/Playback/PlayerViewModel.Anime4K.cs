@@ -123,7 +123,7 @@ public sealed partial class PlayerViewModel
         else if (mode != null)
         {
             var label = ModeLabel(mode);
-            state = choice == "auto" ? L.T($"انتخاب خودکار · {label}", $"Auto · {label}") : "";
+            state = choice == "auto" ? L.T($"انتخاب خودکار، {label}", $"Auto · {label}") : "";
         }
         Anime4KState = mode == "light" ? L.T("آماده‌سازی هنگام مکث", "Preparing during pause") : state;
 

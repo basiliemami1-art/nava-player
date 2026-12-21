@@ -36,7 +36,7 @@ public sealed partial class PlayerViewModel
     public string AudioFormatHint => _spdif != null
         ? L.T("خروجی مستقیم فعال است. پردازش صدا کنار گذاشته می‌شود.", "Passthrough is active. Audio filters are bypassed.")
         : !HasMedia || _audioRate <= 0 ? L.T("تنظیمات اکولایزر حفظ می‌شود.", "Keeps your equalizer settings.")
-        : LayoutName(_audioLayout, _audioChannels) + " · " + Fa.Digits((_audioRate / 1000d).ToString("0.###", CultureInfo.InvariantCulture)) + L.T(" کیلوهرتز", " kHz");
+        : LayoutName(_audioLayout, _audioChannels) + L.Sep + Fa.Digits((_audioRate / 1000d).ToString("0.###", CultureInfo.InvariantCulture)) + L.T(" کیلوهرتز", " kHz");
 
     private string _dialogueLayout = "";
     private int _layoutRetries;

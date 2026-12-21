@@ -62,7 +62,7 @@ public partial class MediaLibraryPage : UserControl
     {
         _window = window; _music = music;
         InitializeComponent();
-        _filterTimer = new DispatcherTimer(TimeSpan.FromMilliseconds(180), DispatcherPriority.Background, (_, _) => { _filterTimer!.Stop(); ApplyFilter(); }, Dispatcher);
+        _filterTimer = new DispatcherTimer(TimeSpan.FromMilliseconds(105), DispatcherPriority.Background, (_, _) => { _filterTimer!.Stop(); ApplyFilter(); }, Dispatcher);
         _filterTimer.Stop();
         PageTitle.Text = music ? L.T("موسیقی", "Music") : L.T("کتابخانهٔ فیلم و سریال", "Movie and series library");
         PageHint.Text = music ? L.T("آلبوم‌ها، خوانندگان و آهنگ‌های پوشه‌های شما؛ با صف پخش قابل ذخیره", "The albums, artists and songs in your folders, with a play queue you can save") : L.T("پوشه‌های شما با فصل‌بندی، وضعیت تماشا و تشخیص فایل‌های جابه‌جاشده", "Your folders with seasons, watch state and detection of moved files");
@@ -85,6 +85,9 @@ public partial class MediaLibraryPage : UserControl
         IsVisibleChanged += (_, e) => { if (e.NewValue is true && _dirty) _ = RefreshNowAsync(); };
         MediaList.LoadingRow += (_, e) => { if (e.Row.Item is Row r) RequestThumb(r); };
         MediaList.UnloadingRow += (_, e) => { if (e.Row.Item is Row r) r.ThumbWanted = false; };
+        MusicQueue.Visibility = music ? Visibility.Visible : Visibility.Collapsed;
+        if (music) PosterChoice.Content = L.T("آلبوم", "Albums");
+        ViewMode.SelectedIndex = Math.Clamp(music ? SettingsService.Current.MusicView : SettingsService.Current.LibraryView, 0, 2);
         _ = RefreshNowAsync();
     }
     public void Refresh()
@@ -127,7 +130,7 @@ public partial class MediaLibraryPage : UserControl
         var history = HistoryService.Items.GroupBy(h => h.Source, StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
         var entries = MediaCatalog.Entries;
         bool music = _music;
-        if (_all.Count == 0 && entries.Count > 0) StatusText.Text = MediaCatalog.Status + L.T(" · در حال آماده‌سازی فهرست…", " · preparing the list…");
+        if (_all.Count == 0 && entries.Count > 0) StatusText.Text = MediaCatalog.Status + L.T("، در حال آماده‌سازی فهرست…", " · preparing the list…");
         Built built;
         try { built = await Task.Run(() => Build(entries, history, music)); }
         catch (Exception ex) { Log.Warn("library: " + ex.Message); return; }
@@ -196,7 +199,11 @@ public partial class MediaLibraryPage : UserControl
             && (!_music || AlbumFilter.SelectedIndex <= 0 || r.Entry.Album == AlbumFilter.SelectedItem as string)
             && (!_music || ArtistFilter.SelectedIndex <= 0 || r.Entry.Artist == ArtistFilter.SelectedItem as string)).ToList();
         MediaList.ItemsSource = _visible;
-        StatusText.Text = MediaCatalog.Status + " · " + Fa.Num(_visible.Count) + L.T(" نتیجه", " results");
+        int active = new[] { KindFilter, WatchFilter, GenreFilter, QualityFilter, ArtistFilter, AlbumFilter, YearFilter }
+            .Count(box => box.SelectedIndex > 0);
+        FiltersButton.Content = L.T("فیلترها", "Filters") + (active == 0 ? "" : L.Sep + Fa.Num(active));
+        RefreshGallery();
+        StatusText.Text = MediaCatalog.Status + L.Sep + Fa.Num(_visible.Count) + L.T(" نتیجه", " results");
     }
     /// <summary>Test hook: rebuild now and search, timing both.</summary>
     internal async void TestSearch(string query)
@@ -212,6 +219,11 @@ public partial class MediaLibraryPage : UserControl
     {
         var dlg = new OpenFolderDialog { Title = L.T("پوشهٔ فیلم، سریال یا موسیقی", "Movie, series or music folder"), Multiselect = true };
         if (dlg.ShowDialog() == true) foreach (var path in dlg.FolderNames) MediaCatalog.AddFolder(path);
+    }
+    private void OnMusicQueue(object sender, RoutedEventArgs e)
+    {
+        _window.ShowPage("player");
+        _window.Player.OpenDrawer("playlist");
     }
     private void OnManage(object sender, RoutedEventArgs e) => new LibraryStorageWindow(_window).ShowDialog();
     private async void OnRefresh(object sender, RoutedEventArgs e) => await MediaCatalog.RefreshAsync();
@@ -274,7 +286,7 @@ public partial class MediaLibraryPage : UserControl
         if (MediaList.SelectedItem is not Row row) return;
         _selected = row;
         DetailTitle.Text = row.Title;
-        DetailInfo.Text = string.Join(" · ", new[] { row.Entry.Artist, row.Entry.Album, row.Genre, row.State, row.Entry.SizeText }.Where(s => s.Length > 0));
+        DetailInfo.Text = string.Join(L.Sep, new[] { row.Entry.Artist, row.Entry.Album, row.Genre, row.State, row.Entry.SizeText }.Where(s => s.Length > 0));
         FilePath.Text = row.Entry.Path;
         Cover.Source = null; Cover.Visibility = Visibility.Collapsed;
         if (row.PosterFile is { } poster)
@@ -283,6 +295,7 @@ public partial class MediaLibraryPage : UserControl
             var image = PosterCache.Peek(poster, 400, 0) ?? await PosterCache.LoadAsync(poster, 400, 0, () => _selected == row);
             if (_selected == row && image != null) { Cover.Source = image; Cover.Visibility = Visibility.Visible; }
         }
+        if (_selected != row) return;
         if (row.Entry.SeriesKey == null) { Seasons.Visibility = Visibility.Collapsed; Episodes.ItemsSource = null; SeriesSummary.Text = ""; }
         else
         {
@@ -300,15 +313,15 @@ public partial class MediaLibraryPage : UserControl
     {
         if (_selected?.Entry.SeriesKey is not { } key || Seasons.SelectedItem is not int season) return;
         var entries = _all.Where(r => r.Entry.SeriesKey == key && (r.Entry.Season ?? 1) == season).OrderBy(r => r.Entry.Episode).ToList();
-        var choices = entries.Select(r => new EpisodeChoice(r.Entry.EpisodeText + " · " + r.State + " · " + r.Entry.FileName, r.Entry)).ToList();
+        var choices = entries.Select(r => new EpisodeChoice(r.Entry.EpisodeText + L.Sep + r.State + L.Sep + r.Entry.FileName, r.Entry)).ToList();
         var available = entries.Where(r => !r.Entry.Missing).SelectMany(r => Enumerable.Range(r.Entry.Episode ?? 0, Math.Clamp((r.Entry.EpisodeEnd ?? r.Entry.Episode ?? 0) - (r.Entry.Episode ?? 0) + 1, 1, 100))).ToHashSet();
         var meta = MetadataService.Peek(key);
         var known = meta?.Episodes.Values.Where(ep => ep.Season == season).Select(ep => ep.Number).ToList() ?? new();
         if (known.Count == 0 && available.Count > 0) known = Enumerable.Range(1, available.Max()).ToList();
         var missing = known.Where(n => n > 0 && !available.Contains(n)).Distinct().Order().ToList();
-        choices.AddRange(missing.Select(n => new EpisodeChoice(L.T($"S{season:00}E{n:00} · فایل موجود نیست", $"S{season:00}E{n:00} · file missing"), null)));
+        choices.AddRange(missing.Select(n => new EpisodeChoice(L.T($"S{season:00}E{n:00}، فایل موجود نیست", $"S{season:00}E{n:00} · file missing"), null)));
         Episodes.ItemsSource = choices;
-        SeriesSummary.Text = L.T("فصل ", "Season ") + Fa.Num(season) + " · " + Fa.Num(available.Count) + L.T(" قسمت موجود · ", " episodes available · ") + Fa.Num(missing.Count) + L.T(" قسمت ناموجود\nبرای انتخاب نسخه، روی فایل دلخواه دوبار کلیک کنید.", " episodes missing\nTo choose a version, double-click the file you want.");
+        SeriesSummary.Text = L.T("فصل ", "Season ") + Fa.Num(season) + L.Sep + Fa.Num(available.Count) + L.T(" قسمت موجود، ", " episodes available · ") + Fa.Num(missing.Count) + L.T(" قسمت ناموجود\nبرای انتخاب نسخه، روی فایل دلخواه دوبار کلیک کنید.", " episodes missing\nTo choose a version, double-click the file you want.");
     }
     private void OnEpisode(object sender, MouseButtonEventArgs e)
     {
@@ -322,9 +335,19 @@ public partial class MediaLibraryPage : UserControl
         PageLayout.Margin = compact ? new Thickness(16) : new Thickness(24);
         PageTitle.FontSize = compact ? 22 : 28;
         PageHint.Visibility = compact && shortWindow ? Visibility.Collapsed : Visibility.Visible;
-        Query.Width = compact ? 180 : 230;
-        GenreFilter.Width = compact ? 105 : 125; YearFilter.Width = compact ? 85 : 100;
-        QualityFilter.Width = compact ? 90 : 110; WatchFilter.Width = compact ? 125 : 145;
+        Query.Width = compact ? 170 : 230;
+        if (compact && WatchFilter.Parent != ExtraFilters)
+        {
+            ((Panel)WatchFilter.Parent).Children.Remove(WatchFilter);
+            ExtraFilters.Children.Insert(0, WatchFilter);
+        }
+        else if (!compact && WatchFilter.Parent == ExtraFilters)
+        {
+            ExtraFilters.Children.Remove(WatchFilter);
+            ((Panel)KindFilter.Parent).Children.Insert(2, WatchFilter);
+        }
+        GenreFilter.Width = 150; YearFilter.Width = 135;
+        QualityFilter.Width = 158; WatchFilter.Width = 158;
         ArtistFilter.Width = compact ? 140 : 150; AlbumFilter.Width = compact ? 145 : 175;
         DetailColumn.Width = compact ? new GridLength(0) : new GridLength(300);
         DetailRow.Height = new GridLength(0);

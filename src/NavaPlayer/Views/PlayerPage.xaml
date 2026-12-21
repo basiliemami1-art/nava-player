@@ -171,8 +171,8 @@
                     </StackPanel>
 
                     <TextBlock x:Name="EmptyHints" HorizontalAlignment="Center" Margin="0,18,0,0" FlowDirection="{x:Static l:L.Flow}" Style="{StaticResource Faint}">
-                        <Run Text="Ctrl+O" FontWeight="SemiBold" /><Run Text="{l:T ' فایل   ·   ', ' file   ·   '}" />
-                        <Run Text="Ctrl+U" FontWeight="SemiBold" /><Run Text="{l:T ' لینک   ·   ', ' link   ·   '}" />
+                        <Run Text="Ctrl+O" FontWeight="SemiBold" /><Run Text="{l:T ' فایل،   ', ' file   ·   '}" />
+                        <Run Text="Ctrl+U" FontWeight="SemiBold" /><Run Text="{l:T ' لینک،   ', ' link   ·   '}" />
                         <Run Text="F1" FontWeight="SemiBold" /><Run Text="{l:T ' همهٔ میان‌برها', ' all shortcuts'}" />
                     </TextBlock>
                 </StackPanel>
@@ -231,6 +231,10 @@
                     <TextBlock Text="{l:T 'پخش ممکن نشد', 'Couldn\'t play'}" Foreground="White" FontWeight="Bold" FontSize="15" Margin="10,0,0,0" />
                 </StackPanel>
                 <TextBlock Text="{Binding ErrorText}" Foreground="#D9FFFFFF" TextWrapping="Wrap" Margin="0,8,0,0" />
+                <StackPanel Orientation="Horizontal" Margin="0,10,0,0" Visibility="{Binding Current, Converter={StaticResource NullToVis}}">
+                    <Button Content="{l:T 'تلاش دوباره', 'Retry'}" Command="{Binding RetryCurrentCommand}" Padding="12,5" />
+                    <Button Content="{l:T 'بعدی', 'Next'}" Command="{Binding NextCommand}" Padding="12,5" Margin="8,0" Visibility="{Binding NextItem, Converter={StaticResource NullToVis}}" />
+                </StackPanel>
             </StackPanel>
         </Border>
 
@@ -335,7 +339,7 @@
                             <TextBlock Text="{Binding VideoBadge}" Foreground="White" FontSize="11" FontWeight="SemiBold" FlowDirection="LeftToRight" />
                         </Border>
                         <Border x:Name="LiveChip" Style="{StaticResource OverlayChip}" Visibility="{Binding IsLive, Converter={StaticResource BoolToVis}}" Margin="0,0,6,0" Background="#CCE11D48"
-                                MouseLeftButtonUp="OnLiveChip" ToolTip="{l:T 'مکث با Space · عقب و جلو با ← → · بازگشت به زنده با End یا کلیک روی همین', 'Pause with Space · seek with ← → · back to live with End or by clicking here'}">
+                                MouseLeftButtonUp="OnLiveChip" ToolTip="{l:T 'مکث با Space، عقب و جلو با ← →، بازگشت به زنده با End یا کلیک روی همین', 'Pause with Space · seek with ← → · back to live with End or by clicking here'}">
                             <TextBlock Text="{Binding LiveChipText}" Foreground="White" FontSize="11" FontWeight="SemiBold" />
                         </Border>
                         <Border x:Name="DownloadChip" Style="{StaticResource OverlayChip}" Margin="0,0,6,0" Cursor="Hand" MouseLeftButtonUp="OnDownloadChip"
@@ -370,7 +374,7 @@
                                 <TextBlock Text="{Binding AiDubStatus}" Foreground="#E6FFFFFF" FontSize="11" MaxWidth="360" TextTrimming="CharacterEllipsis" />
                             </StackPanel>
                         </Border>
-                        <TextBlock Text="{Binding TechInfo}" Foreground="#99FFFFFF" FontSize="11" VerticalAlignment="Center" FlowDirection="LeftToRight" />
+                        <TextBlock x:Name="TechnicalLine" Text="{Binding TechInfo}" TextTrimming="CharacterEllipsis" Foreground="#DCFFFFFF" FontSize="11" VerticalAlignment="Center" FlowDirection="LeftToRight" />
                     </StackPanel>
                 </StackPanel>
             </Grid>
@@ -379,7 +383,7 @@
         <!-- ================================================== bottom controls -->
         <Grid x:Name="BottomArea" VerticalAlignment="Bottom">
             <Border x:Name="BottomShade" Height="170" VerticalAlignment="Bottom" Background="{DynamicResource BottomShade}" IsHitTestVisible="False" />
-            <Border x:Name="ControlBar" VerticalAlignment="Bottom" Margin="22,0,22,18" Padding="16,4,16,8" CornerRadius="20"
+            <Border x:Name="ControlBar" KeyboardNavigation.TabNavigation="Cycle" VerticalAlignment="Bottom" Margin="22,0,22,18" Padding="16,4,16,8" CornerRadius="20"
                     Background="{DynamicResource OverlayPanel}" BorderBrush="{DynamicResource OverlayStroke}" BorderThickness="1">
                 <StackPanel>
                     <Grid Margin="0,2,0,0">
@@ -476,9 +480,11 @@
                                 <TextBlock Text="✦" FontFamily="{StaticResource UiFont}" FontSize="17" Margin="0,0,0,2" />
                             </Button>
                             <Button Style="{StaticResource OverlayIconButton}" Content="&#xE7F0;" AutomationProperties.Name="{l:T 'زیرنویس‌ها', 'Subtitles'}" ToolTip="{l:T 'زیرنویس‌ها', 'Subtitles'}" Click="OnSubtitlesButton" />
-                            <Button Style="{StaticResource OverlayIconButton}" Content="&#xE8D6;" AutomationProperties.Name="{l:T 'صدا', 'Audio'}" ToolTip="{l:T 'صدا', 'Audio'}" Click="OnAudioButton" />
-                            <Button Style="{StaticResource OverlayIconButton}" Content="&#xE8FD;" AutomationProperties.Name="{l:T 'فهرست پخش (Ctrl+L)', 'Play queue (Ctrl+L)'}" ToolTip="{l:T 'فهرست پخش (Ctrl+L)', 'Play queue (Ctrl+L)'}" Click="OnPlaylistButton" />
+                            <Button Style="{StaticResource OverlayIconButton}" x:Name="AudioAction" Content="&#xE8D6;" AutomationProperties.Name="{l:T 'صدا', 'Audio'}" ToolTip="{l:T 'صدا', 'Audio'}" Click="OnAudioButton" />
+                            <Button Style="{StaticResource OverlayIconButton}" x:Name="QueueAction" Content="&#xE8FD;" AutomationProperties.Name="{l:T 'فهرست پخش (Ctrl+L)', 'Play queue (Ctrl+L)'}" ToolTip="{l:T 'فهرست پخش (Ctrl+L)', 'Play queue (Ctrl+L)'}" Click="OnPlaylistButton" />
                             <Button Style="{StaticResource OverlayIconButton}" Content="&#xE713;" AutomationProperties.Name="{l:T 'تنظیمات تصویر و پخش', 'Picture and playback settings'}" ToolTip="{l:T 'تنظیمات تصویر و پخش', 'Picture and playback settings'}" Click="OnSettingsButton" />
+                            <Button x:Name="MoreControls" Style="{StaticResource OverlayIconButton}" Content="&#xE712;" Click="OnMoreControls"
+                                    ToolTip="{l:T 'بیشتر و چیدمان کنترل‌ها', 'More and control layout'}" AutomationProperties.Name="{l:T 'بیشتر', 'More'}" />
                             <Button x:Name="FullscreenButton" Style="{StaticResource OverlayIconButton}" Content="&#xE740;" AutomationProperties.Name="{l:T 'تمام‌صفحه (F)', 'Full screen (F)'}" ToolTip="{l:T 'تمام‌صفحه (F)', 'Full screen (F)'}" Click="OnFullscreen" />
                         </StackPanel>
                     </Grid>

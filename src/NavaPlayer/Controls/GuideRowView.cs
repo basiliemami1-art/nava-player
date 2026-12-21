@@ -127,8 +127,8 @@ public sealed class GuideRowView : FrameworkElement
             var title = Ft(p.Title, 12.5, live ? FontWeights.Bold : FontWeights.SemiBold, past && !replay ? dim : text, Math.Max(4, rect.Width - 16 - iconRoom), dip);
             dc.DrawText(title, new Point(rect.Left + 8 + iconRoom, rect.Top + 7));
             string sub = Fa.Digits(p.Start.ToString("HH:mm"));
-            if (live) sub += " · " + Fa.Digits(((int)Math.Ceiling((p.Stop - now).TotalMinutes)).ToString()) + L.T(" دقیقه مانده", " min left");
-            else if (replay) sub += L.T(" · آرشیو", " · catch-up");
+            if (live) sub += L.Sep + Fa.Digits(((int)Math.Ceiling((p.Stop - now).TotalMinutes)).ToString()) + L.T(" دقیقه مانده", " min left");
+            else if (replay) sub += L.T("، آرشیو", " · catch-up");
             var subText = Ft(sub, 10.5, FontWeights.Normal, live ? accent : faint, Math.Max(4, rect.Width - 16 - iconRoom), dip);
             dc.DrawText(subText, new Point(rect.Left + 8 + iconRoom, rect.Top + 7 + title.Height + 1));
             if (iconRoom > 0)

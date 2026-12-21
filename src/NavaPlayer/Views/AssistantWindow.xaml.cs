@@ -133,7 +133,7 @@ public partial class AssistantWindow : Window
     {
         var vm = _main.Vm;
         ContextText.Text = vm.HasMedia
-            ? (vm.IsLive ? L.T("زنده · ", "LIVE · ") : L.T("تا ", "Up to ") + Fa.Time(vm.Position, vm.Duration >= 3600) + " · ") + vm.Title
+            ? (vm.IsLive ? L.T("زنده، ", "LIVE · ") : L.T("تا ", "Up to ") + Fa.Time(vm.Position, vm.Duration >= 3600) + L.Sep) + vm.Title
             : L.T("ویدیویی پخش نمی‌شود", "No video is playing");
     }
 

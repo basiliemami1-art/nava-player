@@ -8,7 +8,7 @@ namespace NavaPlayer.Playback;
 public sealed partial class PlayerViewModel
 {
     private DispatcherTimer? _queueSave;
-    private sealed record QueueEntry(string Source, string Title, MediaKind Kind, double Duration);
+    private sealed record QueueEntry(string Source, string Title, MediaKind Kind, double Duration, List<string>? Subtitles = null);
     private sealed record QueueState(List<QueueEntry> Items, string? Current);
 
     private void InitPlaylistPersistence()
@@ -25,6 +25,9 @@ public sealed partial class PlayerViewModel
                     {
                         var item = entry.Kind == MediaKind.File ? PlaylistItem.FromPath(entry.Source) : PlaylistItem.FromUrl(entry.Source, entry.Title, entry.Duration);
                         item.Title = entry.Title; item.Duration = entry.Duration;
+                        if (entry.Subtitles != null)
+                            item.AttachedSubtitles.AddRange(entry.Subtitles.Where(s => Path.IsPathFullyQualified(s) &&
+                                SubtitleExtensions.Contains(Path.GetExtension(s))).Distinct(StringComparer.OrdinalIgnoreCase));
                         Playlist.Add(item);
                     }
             }
@@ -40,7 +43,7 @@ public sealed partial class PlayerViewModel
         {
             // Live channels are rebuilt from their source and must not leak account links into a saved queue.
             var state = new QueueState(Playlist.Where(i => i.Channel == null).Take(5000)
-                .Select(i => new QueueEntry(i.Source, i.Title, i.Kind, i.Duration)).ToList(), _current?.Source);
+                .Select(i => new QueueEntry(i.Source, i.Title, i.Kind, i.Duration, i.AttachedSubtitles)).ToList(), _current?.Source);
             PrivateStore.Write(AppPaths.PlaylistFile, JsonSerializer.Serialize(state));
         }
         catch (Exception ex) { Log.Warn("save queue: " + ex.Message); }
@@ -99,8 +102,16 @@ public sealed partial class PlayerViewModel
     {
         var files = sources.Distinct(StringComparer.OrdinalIgnoreCase).Where(File.Exists).Take(5000).ToList();
         if (files.Count == 0) return;
-        if (!append) Playlist.Clear();
-        foreach (var file in files) Playlist.Add(PlaylistItem.FromPath(file));
-        if (!append || !HasMedia) PlayItem(Playlist.First(i => i.Source.Equals(start ?? files[0], StringComparison.OrdinalIgnoreCase)));
+        int index = start == null ? 0 : files.FindIndex(f => f.Equals(start, StringComparison.OrdinalIgnoreCase));
+        if (index < 0)
+        {
+            if (!File.Exists(start)) { ErrorText = L.T("فایل انتخابی در دسترس نیست", "Selected file unavailable"); return; }
+            if (files.Count == 5000) files.RemoveAt(files.Count - 1);
+            index = files.Count;
+            files.Add(start);
+        }
+        var added = files.Select(PlaylistItem.FromPath).ToList();
+        Playlist.ReplaceWith(append ? Playlist.Concat(added) : added);
+        if (!append || !HasMedia) PlayItem(added[index]);
     }
 }

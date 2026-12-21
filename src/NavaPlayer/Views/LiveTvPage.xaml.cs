@@ -252,7 +252,7 @@ public partial class LiveTvPage : UserControl, IGuideContext
             // the guide comes later (it can be large): the list is usable at once
             if (list.EpgUrls.Count > 0)
             {
-                SourceInfo.Text += L.T(" · دریافت راهنمای برنامه…", " · fetching the program guide…");
+                SourceInfo.Text += L.T("، دریافت راهنمای برنامه…", " · fetching the program guide…");
                 await EpgService.LoadAsync(list.EpgUrls, list.Channels, cts.Token);
                 if (cts.IsCancellationRequested) return;
                 UpdateGuide();
@@ -706,7 +706,7 @@ public partial class LiveTvPage : UserControl, IGuideContext
             NowTime.Text = Fa.Digits(cur.Start.ToString("HH:mm")) + L.T(" تا ", " to ") + Fa.Digits(cur.Stop.ToString("HH:mm"));
             NowLeft.Text = Fa.Digits(((int)Math.Ceiling((cur.Stop - now).TotalMinutes)).ToString()) + L.T(" دقیقه مانده", " min left");
             NowBar.Width = Math.Max(0, (NowCard.ActualWidth - 30) * cur.Progress(now));
-            NextText.Text = next != null ? L.T("بعد، ", "Next, ") + Fa.Digits(next.Start.ToString("HH:mm")) + " · " + next.Title : "";
+            NextText.Text = next != null ? L.T("بعد، ", "Next, ") + Fa.Digits(next.Start.ToString("HH:mm")) + L.Sep + next.Title : "";
             NextText.Visibility = next != null ? Visibility.Visible : Visibility.Collapsed;
         }
         bool reminded = next != null && ReminderService.IsSet(c.Key, next.Start);
@@ -787,7 +787,7 @@ public partial class LiveTvPage : UserControl, IGuideContext
         if (_list?.Client is not { } client || c.StreamId == null) return;
         var start = ToServerTime(p.Start);
         int minutes = (int)Math.Ceiling((p.Stop - p.Start).TotalMinutes);
-        var item = PlaylistItem.FromUrl(client.ArchiveUrl(c.StreamId, start, minutes), c.Name + " · " + p.Title + L.T(" (آرشیو)", " (catch-up)"));
+        var item = PlaylistItem.FromUrl(client.ArchiveUrl(c.StreamId, start, minutes), c.Name + L.Sep + p.Title + L.T(" (آرشیو)", " (catch-up)"));
         item.Thumbnail = c.Logo;
         _window.ShowPage("player");
         _window.Vm.PlayItems(new List<PlaylistItem> { item }, 0);

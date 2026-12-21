@@ -118,7 +118,7 @@ public sealed partial class PlayerViewModel
         if (_restoreActive && vsrReady) factor = _restorePlan.Vsr;
         if (vsrReady)
             state = factor > 0
-                ? L.T($"فعال · {Fa.Digits(((int)srcH).ToString())}p → {Fa.Digits(((int)Math.Round(srcH * factor)).ToString())}p", $"Active · {Fa.Digits(((int)srcH).ToString())}p → {Fa.Digits(((int)Math.Round(srcH * factor)).ToString())}p")
+                ? L.T($"فعال، {Fa.Digits(((int)srcH).ToString())}p → {Fa.Digits(((int)Math.Round(srcH * factor)).ToString())}p", $"Active · {Fa.Digits(((int)srcH).ToString())}p → {Fa.Digits(((int)Math.Round(srcH * factor)).ToString())}p")
                   + (_restorePlan.Kind == RestoreChain.Kind.VsrNet ? L.T(" (و دو برابر دیگر با شبکهٔ عصبی بازسازی)", " (and doubled again by the restore network)") : "")
                 : _restoreActive && _restorePlan.UsesNet
                     ? srcH < RestoreChain.MinVsrSource
@@ -195,8 +195,8 @@ public sealed partial class PlayerViewModel
         else
         {
             on = true;
-            var peak = _display.MaxNits > 100 ? L.T(" · اوج روشنایی ", " · peak brightness ") + Fa.Num(_display.MaxNits) + L.T(" نیت", " nits") : "";
-            state = (_trueHdrConfirmed ? L.T("فعال ✓ · SDR → HDR", "Active ✓ · SDR → HDR") : L.T("در حال روشن شدن · SDR → HDR", "Turning on · SDR → HDR")) + peak;
+            var peak = _display.MaxNits > 100 ? L.T("، اوج روشنایی ", " · peak brightness ") + Fa.Num(_display.MaxNits) + L.T(" نیت", " nits") : "";
+            state = (_trueHdrConfirmed ? L.T("فعال ✓، SDR → HDR", "Active ✓ · SDR → HDR") : L.T("در حال روشن شدن، SDR → HDR", "Turning on · SDR → HDR")) + peak;
         }
         RtxHdrState = state;
         return on;
@@ -297,7 +297,7 @@ public sealed partial class PlayerViewModel
         else if (wantAuto)
         {
             active = true;
-            state = L.T($"خودکار · {Fa.Num(fps, "0.###")} فریم روی {Fa.Num(_displayFps, "0")} هرتز — لرزش حذف می‌شود", $"Auto · {Fa.Num(fps, "0.###")} fps on {Fa.Num(_displayFps, "0")} Hz — judder removed");
+            state = L.T($"خودکار، {Fa.Num(fps, "0.###")} فریم روی {Fa.Num(_displayFps, "0")} هرتز — لرزش حذف می‌شود", $"Auto · {Fa.Num(fps, "0.###")} fps on {Fa.Num(_displayFps, "0")} Hz — judder removed");
         }
         else if (SmoothMotion && HasMedia && !IsAudioOnly)
         {
@@ -307,12 +307,12 @@ public sealed partial class PlayerViewModel
             {
                 active = true;
                 var hz = Fa.Num(_displayFps, "0") + L.T(" هرتز", " Hz");
-                if (fps <= 1) state = L.T("فعال · هماهنگ با نمایشگر ", "Active · matched to the display ") + hz;
+                if (fps <= 1) state = L.T("فعال، هماهنگ با نمایشگر ", "Active · matched to the display ") + hz;
                 else
                 {
                     double ratio = _displayFps / fps;
                     bool even = Math.Abs(ratio - Math.Round(ratio)) < 0.02;
-                    state = L.T($"فعال · {Fa.Num(fps, "0.###")} فریم روی {hz} — ", $"Active · {Fa.Num(fps, "0.###")} fps on {hz} — ") + (even ? L.T("هم‌گامی دقیق", "exact sync") : L.T("لرزش حذف می‌شود", "judder removed"));
+                    state = L.T($"فعال، {Fa.Num(fps, "0.###")} فریم روی {hz} — ", $"Active · {Fa.Num(fps, "0.###")} fps on {hz} — ") + (even ? L.T("هم‌گامی دقیق", "exact sync") : L.T("لرزش حذف می‌شود", "judder removed"));
                 }
             }
         }

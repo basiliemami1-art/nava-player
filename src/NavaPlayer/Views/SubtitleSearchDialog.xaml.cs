@@ -24,7 +24,7 @@ public partial class SubtitleSearchDialog : Window
         _vm = vm;
         _base = query;
         _local = vm.Current?.Kind == MediaKind.File;
-        VideoName.Text = TargetLanguage.DisplayName(query.Target) + " · " + (query.ReleaseName ?? vm.Title);
+        VideoName.Text = TargetLanguage.DisplayName(query.Target) + L.Sep + (query.ReleaseName ?? vm.Title);
         TitleBox.Text = query.Title;
         YearBox.Text = query.Year?.ToString(CultureInfo.InvariantCulture) ?? "";
         SeasonBox.Text = query.Season?.ToString(CultureInfo.InvariantCulture) ?? "";

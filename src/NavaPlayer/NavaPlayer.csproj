@@ -15,7 +15,7 @@
     <RootNamespace>NavaPlayer</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>
-    <Version>2.3.0</Version>
+    <Version>2.3.1</Version>
     <Product>Nava Player</Product>
     <!-- FileDescription: the name Windows shows in the media flyout, Task Manager and "Open with" -->
     <AssemblyTitle>Nava Player</AssemblyTitle>
@@ -27,7 +27,9 @@
     <!-- The build has no warnings: keep it that way (CI fails on a new one). -->
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <!-- The vulnerability audit needs api.nuget.org, which is unreachable from some networks. -->
-    <NuGetAudit>false</NuGetAudit>
+    <NuGetAudit Condition="'$(NuGetAudit)' == ''">true</NuGetAudit>
+    <NuGetAuditMode>all</NuGetAuditMode>
+    <WarningsNotAsErrors>$(WarningsNotAsErrors);NU1900;NU1905</WarningsNotAsErrors>
   </PropertyGroup>
 
   <!-- L.T("فارسی", "English") everywhere: the interface language helper is always in scope -->
@@ -37,8 +39,8 @@
 
   <ItemGroup>
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
-    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4191.47" />
-    <PackageReference Include="Vortice.DXGI" Version="3.8.3" />
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4402.50" />
+    <PackageReference Include="Vortice.DXGI" Version="3.9.0" />
   </ItemGroup>
 
   <!-- Native playback engine (libmpv; d3dcompiler_47 for its Direct3D 11 shaders) copied next to the exe -->

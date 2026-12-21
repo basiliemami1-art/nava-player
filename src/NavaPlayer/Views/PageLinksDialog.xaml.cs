@@ -31,7 +31,7 @@ public partial class PageLinksDialog : Window
             {
                 Style = (Style)FindResource("Segment"),
                 GroupName = "groups",
-                Content = name + " · " + Fa.Digits(count.ToString()),
+                Content = name + L.Sep + Fa.Digits(count.ToString()),
                 Tag = name,
             };
             rb.Checked += (_, _) => ShowGroup((string)rb.Tag);

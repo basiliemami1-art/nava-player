@@ -114,6 +114,9 @@ public sealed partial class PlayerViewModel
 
     public static readonly (string Id, string Name, double[] Gains)[] EqPresets =
     {
+        ("headphones", L.T("هدفون", "Headphones"), new double[] { -1, -1, 0, 0, 0, 1, 1, 0, -1, -1 }),
+        ("tv", L.T("تلویزیون", "TV"), new double[] { -4, -3, -2, -1, 0, 1, 2, 1, 0, -1 }),
+        ("speakers", L.T("بلندگو", "Speakers"), new double[] { -2, 0, 1, 0, -1, 0, 0, 1, 0, -1 }),
         ("flat", L.T("بدون تغییر", "Flat"), new double[] { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }),
         ("bass", L.T("تقویت بم", "Bass boost"), new double[] { 7, 6, 5, 3, 1, 0, 0, 0, 0, 0 }),
         ("treble", L.T("تقویت زیر", "Treble boost"), new double[] { 0, 0, 0, 0, 0, 1, 3, 5, 6, 7 }),

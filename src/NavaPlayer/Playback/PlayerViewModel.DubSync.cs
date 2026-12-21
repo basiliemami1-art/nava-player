@@ -189,7 +189,7 @@ public sealed partial class PlayerViewModel
         var missing = map.Gaps.Where(g => g.Length >= 1).ToList();
         if (missing.Count > 0)
             parts.Add(Fa.Digits(missing.Count.ToString()) + L.T(" بخش (", " parts (") + Fa.Digits(missing.Sum(g => g.Length).ToString("0", CultureInfo.InvariantCulture)) + L.T(" ثانیه) در دوبله نبود؛ آنجا صدای اصلی پخش می‌شود", " seconds) weren't in the dub; the original audio plays there"));
-        return L.T("دوبلهٔ هم‌زمان روی ویدیو قرار گرفت · ", "Synced dub added to the video · ") + string.Join(" · ", parts);
+        return L.T("دوبلهٔ هم‌زمان روی ویدیو قرار گرفت، ", "Synced dub added to the video · ") + string.Join(L.Sep, parts);
     }
 
     /// <summary>Takes a dub file off the player (so it can be written again); it stays in the item's list.</summary>

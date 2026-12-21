@@ -13,6 +13,7 @@
     <Button x:Name="RefreshButton" Content="{l:T 'بررسی دوباره', 'Rescan'}" Style="{StaticResource SecondaryButton}" Click="OnRefresh" Margin="0,0,8,8"/>
     <Button Content="{l:T 'پخش نتایج', 'Play results'}" Style="{StaticResource SecondaryButton}" Click="OnPlayAll" Margin="0,0,8,8"/>
     <Button Content="{l:T 'افزودن نتایج به صف', 'Add results to the queue'}" Style="{StaticResource GhostButton}" Click="OnAppend" Margin="0,0,8,8"/>
+    <Button x:Name="MusicQueue" Content="{l:T 'صف پخش', 'Queue'}" Style="{StaticResource GhostButton}" Click="OnMusicQueue" Margin="0,0,8,8" Visibility="Collapsed"/>
     <Button x:Name="DetailButton" Content="{l:T 'اطلاعات و قسمت‌ها', 'Info and episodes'}" Style="{StaticResource GhostButton}" Click="OnDetails" Margin="0,0,8,8" Visibility="Collapsed"/>
    </WrapPanel>
   </StackPanel>
@@ -20,11 +21,19 @@
    <TextBox x:Name="Query" Width="230" MinHeight="36" Tag="{l:T 'نام، فایل، هنرمند یا آلبوم…', 'Name, file, artist or album…'}" TextChanged="OnFilter" Margin="0,0,8,8"/>
    <ComboBox x:Name="KindFilter" Width="110" SelectionChanged="OnFilter" Margin="0,0,8,8"><ComboBoxItem Content="{l:T 'همه', 'All'}"/><ComboBoxItem Content="{l:T 'فیلم', 'Movies'}"/><ComboBoxItem Content="{l:T 'سریال', 'Series'}"/></ComboBox>
    <ComboBox x:Name="WatchFilter" Width="145" SelectionChanged="OnFilter" Margin="0,0,8,8"><ComboBoxItem Content="{l:T 'همهٔ وضعیت‌ها', 'Every state'}"/><ComboBoxItem Content="{l:T 'دیده‌نشده', 'Unwatched'}"/><ComboBoxItem Content="{l:T 'در حال تماشا', 'Watching'}"/><ComboBoxItem Content="{l:T 'دیده‌شده', 'Watched'}"/><ComboBoxItem Content="{l:T 'در دسترس نیست', 'Unavailable'}"/></ComboBox>
+   <Button x:Name="FiltersButton" Style="{StaticResource SecondaryButton}" Click="OnToggleFilters" Padding="10,6" Margin="0,0,8,8" Content="{l:T 'فیلترها', 'Filters'}" />
+   <ComboBox x:Name="ViewMode" Width="134" SelectedIndex="0" SelectionChanged="OnViewMode" Margin="0,0,8,8" AutomationProperties.Name="{l:T 'نمای کتابخانه', 'Library view'}">
+    <ComboBoxItem Content="{l:T 'فهرست', 'List'}"/><ComboBoxItem Content="{l:T 'شبکه‌ای', 'Grid'}"/>
+    <ComboBoxItem x:Name="PosterChoice" Content="{l:T 'پوستر', 'Posters'}"/>
+   </ComboBox>
+   <WrapPanel x:Name="ExtraFilters" Visibility="Collapsed">
    <ComboBox x:Name="GenreFilter" Width="125" SelectionChanged="OnFilter" Margin="0,0,8,8" ToolTip="{l:T 'ژانر', 'Genre'}"/>
    <ComboBox x:Name="YearFilter" Width="100" SelectionChanged="OnFilter" Margin="0,0,8,8" ToolTip="{l:T 'سال', 'Year'}"/>
    <ComboBox x:Name="QualityFilter" Width="140" SelectionChanged="OnFilter" Margin="0,0,8,8" ToolTip="{l:T 'کیفیت فایل', 'File quality'}"/>
    <ComboBox x:Name="AlbumFilter" Width="175" SelectionChanged="OnFilter" Margin="0,0,8,8" ToolTip="{l:T 'آلبوم', 'Album'}"/>
    <ComboBox x:Name="ArtistFilter" Width="150" SelectionChanged="OnFilter" Margin="0,0,8,8" ToolTip="{l:T 'خواننده', 'Artist'}"/>
+   <Button Style="{StaticResource GhostButton}" Click="OnClearFilters" Content="{l:T 'پاک کردن فیلترها', 'Clear filters'}" />
+   </WrapPanel>
   </WrapPanel>
   <Grid Grid.Row="2" x:Name="ContentGrid">
    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition x:Name="DetailColumn" Width="300"/></Grid.ColumnDefinitions>
@@ -61,6 +70,32 @@
      <DataGridTextColumn Header="{l:T 'حجم', 'Size'}" Binding="{Binding Entry.SizeText}" Width="90"/>
     </DataGrid.Columns>
    </DataGrid>
+   <ListBox x:Name="Gallery" Visibility="Collapsed" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+            ScrollViewer.CanContentScroll="True" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.ScrollUnit="Pixel"
+            VirtualizingPanel.VirtualizationMode="Recycling" Background="Transparent" BorderThickness="0" HorizontalContentAlignment="Stretch"
+            SizeChanged="OnGallerySize" AutomationProperties.Name="{l:T 'رسانه‌ها', 'Media'}">
+    <ListBox.ItemTemplate><DataTemplate>
+     <ItemsControl ItemsSource="{Binding}">
+      <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+      <ItemsControl.ItemTemplate><DataTemplate>
+       <Button Style="{StaticResource ActionTile}" Width="{Binding Width}" Click="OnTile" MouseDoubleClick="OnTilePlay"
+               Padding="6" Margin="4" ToolTip="{Binding Item.Entry.Path}" AutomationProperties.Name="{Binding Label}">
+        <StackPanel Width="{Binding InnerWidth}">
+         <Border Background="{DynamicResource Bg3}" CornerRadius="8">
+          <Grid Height="{Binding Height}">
+           <TextBlock Text="{Binding Glyph}" FontFamily="{StaticResource IconFont}" FontSize="28" Foreground="{DynamicResource Accent}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+           <Image Loaded="LoadTile" DataContextChanged="ChangeTile" Unloaded="UnloadTile" Stretch="UniformToFill"/>
+           <ProgressBar Maximum="1" Value="{Binding Progress, Mode=OneWay}" VerticalAlignment="Bottom" Height="4" Foreground="{DynamicResource Accent}" Background="Transparent" FlowDirection="LeftToRight"/>
+          </Grid>
+         </Border>
+         <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" FontWeight="SemiBold" Margin="0,6,0,0"/>
+         <TextBlock Text="{Binding Caption}" TextTrimming="CharacterEllipsis" Style="{StaticResource Dim}" TextWrapping="NoWrap" FontSize="12"/>
+        </StackPanel>
+       </Button>
+      </DataTemplate></ItemsControl.ItemTemplate>
+     </ItemsControl>
+    </DataTemplate></ListBox.ItemTemplate>
+   </ListBox>
    <ScrollViewer x:Name="DetailPanel" Grid.Column="1" Margin="16,0,0,0" VerticalScrollBarVisibility="Auto">
     <StackPanel>
      <Image x:Name="Cover" Height="180" Stretch="Uniform" Margin="0,0,0,12" Visibility="Collapsed"/>

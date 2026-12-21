@@ -307,11 +307,11 @@
                         <WrapPanel>
                             <RadioButton Style="{StaticResource PillOption}" GroupName="dubvoice" Tag="fa-IR-DilaraNeural" Checked="OnDubVoice"
                                          IsChecked="{Binding AiDubVoice, Mode=OneWay, Converter={StaticResource Eq}, ConverterParameter=fa-IR-DilaraNeural}">
-                                <TextBlock Text="{l:T 'دلارا · زن', 'Female'}" />
+                                <TextBlock Text="{l:T 'دلارا، زن', 'Female'}" />
                             </RadioButton>
                             <RadioButton Style="{StaticResource PillOption}" GroupName="dubvoice" Tag="fa-IR-FaridNeural" Checked="OnDubVoice"
                                          IsChecked="{Binding AiDubVoice, Mode=OneWay, Converter={StaticResource Eq}, ConverterParameter=fa-IR-FaridNeural}">
-                                <TextBlock Text="{l:T 'فرید · مرد', 'Male'}" />
+                                <TextBlock Text="{l:T 'فرید، مرد', 'Male'}" />
                             </RadioButton>
                         </WrapPanel>
                         <Grid Margin="0,8,0,0">
@@ -492,6 +492,15 @@
                         </UniformGrid>
                     </StackPanel>
                 </Border>
+                <ComboBox x:Name="PictureControls" SelectionChanged="OnPictureControls" Margin="0,0,0,10"
+                          AutomationProperties.Name="{l:T 'سطح تنظیمات تصویر', 'Picture control level'}">
+                    <ComboBoxItem Content="{l:T 'ساده', 'Basic'}" />
+                    <ComboBoxItem Content="{l:T 'حرفه‌ای', 'Pro'}" />
+                    <ComboBoxItem Content="{l:T 'تخصصی', 'Expert'}" />
+                </ComboBox>
+                <TextBlock Text="{Binding TechInfo}" FlowDirection="LeftToRight" TextWrapping="Wrap" Foreground="White" FontSize="12" Margin="4,0,4,8"/>
+                <TextBlock Text="{Binding FilmRestoreState}" TextWrapping="Wrap" Style="{StaticResource PanelHint}" Margin="4,0,4,8"/>
+                <StackPanel x:Name="ProControls">
                 <Border Style="{StaticResource PanelCard}" BorderBrush="{DynamicResource AccentSoft}">
                     <StackPanel>
                         <StackPanel Orientation="Horizontal">
@@ -602,6 +611,7 @@
                                    Visibility="{Binding SmoothMotionState, Converter={StaticResource NullToVis}}" />
                     </StackPanel>
                 </Border>
+                <StackPanel x:Name="ExpertControls">
                 <Border Style="{StaticResource PanelCard}" BorderBrush="{DynamicResource AccentSoft}">
                     <StackPanel>
                         <Grid>
@@ -680,6 +690,8 @@
                         <Slider Style="{StaticResource PanelSlider}" Minimum="-100" Maximum="100" Value="{Binding Hue}" />
                     </StackPanel>
                 </Border>
+                </StackPanel>
+                </StackPanel>
             </StackPanel>
         </ScrollViewer>
 
@@ -687,6 +699,13 @@
         <ScrollViewer x:Name="PaneInfo" Grid.Row="1" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
             <StackPanel Margin="14,4,14,14">
                 <!-- recognised movie / series -->
+                <Border Style="{StaticResource PanelCard}">
+                    <StackPanel>
+                        <TextBlock Text="{l:T 'عملکرد پخش', 'Playback performance'}" Style="{StaticResource PanelTitle}"/>
+                        <TextBlock Text="{Binding PlaybackHealth}" TextWrapping="Wrap" Style="{StaticResource PanelHint}" />
+                        <TextBlock Text="{Binding TechInfo}" FlowDirection="LeftToRight" TextWrapping="Wrap" Foreground="White" FontSize="12"/>
+                    </StackPanel>
+                </Border>
                 <Border x:Name="AboutCard" Style="{StaticResource PanelCard}" Padding="0" BorderBrush="{DynamicResource AccentSoft}" Visibility="Collapsed">
                     <Grid>
                         <Border c:RoundClip.Radius="13">

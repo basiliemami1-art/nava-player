@@ -225,7 +225,7 @@ public sealed partial class PlayerViewModel
         UpdateSmoothMotionState();
         Log.Info($"video recovery: picture restored after {_recoverAttempts} attempt(s)");
         Osd?.Invoke("", _vsrFaulted && AiUpscale
-            ? L.T("تصویر بازیابی شد · افزایش وضوح هوشمند باعث خطای درایور شد و تا اجرای بعدی خاموش ماند", "Picture recovered · smart upscaling caused a driver error and stays off until the next run")
+            ? L.T("تصویر بازیابی شد، افزایش وضوح هوشمند باعث خطای درایور شد و تا اجرای بعدی خاموش ماند", "Picture recovered · smart upscaling caused a driver error and stays off until the next run")
             : L.T("تصویر پس از خطای کارت گرافیک بازیابی شد", "Picture recovered after a graphics card error"));
     }
 }

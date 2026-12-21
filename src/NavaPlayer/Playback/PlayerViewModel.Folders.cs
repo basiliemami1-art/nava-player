@@ -25,7 +25,7 @@ public sealed partial class PlayerViewModel
                 foreach (var path in paths)
                 {
                     cts.Token.ThrowIfCancellationRequested();
-                    if (Directory.Exists(path)) result.AddRange(ExpandFolder(path)); else result.Add(path);
+                    if (Directory.Exists(path)) result.AddRange(ExpandFolder(path, cts.Token)); else result.Add(path);
                 }
                 return result.Distinct(StringComparer.OrdinalIgnoreCase).Take(5000).ToList();
             }, cts.Token);

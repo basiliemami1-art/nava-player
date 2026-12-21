@@ -220,6 +220,10 @@
                     </StackPanel>
                 </RadioButton>
             </WrapPanel>
+            <ComboBox x:Name="CompactGroup" Grid.Row="1" Width="168" Margin="0,8,0,0" HorizontalAlignment="Left"
+                      Visibility="Collapsed" ItemsSource="{Binding ItemsSource, ElementName=GroupList}"
+                      SelectedItem="{Binding SelectedItem, ElementName=GroupList, Mode=TwoWay}" DisplayMemberPath="Name"
+                      AutomationProperties.Name="{l:T 'گروه شبکه‌ها', 'Channel groups'}"/>
             <TextBox x:Name="SearchBox" Grid.Column="1" MinHeight="38" Padding="12,8" Tag="{l:T 'جستجوی شبکه یا برنامه (مثلاً فوتبال)…', 'Search a channel or program (e.g. football)…'}" TextChanged="OnSearchChanged" c:Bidi.Auto="Right" />
         </Grid>
 
@@ -363,7 +367,7 @@
                     <!-- actions: right under the channel, so a long programme card never pushes them out of sight -->
                     <WrapPanel Grid.Row="2" Margin="0,12,0,0">
                         <Button Style="{StaticResource PrimaryButton}" Padding="16,8" Margin="0,0,8,6" Click="OnFullScreen"
-                                ToolTip="{l:T 'تمام‌صفحه (Enter یا دوبار کلیک). در پخش‌کننده: ↑↓ شبکهٔ بعد و قبل · عدد = شمارهٔ شبکه · Backspace شبکهٔ قبلی · Enter فهرست شبکه‌ها · I اطلاعات برنامه · A زبان صدا · V زیرنویس · Esc برگشت', 'Full screen (Enter or double-click). In the player: ↑↓ next and previous channel · number = channel number · Backspace previous channel · Enter channel list · I program info · A audio language · V subtitles'}">
+                                ToolTip="{l:T 'تمام‌صفحه (Enter یا دوبار کلیک). در پخش‌کننده: ↑↓ شبکهٔ بعد و قبل، عدد = شمارهٔ شبکه، Backspace شبکهٔ قبلی، Enter فهرست شبکه‌ها، I اطلاعات برنامه، A زبان صدا، V زیرنویس، Esc برگشت', 'Full screen (Enter or double-click). In the player: ↑↓ next and previous channel · number = channel number · Backspace previous channel · Enter channel list · I program info · A audio language · V subtitles'}">
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="&#xE740;" FontFamily="{StaticResource IconFont}" FontSize="12" VerticalAlignment="Center" />
                                 <TextBlock Text="{l:T 'تماشای تمام‌صفحه', 'Watch full screen'}" Margin="8,0,0,1" VerticalAlignment="Center" />
@@ -453,7 +457,7 @@
                         <StackPanel VerticalAlignment="Center">
                             <TextBlock x:Name="GuideRange" Style="{StaticResource H3}" FontSize="15" />
                             <TextBlock x:Name="GuideHint" Style="{StaticResource Faint}" FontSize="11.5" Margin="0,2,0,0"
-                                       Text="{l:T 'برنامهٔ در حال پخش را بزنید تا ببینید · برنامهٔ گذشته از آرشیو پخش می‌شود · روی برنامهٔ بعدی بزنید تا هنگام شروع خبرتان کنیم', 'Click a program on air to watch it · past programs play from catch-up · click an upcoming one and we\'ll let you know when it starts'}" TextTrimming="CharacterEllipsis" />
+                                       Text="{l:T 'برنامهٔ در حال پخش را بزنید تا ببینید، برنامهٔ گذشته از آرشیو پخش می‌شود، روی برنامهٔ بعدی بزنید تا هنگام شروع خبرتان کنیم', 'Click a program on air to watch it · past programs play from catch-up · click an upcoming one and we\'ll let you know when it starts'}" TextTrimming="CharacterEllipsis" />
                         </StackPanel>
                         <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                             <Button Style="{StaticResource SecondaryButton}" Padding="11,7" Click="OnGuideEarlier" ToolTip="{l:T 'زودتر', 'Earlier'}">
@@ -570,7 +574,7 @@
                 </Border>
             </Grid>
             <!-- drag to make the rail wider or narrower -->
-            <GridSplitter Grid.Column="1" HorizontalAlignment="Left" Width="12" ResizeDirection="Columns" ResizeBehavior="PreviousAndCurrent"
+            <GridSplitter x:Name="RailSplitter" Grid.Column="1" HorizontalAlignment="Left" Width="12" ResizeDirection="Columns" ResizeBehavior="PreviousAndCurrent"
                           Cursor="SizeWE" Focusable="False" DragCompleted="OnRailResized" MouseDoubleClick="OnRailReset"
                           ToolTip="{l:T 'برای پهن یا باریک کردن ستون دسته‌ها بکشید (دوبار کلیک: اندازهٔ پیش‌فرض)', 'Drag to widen or narrow the category column (double-click: default width)'}">
                 <GridSplitter.Template>

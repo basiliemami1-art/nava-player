@@ -30,7 +30,7 @@ public sealed partial class ShelfItem : ObservableObject
             {
                 // where the viewer is; the full episode list is one click away
                 var e = Latest;
-                return e.Season is { } s && e.Episode is { } n ? L.T($"فصل {Fa.Num(s)} · قسمت {Fa.Num(n)}", $"Season {Fa.Num(s)} · Episode {Fa.Num(n)}") : Meta.YearText;
+                return e.Season is { } s && e.Episode is { } n ? L.T($"فصل {Fa.Num(s)}، قسمت {Fa.Num(n)}", $"Season {Fa.Num(s)} · Episode {Fa.Num(n)}") : Meta.YearText;
             }
             return Fa.Join(new[] { Meta.YearText, Meta.GenresFa.FirstOrDefault() });
         }
@@ -77,7 +77,7 @@ public static class LibraryService
     }
 
     public static string EpisodeLabel(int? season, int? episode, int? episodeEnd = null) =>
-        L.T($"فصل {Fa.Num(season ?? 1)} · قسمت {Fa.Num(episode ?? 0)}", $"Season {Fa.Num(season ?? 1)} · Episode {Fa.Num(episode ?? 0)}") + (episodeEnd is { } e2 ? "–" + Fa.Num(e2) : "");
+        L.T($"فصل {Fa.Num(season ?? 1)}، قسمت {Fa.Num(episode ?? 0)}", $"Season {Fa.Num(season ?? 1)} · Episode {Fa.Num(episode ?? 0)}") + (episodeEnd is { } e2 ? "–" + Fa.Num(e2) : "");
 
     private static void OnMetaChanged(MediaMeta m)
     {

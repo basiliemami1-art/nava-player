@@ -104,7 +104,7 @@ public partial class OpenUrlDialog : Window
                     var ep = series.Episodes[series.CurrentIndex];
                     var show = Library.MediaNameParser.Parse(ep.Name)?.Title is { Length: > 1 } t ? t : Path.GetFileNameWithoutExtension(ep.Name);
                     ShowNote(null, show,
-                        L.T($"قسمت {Fa.Digits(ep.Number.ToString())} · {Fa.Digits(series.Episodes.Count.ToString())} قسمت روی سرور پیدا شد", $"Episode {Fa.Digits(ep.Number.ToString())} · {Fa.Digits(series.Episodes.Count.ToString())} episodes found on the server"),
+                        L.T($"قسمت {Fa.Digits(ep.Number.ToString())}، {Fa.Digits(series.Episodes.Count.ToString())} قسمت روی سرور پیدا شد", $"Episode {Fa.Digits(ep.Number.ToString())} · {Fa.Digits(series.Episodes.Count.ToString())} episodes found on the server"),
                         L.T("با پخش این قسمت، بقیهٔ قسمت‌ها هم به ترتیب در فهرست پخش قرار می‌گیرند.", "Playing this episode puts the other episodes in the play queue, in order."));
                 }
             }
@@ -112,13 +112,13 @@ public partial class OpenUrlDialog : Window
             {
                 var list = await YtDlpService.PlaylistAsync(url, cts.Token);
                 if (cts.IsCancellationRequested) return;
-                ShowInfo(null, L.T($"فهرست پخش · {Fa.Digits(list.Count.ToString())} ویدیو", $"Playlist · {Fa.Digits(list.Count.ToString())} videos"), list.FirstOrDefault()?.Title ?? "", new List<int>());
+                ShowInfo(null, L.T($"فهرست پخش، {Fa.Digits(list.Count.ToString())} ویدیو", $"Playlist · {Fa.Digits(list.Count.ToString())} videos"), list.FirstOrDefault()?.Title ?? "", new List<int>());
             }
             else if (AparatService.PlaylistId(url) is { } listId)
             {
                 var (name, entries) = await AparatService.PlaylistAsync(listId, cts.Token);
                 if (cts.IsCancellationRequested) return;
-                ShowNote(null, name.Length > 0 ? name : L.T("فهرست پخش آپارات", "Aparat playlist"), L.T($"آپارات · فهرست پخش {Fa.Digits(entries.Count.ToString())} ویدیویی", $"Aparat · playlist of {Fa.Digits(entries.Count.ToString())} videos"),
+                ShowNote(null, name.Length > 0 ? name : L.T("فهرست پخش آپارات", "Aparat playlist"), L.T($"آپارات، فهرست پخش {Fa.Digits(entries.Count.ToString())} ویدیویی", $"Aparat · playlist of {Fa.Digits(entries.Count.ToString())} videos"),
                     L.T("همهٔ ویدیوهای این فهرست به ترتیب در فهرست پخش قرار می‌گیرند.", "Every video in this list goes into the play queue, in order."));
             }
             else if (AparatService.VideoHash(url) is { } hash)

@@ -341,7 +341,7 @@ public static class MediaCatalog
     private static string StatusFor(IReadOnlyList<CatalogEntry> entries)
     {
         int missing = entries.Count(e => e.Missing);
-        return Fa.Num(entries.Count - missing) + L.T(" رسانه · ", " items · ") + Fa.Num(missing) + L.T(" فایل در دسترس نیست", " files unavailable");
+        return Fa.Num(entries.Count - missing) + L.T(" رسانه، ", " items · ") + Fa.Num(missing) + L.T(" فایل در دسترس نیست", " files unavailable");
     }
 
     /// <summary>A file renamed inside an indexed folder keeps its watch position.</summary>

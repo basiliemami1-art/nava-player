@@ -80,6 +80,8 @@ public partial class SeekBar : UserControl
     public SeekBar()
     {
         InitializeComponent();
+        GotKeyboardFocus += (_, _) => FocusRing.Visibility = Visibility.Visible;
+        LostKeyboardFocus += (_, _) => FocusRing.Visibility = Visibility.Collapsed;
         SizeChanged += (_, _) => OnLayoutInputsChanged();
         MouseEnter += (_, _) => SetHover(true);
         MouseLeave += (_, _) => { if (!IsDragging) SetHover(false); };
@@ -104,6 +106,7 @@ public partial class SeekBar : UserControl
     private void UpdateVisuals()
     {
         double v = IsDragging ? _dragValue : Value;
+        NotifyAccessibleTime();
         double x = TimeToX(v);
         Played.Width = x;
         BufferedFill.Width = Maximum > 0 ? TimeToX(Math.Max(v, Buffered)) : 0;

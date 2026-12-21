@@ -88,7 +88,7 @@ public sealed partial class PlayerViewModel
                 {
                     int ready = here;
                     while (done.ContainsKey(ready)) ready++;
-                    session.SetSpeechStatus(L.T("زیرنویس از روی گفتار (", "Subtitles from the speech (") + _speechEngine + L.T(") · آماده تا ", ") · ready up to ") + Fa.Time(Math.Min(Duration, ready * SpeechChunk), Duration >= 3600));
+                    session.SetSpeechStatus(L.T("زیرنویس از روی گفتار (", "Subtitles from the speech (") + _speechEngine + L.T(")، آماده تا ", ") · ready up to ") + Fa.Time(Math.Min(Duration, ready * SpeechChunk), Duration >= 3600));
                     await Task.Delay(1500, ct);
                     continue;
                 }
@@ -96,7 +96,7 @@ public sealed partial class PlayerViewModel
                 double clipStart = Math.Max(0, from - SpeechOverlap);
                 double length = Math.Min(from + SpeechChunk + SpeechOverlap, Duration + 0.5) - clipStart;
                 if (done.Count == 0 || next == here)
-                    session.SetSpeechStatus(L.T("ساخت زیرنویس از روی گفتار با ", "Making subtitles from the speech with ") + _speechEngine + " · " + Fa.Time(from, Duration >= 3600) + "…");
+                    session.SetSpeechStatus(L.T("ساخت زیرنویس از روی گفتار با ", "Making subtitles from the speech with ") + _speechEngine + L.Sep + Fa.Time(from, Duration >= 3600) + "…");
 
                 var clip = await AudioClipper.CutAsync(src.Url, clipStart, length, track, src.Headers, ct);
                 if (ct.IsCancellationRequested) break;

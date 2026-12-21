@@ -143,7 +143,7 @@ public partial class PlayerPage : UserControl
         _lastChipUpdate = now;
         DownloadChip.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
         if (show)
-            DownloadChipText.Text = (active > 1 ? Fa.Digits(active.ToString()) + L.T(" دانلود · ", " downloads · ") : L.T("دانلود ", "Downloading ")) + Fa.Percent(DownloadService.ActiveProgress);
+            DownloadChipText.Text = (active > 1 ? Fa.Digits(active.ToString()) + L.T(" دانلود، ", " downloads · ") : L.T("دانلود ", "Downloading ")) + Fa.Percent(DownloadService.ActiveProgress);
     }
 
     private void OnDownloadChip(object sender, MouseButtonEventArgs e) { OpenDrawer("downloads"); e.Handled = true; }
@@ -212,6 +212,9 @@ public partial class PlayerPage : UserControl
                 break;
             case nameof(PlayerViewModel.SleepActive):
                 SleepButton.Foreground = _vm.SleepActive ? (Brush)FindResource("Accent2") : Brushes.White;
+                break;
+            case nameof(PlayerViewModel.IsChannelMode):
+                FitControls(ControlRow.ActualWidth);
                 break;
             case nameof(PlayerViewModel.Shuffle):
                 ShuffleButton.Foreground = _vm.Shuffle ? (Brush)FindResource("Accent2") : Brushes.White;
@@ -417,6 +420,7 @@ public partial class PlayerPage : UserControl
             ControlBar.BorderThickness = new Thickness(0);
             BottomShade.Height = 190;
         }
+        ApplyControlPreferences();
         LayoutSubtitles(false);
     }
 
@@ -502,6 +506,11 @@ public partial class PlayerPage : UserControl
     }
 
     /// <summary>Test hook: show the controls and keep them up.</summary>
+    internal void RevealControls()
+    {
+        ShowControls();
+        BottomArea.UpdateLayout();
+    }
     internal void TestShowControls()
     {
         ShowControls();
@@ -517,7 +526,7 @@ public partial class PlayerPage : UserControl
     private void TryHideControls()
     {
         if (!_vm.HasMedia || _vm.IsPaused || _drawerOpen || Seek.IsDragging) return;
-        if (ControlBar.IsMouseOver || TopBar.IsMouseOver) { RestartHideTimer(); return; }
+        if (ControlBar.IsKeyboardFocusWithin || ControlBar.IsMouseOver || TopBar.IsMouseOver) { RestartHideTimer(); return; }
         if (ContextMenuOpen) return;
         _controlsVisible = false;
         Fade(TopBar, 0);
@@ -672,6 +681,7 @@ public partial class PlayerPage : UserControl
     private void OnControlRowSize(object sender, SizeChangedEventArgs e)
     {
         double total = ControlRow.ActualWidth;
+        if (total > 0 && _vm != null) FitControls(total);
         if (total <= 0) return;
         VolumeSlider.Width = total < 760 ? 76 : 104;
         VolumeValue.Visibility = total < 760 ? Visibility.Collapsed : Visibility.Visible;
@@ -712,7 +722,7 @@ public partial class PlayerPage : UserControl
 
     private void OnSpeedButton(object sender, RoutedEventArgs e)
     {
-        var menu = new ContextMenu { PlacementTarget = SpeedButton, Placement = PlacementMode.Top, FlowDirection = L.Flow };
+        var menu = new ContextMenu { PlacementTarget = SpeedButton.IsVisible ? SpeedButton : MoreControls, Placement = PlacementMode.Top, FlowDirection = L.Flow };
         foreach (var sp in new[] { 0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0, 2.5, 3.0 })
         {
             var v = sp;
@@ -822,7 +832,7 @@ public partial class PlayerPage : UserControl
 
     private void OnSleepButton(object sender, RoutedEventArgs e)
     {
-        var menu = new ContextMenu { PlacementTarget = SleepButton, Placement = PlacementMode.Top, FlowDirection = L.Flow };
+        var menu = new ContextMenu { PlacementTarget = SleepButton.IsVisible ? SleepButton : MoreControls, Placement = PlacementMode.Top, FlowDirection = L.Flow };
         MenuItem Choice(string header, int minutes)
         {
             var mi = new MenuItem { Header = header, IsCheckable = true, IsChecked = _vm.SleepMinutes == minutes };

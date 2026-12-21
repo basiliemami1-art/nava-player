@@ -37,6 +37,7 @@ public partial class PlayerDrawer : UserControl
         vm.MediaStarted += RebuildInfo;
         vm.MediaInfoChanged += RebuildAbout;
         BuildStaticPanels();
+        PictureControls.SelectedIndex = Math.Clamp(SettingsService.Current.PictureControlsLevel, 0, 2);
         InitializeQueueDrag();
         LoadAppearance();
         UpdatePlaylistEmpty();
@@ -675,7 +676,7 @@ public partial class PlayerDrawer : UserControl
             ColorRangePanel.Children.Add(rb);
             _rangePills.Add((rb, val));
         }
-        foreach (var (val, label) in new[] { (0, L.T("خاموش", "Off")), (500, L.T("ملایم · ۵۰۰ نیت", "Mild · 500 nits")), (650, L.T("متوسط · ۶۵۰ نیت", "Medium · 650 nits")), (800, L.T("قوی · ۸۰۰ نیت", "Strong · 800 nits")) })
+        foreach (var (val, label) in new[] { (0, L.T("خاموش", "Off")), (500, L.T("ملایم، ۵۰۰ نیت", "Mild · 500 nits")), (650, L.T("متوسط، ۶۵۰ نیت", "Medium · 650 nits")), (800, L.T("قوی، ۸۰۰ نیت", "Strong · 800 nits")) })
         {
             var rb = new RadioButton { Style = (Style)FindResource("PillOption"), GroupName = "hdrboost", Content = label };
             var v = val;
@@ -782,6 +783,17 @@ public partial class PlayerDrawer : UserControl
         mode.IsChecked = true;
         mode.BringIntoView();
         return true;
+    }
+
+    private void OnPictureControls(object sender, SelectionChangedEventArgs e)
+    {
+        if (ExpertControls == null || PictureControls.SelectedIndex < 0) return;
+        int level = PictureControls.SelectedIndex;
+        ProControls.Visibility = level >= 1 ? Visibility.Visible : Visibility.Collapsed;
+        ExpertControls.Visibility = level == 2 ? Visibility.Visible : Visibility.Collapsed;
+        if (level == SettingsService.Current.PictureControlsLevel) return;
+        SettingsService.Current.PictureControlsLevel = level;
+        SettingsService.Save(false);
     }
 
     private void OnQuickMode(object sender, RoutedEventArgs e)
@@ -984,12 +996,12 @@ public partial class PlayerDrawer : UserControl
         Row(L.T("مدت", "Duration"), _vm.DurationText);
         if (!_vm.IsAudioOnly)
         {
-            Row(L.T("تصویر", "Video"), string.Join(" · ", new[] { _vm.VideoCodecName, _vm.VideoWidth > 0 ? $"{_vm.VideoWidth:0}×{_vm.VideoHeight:0}" : null, _vm.VideoBadge }.Where(s => !string.IsNullOrEmpty(s))));
+            Row(L.T("تصویر", "Video"), string.Join(L.Sep, new[] { _vm.VideoCodecName, _vm.VideoWidth > 0 ? $"{_vm.VideoWidth:0}×{_vm.VideoHeight:0}" : null, _vm.VideoBadge }.Where(s => !string.IsNullOrEmpty(s))));
             var fps = mpv.GetDouble("container-fps");
             if (fps > 0) Row(L.T("فریم بر ثانیه", "Frame rate"), Fa.Num(fps.Value, "0.###"));
             var vbr = mpv.GetDouble("video-bitrate");
             if (vbr > 0) Row(L.T("بیت‌ریت تصویر", "Video bitrate"), Fa.Num(vbr.Value / 1000) + L.T(" کیلوبیت بر ثانیه", " kbps"));
-            Row(L.T("رمزگشایی", "Decoding"), string.IsNullOrEmpty(_vm.HwdecCurrent) || _vm.HwdecCurrent == "no" ? L.T("نرم‌افزاری (CPU)", "Software (CPU)") : L.T("سخت‌افزاری · ", "Hardware · ") + _vm.HwdecCurrent);
+            Row(L.T("رمزگشایی", "Decoding"), string.IsNullOrEmpty(_vm.HwdecCurrent) || _vm.HwdecCurrent == "no" ? L.T("نرم‌افزاری (CPU)", "Software (CPU)") : L.T("سخت‌افزاری، ", "Hardware · ") + _vm.HwdecCurrent);
         }
         Row(L.T("صدا", "Audio"), _vm.AudioCodecName);
         var ch = mpv.GetLong("audio-params/channel-count");
@@ -997,7 +1009,7 @@ public partial class PlayerDrawer : UserControl
         if (ch > 0)
         {
             var layout = ch switch { 1 => L.T("مونو", "Mono"), 2 => L.T("استریو", "Stereo"), 6 => L.T("۵٫۱", "5.1"), 8 => L.T("۷٫۱", "7.1"), _ => Fa.Num(ch.Value) + L.T(" کانال", " channels") };
-            Row(L.T("کانال‌ها / نرخ", "Channels / rate"), layout + (sr > 0 ? " · " + Fa.Num(sr.Value / 1000.0, "0.#") + L.T(" کیلوهرتز", " kHz") : ""));
+            Row(L.T("کانال‌ها / نرخ", "Channels / rate"), layout + (sr > 0 ? L.Sep + Fa.Num(sr.Value / 1000.0, "0.#") + L.T(" کیلوهرتز", " kHz") : ""));
         }
         var abr = mpv.GetDouble("audio-bitrate");
         if (abr > 0) Row(L.T("بیت‌ریت صدا", "Audio bitrate"), Fa.Num(abr.Value / 1000) + L.T(" کیلوبیت بر ثانیه", " kbps"));

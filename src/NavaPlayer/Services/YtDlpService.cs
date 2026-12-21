@@ -487,7 +487,7 @@ public static class YtDlpService
         if (f.TryGetProperty("fps", out var fps) && fps.ValueKind == JsonValueKind.Number && fps.GetDouble() > 30) parts.Add(Math.Round(fps.GetDouble()) + "fps");
         var vc = Str(f, "vcodec");
         if (vc != null && vc != "none") parts.Add(vc.Split('.')[0].Replace("avc1", "H.264").Replace("av01", "AV1").Replace("vp09", "VP9").Replace("hev1", "HEVC").Replace("hvc1", "HEVC"));
-        return string.Join(" · ", parts);
+        return string.Join(L.Sep, parts);
     }
 
     private static string? Str(JsonElement e, string name) =>

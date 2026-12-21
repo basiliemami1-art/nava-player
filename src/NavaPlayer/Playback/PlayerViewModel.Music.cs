@@ -28,7 +28,7 @@ public sealed partial class PlayerViewModel
         }
         if (_current != item) return;
         if (entry.Title.Length > 0) Title = entry.Title;
-        MusicArtistAlbum = string.Join(" · ", new[] { entry.Artist, entry.Album }.Where(s => s.Length > 0));
+        MusicArtistAlbum = string.Join(L.Sep, new[] { entry.Artist, entry.Album }.Where(s => s.Length > 0));
         MusicCover = entry.Cover != null && File.Exists(entry.Cover) ? entry.Cover : null;
         OnPropertyChanged(nameof(MusicArtistAlbum)); OnPropertyChanged(nameof(MusicCover));
     }

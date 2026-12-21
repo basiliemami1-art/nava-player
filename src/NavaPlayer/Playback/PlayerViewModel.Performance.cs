@@ -12,6 +12,7 @@ public sealed partial class PlayerViewModel
     private readonly AvSyncGuard _syncGuard = new();
     private bool _preferAudioClock;
     private int _timingRevision;
+    private long _loadRequestedAt;
 
     private void InterruptSync()
     {
@@ -197,15 +198,18 @@ public sealed partial class PlayerViewModel
             }
             string offset = s.Av is double av && double.IsFinite(av) ? Fa.Num(av * 1000, "0") + " ms" : "—";
             PlaybackHealth = IsBuffering ? L.T("در انتظار بافر شبکه", "Waiting for the network buffer") :
-                L.T($"بافر {Fa.Num(s.Buffer, "0")} ثانیه · دریافت {Fa.Num(s.Rate / 1024, "0")} KB/s · افت فریم {Fa.Num(delta)} · اختلاف صدا {offset}", $"Buffer {Fa.Num(s.Buffer, "0")} s · download {Fa.Num(s.Rate / 1024, "0")} KB/s · dropped frames {Fa.Num(delta)} · A/V offset {offset}");
+                L.T($"بافر {Fa.Num(s.Buffer, "0")} ثانیه، دریافت {Fa.Num(s.Rate / 1024, "0")} KB/s، افت فریم {Fa.Num(delta)}، اختلاف صدا {offset}", $"Buffer {Fa.Num(s.Buffer, "0")} s · download {Fa.Num(s.Rate / 1024, "0")} KB/s · dropped frames {Fa.Num(delta)} · A/V offset {offset}");
             if (s.RenderMs is double ms && !IsBuffering)
             {
-                PlaybackHealth += L.T($" · رندر {Fa.Num(ms, "0.0")} ms", $" · render {Fa.Num(ms, "0.0")} ms");
+                PlaybackHealth += L.T($"، رندر {Fa.Num(ms, "0.0")} ms", $" · render {Fa.Num(ms, "0.0")} ms");
                 if (s.P99Ms is double p99) PlaybackHealth += L.T($" (کندترین ۱٪: {Fa.Num(p99, "0.0")} ms)", $" (slowest 1%: {Fa.Num(p99, "0.0")} ms)");
                 if (Adaptive && !_budget.Starting && _budget.Steps.Count > 0)
-                    PlaybackHealth += L.T($" · سبک‌سازی: {Fa.Num(_budget.Steps.Count(st => st != RenderBudget.Shed.Balanced))} مرحله", $" · lightened: {Fa.Num(_budget.Steps.Count(st => st != RenderBudget.Shed.Balanced))} steps") +
+                    PlaybackHealth += L.T($"، سبک‌سازی: {Fa.Num(_budget.Steps.Count(st => st != RenderBudget.Shed.Balanced))} مرحله", $" · lightened: {Fa.Num(_budget.Steps.Count(st => st != RenderBudget.Shed.Balanced))} steps") +
                                       (_budget.Level == RenderBudget.Quality.Minimal ? L.T(" (حداقل)", " (minimum)") : "");
             }
+            if (s.Costs is { Count: > 0 }) PlaybackHealth += L.Sep + CostText(s.Costs);
+            if (Adaptive && Lightened(RenderBudget.Shed.DeblockOff) && DeblockMode != "off")
+                PlaybackHealth += L.T("، کاهش آثار فشرده‌سازی برای حفظ سرعت متوقف شد", " · Deblock suspended to preserve frame rate");
             OnPropertyChanged(nameof(PlaybackHealth));
             if (s.Disk && now - _lastDiskCheck >= 5000)
             {
@@ -221,6 +225,7 @@ public sealed partial class PlayerViewModel
     private void ResetPlaybackPerformance()
     {
         _sampleGeneration++;
+        _loadRequestedAt = 0;
         _playbackFps = 0;
         _pausedFrameReady = false;
         _queuedSeek = null;

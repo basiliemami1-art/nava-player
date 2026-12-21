@@ -343,7 +343,7 @@ public sealed partial class TranslationSession
             string engine = _useGemini && !_geminiStopped ? GeminiTranslator.LastEngine : L.T("گوگل", "Google");
             string live = lines == 0
                 ? L.T($"ترجمهٔ زندهٔ زیرنویس با {engine} — منتظر نخستین جمله…", $"Live caption translation with {engine} — waiting for the first sentence…")
-                : L.T($"ترجمهٔ زندهٔ زیرنویس با {engine} · {Fa.Digits(lines.ToString())} جمله", $"Live caption translation with {engine} · {Fa.Digits(lines.ToString())} sentences");
+                : L.T($"ترجمهٔ زندهٔ زیرنویس با {engine}، {Fa.Digits(lines.ToString())} جمله", $"Live caption translation with {engine} · {Fa.Digits(lines.ToString())} sentences");
             if (!_useGemini && _mode != "google") live += L.T(" — برای ترجمهٔ روان‌تر، کلید رایگان Gemini را در تنظیمات وارد کنید", " — for a more fluent translation, enter a free Gemini key in Settings");
             if (quotaOut) live += " — " + GeminiTranslator.QuotaNote;
             SetStatus(live, 1, false);
@@ -369,7 +369,7 @@ public sealed partial class TranslationSession
             "google" => L.T($"ترجمه با گوگل… {Fa.Percent(p)}", $"Translating with Google… {Fa.Percent(p)}"),
             "gemini" => $"{label ?? L.T("ترجمه با ", "Translating with ") + GeminiTranslator.LastEngine}… {Fa.Percent(p)}",
             _ => drafts > 0 || finals < total
-                ? L.T($"پیش‌نویس فوری گوگل · بازنویسی با {GeminiTranslator.LastEngine} {Fa.Percent(p)}", $"Instant Google draft · rewriting with {GeminiTranslator.LastEngine} {Fa.Percent(p)}")
+                ? L.T($"پیش‌نویس فوری گوگل، بازنویسی با {GeminiTranslator.LastEngine} {Fa.Percent(p)}", $"Instant Google draft · rewriting with {GeminiTranslator.LastEngine} {Fa.Percent(p)}")
                 : L.T($"ترجمه با {GeminiTranslator.LastEngine}… {Fa.Percent(p)}", $"Translating with {GeminiTranslator.LastEngine}… {Fa.Percent(p)}"),
         };
         SetStatus(text, p, false);

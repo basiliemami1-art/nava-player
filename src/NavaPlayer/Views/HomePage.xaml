@@ -33,16 +33,19 @@
                         </Grid.ColumnDefinitions>
                         <StackPanel VerticalAlignment="Center">
                             <TextBlock x:Name="Greeting" Style="{StaticResource H1}" />
-                            <TextBlock Style="{StaticResource Dim}" FontSize="14" Margin="0,8,0,20" MaxWidth="620" HorizontalAlignment="Left"
+                            <TextBlock x:Name="HeroHint" Style="{StaticResource Dim}" FontSize="14" Margin="0,6,0,10" MaxWidth="620" HorizontalAlignment="Left"
                                        Text="{l:T 'فیلم، سریال، موسیقی، یوتیوب یا هر لینک ویدیویی — با زیرنویس فارسی هوشمند و کیفیت کامل پخش کنید.', 'Movies, series, music, YouTube or any video link — play them in full quality with smart translated subtitles.'}" />
                             <Grid MaxWidth="680" HorizontalAlignment="Left" Width="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=StackPanel}}">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
+                                <Button Grid.Column="1" Style="{StaticResource SecondaryButton}" Content="&#xE77F;" FontFamily="{StaticResource IconFont}" Padding="12,0" Margin="6,0,0,0"
+                                        ToolTip="{l:T 'چسباندن لینک', 'Paste link'}" AutomationProperties.Name="{l:T 'چسباندن لینک', 'Paste link'}" Click="OnPasteLink" />
                                 <TextBox x:Name="UrlBox" Tag="{l:T 'لینک ویدیو، یوتیوب، پخش زنده یا فایل را اینجا بچسبانید…', 'Paste a video link, YouTube, a live stream or a file here…'}" FlowDirection="LeftToRight" FontSize="14" MinHeight="46"
                                          KeyDown="OnUrlKey" Padding="14,10" />
-                                <Button Grid.Column="1" Style="{StaticResource PrimaryButton}" Margin="10,0,0,0" MinHeight="46" Click="OnPlayUrl">
+                                <Button Grid.Column="2" Style="{StaticResource PrimaryButton}" Margin="6,0,0,0" MinHeight="46" Click="OnPlayUrl">
                                     <StackPanel Orientation="Horizontal">
                                         <TextBlock Text="&#xE768;" FontFamily="{StaticResource IconFont}" Margin="0,1,8,0" VerticalAlignment="Center" FlowDirection="LeftToRight" />
                                         <TextBlock Text="{l:T 'پخش', 'Play'}" />
@@ -57,42 +60,66 @@
 
             <!-- ================================================ actions -->
             <UniformGrid x:Name="ActionsGrid" Columns="4" Margin="-7,18,-7,0">
-                <Button Style="{StaticResource ActionTile}" Margin="7" Click="OnOpenFile">
-                    <StackPanel>
-                        <Border Width="44" Height="44" CornerRadius="13" Background="{DynamicResource AccentSoft}" HorizontalAlignment="Left">
+                <Button Style="{StaticResource ActionTile}" Margin="7" Click="OnOpenFile" AutomationProperties.Name="{l:T 'باز کردن فایل', 'Open file'}" ToolTip="{l:T 'MKV، MP4، AV1 و همهٔ کدک‌ها', 'MKV, MP4, AV1 and every codec'}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Border Width="46" Height="46" CornerRadius="14" Background="{DynamicResource AccentSoft}" VerticalAlignment="Top">
                             <TextBlock Text="&#xE8E5;" FontFamily="{StaticResource IconFont}" FontSize="19" Foreground="{DynamicResource Accent}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Border>
-                        <TextBlock Text="{l:T 'باز کردن فایل', 'Open file'}" Style="{StaticResource H3}" Margin="0,14,0,4" />
-                        <TextBlock Text="{l:T 'MKV، MP4، AVI، HEVC، AV1 و همهٔ کدک‌ها', 'MKV, MP4, AVI, HEVC, AV1 and every codec'}" Style="{StaticResource Dim}" />
-                    </StackPanel>
+                        <StackPanel Grid.Column="1" Margin="14,1,0,0" VerticalAlignment="Top">
+                            <TextBlock Text="{l:T 'باز کردن فایل', 'Open file'}" FontSize="15.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Text="{l:T 'MKV، MP4، AV1 و همهٔ کدک‌ها', 'MKV, MP4, AV1 and every codec'}" Style="{StaticResource Dim}" FontSize="12.5" Margin="0,4,0,0" LineHeight="18" LineStackingStrategy="BlockLineHeight" TextWrapping="Wrap" MaxHeight="36" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                    </Grid>
                 </Button>
-                <Button Style="{StaticResource ActionTile}" Margin="7" Click="OnOpenFolder">
-                    <StackPanel>
-                        <Border Width="44" Height="44" CornerRadius="13" Background="{DynamicResource AccentSoft}" HorizontalAlignment="Left">
+                <Button Style="{StaticResource ActionTile}" Margin="7" Click="OnOpenFolder" AutomationProperties.Name="{l:T 'باز کردن پوشه', 'Open folder'}" ToolTip="{l:T 'قسمت‌های سریال یا آلبوم، به ترتیب', 'A series or album, in order'}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Border Width="46" Height="46" CornerRadius="14" Background="{DynamicResource AccentSoft}" VerticalAlignment="Top">
                             <TextBlock Text="&#xE838;" FontFamily="{StaticResource IconFont}" FontSize="19" Foreground="{DynamicResource Accent}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Border>
-                        <TextBlock Text="{l:T 'باز کردن پوشه', 'Open folder'}" Style="{StaticResource H3}" Margin="0,14,0,4" />
-                        <TextBlock Text="{l:T 'همهٔ قسمت‌های یک سریال یا آلبوم به ترتیب', 'Every episode of a series or album, in order'}" Style="{StaticResource Dim}" />
-                    </StackPanel>
+                        <StackPanel Grid.Column="1" Margin="14,1,0,0" VerticalAlignment="Top">
+                            <TextBlock Text="{l:T 'باز کردن پوشه', 'Open folder'}" FontSize="15.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Text="{l:T 'قسمت‌های سریال یا آلبوم، به ترتیب', 'A series or album, in order'}" Style="{StaticResource Dim}" FontSize="12.5" Margin="0,4,0,0" LineHeight="18" LineStackingStrategy="BlockLineHeight" TextWrapping="Wrap" MaxHeight="36" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                    </Grid>
                 </Button>
-                <Button Style="{StaticResource ActionTile}" Margin="7" Click="OnYouTube">
-                    <StackPanel>
-                        <Border Width="44" Height="44" CornerRadius="13" Background="#26FF0033" HorizontalAlignment="Left">
+                <Button Style="{StaticResource ActionTile}" Margin="7" Click="OnYouTube" AutomationProperties.Name="{l:T 'یوتیوب', 'YouTube'}" ToolTip="{l:T 'با حساب خودتان و زیرنویس فارسی', 'Your account, translated subtitles'}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Border Width="46" Height="46" CornerRadius="14" Background="#26FF0033" VerticalAlignment="Top">
                             <Path Width="22" Height="16" Stretch="Uniform" Fill="#FF2D55" FlowDirection="LeftToRight"
                                   Data="M 21.6,3.2 C 21.4,2.2 20.6,1.4 19.6,1.2 C 17.8,0.7 12,0.7 12,0.7 C 12,0.7 6.2,0.7 4.4,1.2 C 3.4,1.4 2.6,2.2 2.4,3.2 C 1.9,5 1.9,8.9 1.9,8.9 C 1.9,8.9 1.9,12.7 2.4,14.6 C 2.6,15.6 3.4,16.3 4.4,16.6 C 6.2,17.1 12,17.1 12,17.1 C 12,17.1 17.8,17.1 19.6,16.6 C 20.6,16.3 21.4,15.6 21.6,14.6 C 22.1,12.7 22.1,8.9 22.1,8.9 C 22.1,8.9 22.1,5 21.6,3.2 Z M 9.9,12.6 L 9.9,5.1 L 15.9,8.9 Z" />
                         </Border>
-                        <TextBlock Text="{l:T 'یوتیوب', 'YouTube'}" Style="{StaticResource H3}" Margin="0,14,0,4" />
-                        <TextBlock Text="{l:T 'با حساب خودتان، همراه زیرنویس فارسی', 'With your own account, plus translated subtitles'}" Style="{StaticResource Dim}" />
-                    </StackPanel>
+                        <StackPanel Grid.Column="1" Margin="14,1,0,0" VerticalAlignment="Top">
+                            <TextBlock Text="{l:T 'یوتیوب', 'YouTube'}" FontSize="15.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Text="{l:T 'با حساب خودتان و زیرنویس فارسی', 'Your account, translated subtitles'}" Style="{StaticResource Dim}" FontSize="12.5" Margin="0,4,0,0" LineHeight="18" LineStackingStrategy="BlockLineHeight" TextWrapping="Wrap" MaxHeight="36" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                    </Grid>
                 </Button>
-                <Button Style="{StaticResource ActionTile}" Margin="7" Click="OnOpenUrlDialog">
-                    <StackPanel>
-                        <Border Width="44" Height="44" CornerRadius="13" Background="{DynamicResource AccentSoft}" HorizontalAlignment="Left">
+                <Button Style="{StaticResource ActionTile}" Margin="7" Click="OnOpenUrlDialog" AutomationProperties.Name="{l:T 'پخش آنلاین', 'Online playback'}" ToolTip="{l:T 'هزار سایت ویدیو، HLS و پخش زنده', 'A thousand sites, HLS and live'}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Border Width="46" Height="46" CornerRadius="14" Background="{DynamicResource AccentSoft}" VerticalAlignment="Top">
                             <TextBlock Text="&#xE774;" FontFamily="{StaticResource IconFont}" FontSize="19" Foreground="{DynamicResource Accent}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Border>
-                        <TextBlock Text="{l:T 'پخش آنلاین', 'Online playback'}" Style="{StaticResource H3}" Margin="0,14,0,4" />
-                        <TextBlock Text="{l:T 'بیش از هزار سایت ویدیو، HLS، پخش زنده', 'Over a thousand video sites, HLS, live streams'}" Style="{StaticResource Dim}" />
-                    </StackPanel>
+                        <StackPanel Grid.Column="1" Margin="14,1,0,0" VerticalAlignment="Top">
+                            <TextBlock Text="{l:T 'پخش آنلاین', 'Online playback'}" FontSize="15.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Text="{l:T 'هزار سایت ویدیو، HLS و پخش زنده', 'A thousand sites, HLS and live'}" Style="{StaticResource Dim}" FontSize="12.5" Margin="0,4,0,0" LineHeight="18" LineStackingStrategy="BlockLineHeight" TextWrapping="Wrap" MaxHeight="36" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                    </Grid>
                 </Button>
             </UniformGrid>
 

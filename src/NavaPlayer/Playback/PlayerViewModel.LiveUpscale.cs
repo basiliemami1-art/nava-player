@@ -97,8 +97,8 @@ public sealed partial class PlayerViewModel
         {
             LiveUpscaleState = why switch
             {
-                LiveUpscaler.Reason.Active => (net == LiveUpscaler.Network.Full ? L.T("فعال · شبکهٔ FSRCNNX", "Active · FSRCNNX network") : L.T("فعال · شبکهٔ سبک RAVU", "Active · light RAVU network"))
-                    + L.T($" · {Fa.Digits(((int)srcH).ToString())}p دو برابر می‌شود و رنگ از روی روشنایی بازسازی می‌شود", $" · {Fa.Digits(((int)srcH).ToString())}p is doubled and color is rebuilt from brightness"),
+                LiveUpscaler.Reason.Active => (net == LiveUpscaler.Network.Full ? L.T("فعال، شبکهٔ FSRCNNX", "Active · FSRCNNX network") : L.T("فعال، شبکهٔ سبک RAVU", "Active · light RAVU network"))
+                    + L.T($"، {Fa.Digits(((int)srcH).ToString())}p دو برابر می‌شود و رنگ از روی روشنایی بازسازی می‌شود", $" · {Fa.Digits(((int)srcH).ToString())}p is doubled and color is rebuilt from brightness"),
                 LiveUpscaler.Reason.Hdr => L.T("برای ویدیوی HDR به کار نمی‌رود", "Not used for HDR video"),
                 LiveUpscaler.Reason.Cartoon => L.T("ارتقای کارتون و انیمه خودش تصویر را بازسازی می‌کند", "Cartoon and anime upscaling restores the picture itself"),
                 LiveUpscaler.Reason.Vsr => L.T("هوش مصنوعی کارت گرافیک (VSR) به‌جای آن کار می‌کند", "The graphics card's AI (VSR) works instead"),

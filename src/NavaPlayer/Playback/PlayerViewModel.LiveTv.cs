@@ -256,10 +256,10 @@ public sealed partial class PlayerViewModel
     {
         if (_current?.Channel is not { } ch || !HasMedia) { _programTimer?.Stop(); return; }
         var (now, next) = EpgService.NowNext(ch, DateTime.Now);
-        var title = now != null ? ch.Name + " · " + now.Title : ch.Name;
+        var title = now != null ? ch.Name + L.Sep + now.Title : ch.Name;
         if (Title != title) Title = title;
         ChannelProgram = now == null ? ""
-            : L.T("اکنون: ", "Now: ") + now.Title + (next != null ? "   ·   " + Fa.Digits(next.Start.ToString("HH:mm")) + " " + next.Title : "");
+            : L.T("اکنون: ", "Now: ") + now.Title + (next != null ? L.Sep + Fa.Digits(next.Start.ToString("HH:mm")) + " " + next.Title : "");
     }
 
     /// <summary>The playlist's second lines: what is on on each channel (the channel list in the side panel).</summary>
@@ -303,8 +303,8 @@ public sealed partial class PlayerViewModel
                 _liveAtTime = DateTime.UtcNow;
             }
             double behind = _liveAt < 0 ? 0 : Math.Max(0, LivePosition - _lastTimePos);
-            if (IsPaused) { text = L.T("⏸ مکث · ", "⏸ Paused · ") + (behind >= 1 ? "−" + Fa.Time(behind) : L.T("زنده", "LIVE")); shifted = true; }
-            else if (behind > 6) { text = "−" + Fa.Time(behind) + L.T(" · بازگشت به زنده", " · back to live"); shifted = true; }
+            if (IsPaused) { text = L.T("⏸ مکث، ", "⏸ Paused · ") + (behind >= 1 ? "−" + Fa.Time(behind) : L.T("زنده", "LIVE")); shifted = true; }
+            else if (behind > 6) { text = "−" + Fa.Time(behind) + L.T("، بازگشت به زنده", " · back to live"); shifted = true; }
         }
         if (LiveChipText != text) LiveChipText = text;
         if (IsTimeShifted != shifted) IsTimeShifted = shifted;

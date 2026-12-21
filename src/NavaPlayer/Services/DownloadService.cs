@@ -252,8 +252,8 @@ public static class DownloadService
             var speed = m.Groups["speed"].Value.Trim();
             var eta = m.Groups["eta"].Value.Trim();
             job.Status = what + Fa.Percent(pct)
-                         + (speed.Length > 0 && !speed.Contains("Unknown") ? " · " + Fa.Digits(speed.Replace("MiB/s", L.T(" مگابایت/ثانیه", " MB/s")).Replace("KiB/s", L.T(" کیلوبایت/ثانیه", " KB/s"))) : "")
-                         + (eta.Length > 0 && !eta.Contains("Unknown") ? " · " + Fa.Digits(eta) + L.T(" مانده", " left") : "");
+                         + (speed.Length > 0 && !speed.Contains("Unknown") ? L.Sep + Fa.Digits(speed.Replace("MiB/s", L.T(" مگابایت/ثانیه", " MB/s")).Replace("KiB/s", L.T(" کیلوبایت/ثانیه", " KB/s"))) : "")
+                         + (eta.Length > 0 && !eta.Contains("Unknown") ? L.Sep + Fa.Digits(eta) + L.T(" مانده", " left") : "");
             Changed?.Invoke();
             return;
         }
@@ -303,7 +303,7 @@ public static class DownloadService
             SavePersianSubtitle(job);
             var size = new FileInfo(job.FilePath).Length;
             job.Progress = 1;
-            Finish(job, DownloadState.Done, L.T("دانلود شد · ", "Downloaded · ") + Fa.Size(size) + (job.PersianSrt != null ? L.T(" · با زیرنویس فارسی", " · with translated subtitles") : ""));
+            Finish(job, DownloadState.Done, L.T("دانلود شد، ", "Downloaded · ") + Fa.Size(size) + (job.PersianSrt != null ? L.T("، با زیرنویس فارسی", " · with translated subtitles") : ""));
         }
         else
         {

@@ -104,6 +104,11 @@ public sealed partial class PlayerViewModel : ObservableObject, IDisposable
         Mpv.EndFile += OnEndFile;
         Mpv.PlaybackRestart += () =>
         {
+            if (_loadRequestedAt > 0 && _playbackReady)
+            {
+                Log.Info($"loadfile to first playback restart: {Environment.TickCount64 - _loadRequestedAt} ms");
+                _loadRequestedAt = 0;
+            }
             InterruptSync();
             IsSeeking = false;
             SeekPerformed?.Invoke();
@@ -272,6 +277,7 @@ public sealed partial class PlayerViewModel : ObservableObject, IDisposable
                 InterruptSync();
                 IsPaused = v as bool? ?? true;
                 if (!IsPaused) _pausedFrameReady = false;
+                else if (HasMedia && _waitForPause) ApplyVsr();
                 if (HasMedia) ApplyAnime4K();
                 _dubber?.OnPause(IsPaused || IsBuffering);
                 UpdateTimeShift();
@@ -510,8 +516,15 @@ public sealed partial class PlayerViewModel : ObservableObject, IDisposable
         ApplyPictureQuality();
         StartClean();
         ResetAssistantFor(_current);
-        OnFileLoadedOnlineSubs();
-        MaybeFetchOnlineSubtitles();
+        if (_current?.AttachedSubtitles.Where(File.Exists).ToArray() is { Length: > 0 } supplied)
+        {
+            foreach (var path in supplied.Reverse()) SelectExternalSubtitle(path);
+        }
+        else
+        {
+            OnFileLoadedOnlineSubs();
+            MaybeFetchOnlineSubtitles();
+        }
         if (_current?.Channel == null) StartRecognition();
         MediaStarted?.Invoke();
         LoadSkipSegments();
@@ -552,7 +565,13 @@ public sealed partial class PlayerViewModel : ObservableObject, IDisposable
                 ErrorText = L.T("این شبکه الان پخش نمی‌شود", "This channel isn't playing right now") + (dead.GeoBlocked ? L.T(" (فقط از داخل کشور خودش دیده می‌شود)", " (it can only be watched from inside its own country)") : L.T(" (لینک از کار افتاده یا فیلترشکن لازم است)", " (the link is dead or a VPN is needed)")) + L.T(" — با N یا P شبکهٔ دیگری را ببینید.", " — press N or P to watch another channel.");
                 Osd?.Invoke("", ErrorText);
             }
-            else if (Playlist.Count > 1 && _current != Playlist[^1]) _ui.BeginInvoke(() => Next(), DispatcherPriority.Background);
+            else if (_current is { } failed && _resolveCts is { } session && SettingsService.Current.AutoPlayNext && !_upNextCancelled)
+                _ui.BeginInvoke(() =>
+                {
+                    if (_resolveCts == session && !session.IsCancellationRequested && _current == failed &&
+                        SettingsService.Current.AutoPlayNext && !_upNextCancelled && Playlist.IndexOf(failed) is >= 0 &&
+                        Playlist.Count > 1 && failed != Playlist[^1]) Next();
+                }, DispatcherPriority.Background);
         }
     }
 
@@ -768,6 +787,7 @@ public sealed partial class PlayerViewModel : ObservableObject, IDisposable
     [RelayCommand]
     public void Stop()
     {
+        Mpv.BeginSelection();
         _folderOpenCts?.Cancel();
         _queuedSeek = null; _seekDispatch?.Stop();
         _resolveCts?.Cancel(); // a link still being prepared must not start playing after Stop
@@ -920,8 +940,29 @@ public sealed partial class PlayerViewModel : ObservableObject, IDisposable
     public void AddSubtitleFile(string path)
     {
         if (!HasMedia) return;
-        Mpv.Command("sub-add", path, "select");
+        path = Path.GetFullPath(path);
+        if (_current != null)
+        {
+            _current.AttachedSubtitles.RemoveAll(file => file.Equals(path, StringComparison.OrdinalIgnoreCase));
+            _current.AttachedSubtitles.Insert(0, path);
+        }
+        SelectExternalSubtitle(path);
         Osd?.Invoke("", L.T("زیرنویس اضافه شد: ", "Subtitles added: ") + Path.GetFileName(path));
+    }
+
+    private void SelectExternalSubtitle(string path)
+    {
+        if (SubtitleTracks.FirstOrDefault(t => t.IsExternal &&
+            string.Equals(t.ExternalFile, path, StringComparison.OrdinalIgnoreCase)) is { } track)
+            Mpv.SetString("sid", track.Id.ToString(CultureInfo.InvariantCulture));
+        else Mpv.Command("sub-add", path, "select");
+        Mpv.SetFlag("sub-visibility", true);
+    }
+
+    [RelayCommand]
+    private void RetryCurrent()
+    {
+        if (_current is { } item) PlayItem(item);
     }
 
     public void AdjustSubDelay(double delta)
@@ -997,6 +1038,8 @@ public sealed partial class PlayerViewModel : ObservableObject, IDisposable
 
     public void Shutdown()
     {
+        _folderOpenCts?.Cancel();
+        _resolveCts?.Cancel();
         SaveProgress();
         CaptureThumbnail();
         HistoryService.SaveNow();

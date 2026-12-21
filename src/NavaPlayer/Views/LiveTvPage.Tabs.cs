@@ -24,6 +24,7 @@ public partial class LiveTvPage
     {
         if (sender is not RadioButton { Tag: string tab } || LivePane == null) return;
         _tab = tab;
+        if (ActualWidth > 0) FitGroups(ActualWidth);
         bool library = tab is "vod" or "series";
         LivePane.Visibility = tab == "live" ? Visibility.Visible : Visibility.Collapsed;
         GuidePane.Visibility = tab == "guide" ? Visibility.Visible : Visibility.Collapsed;
@@ -236,7 +237,7 @@ public partial class LiveTvPage
         var items = _episodes.Select(x =>
         {
             var it = PlaylistItem.FromUrl(client.EpisodeUrl(x.Id, x.Extension),
-                name + L.T(" · فصل ", " · season ") + Fa.Digits(x.Season.ToString()) + L.T(" قسمت ", " episode ") + Fa.Digits(x.Number.ToString()) + (x.Title.Length > 0 && !x.Title.Contains(name) ? " — " + x.Title : ""));
+                name + L.T("، فصل ", " · season ") + Fa.Digits(x.Season.ToString()) + L.T(" قسمت ", " episode ") + Fa.Digits(x.Number.ToString()) + (x.Title.Length > 0 && !x.Title.Contains(name) ? " — " + x.Title : ""));
             it.Thumbnail = x.Image ?? _detail.Item.Icon;
             it.NameHint = $"{name} S{x.Season:00}E{x.Number:00}.{x.Extension ?? "mp4"}";
             return it;

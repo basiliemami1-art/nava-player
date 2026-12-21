@@ -102,6 +102,16 @@ public sealed unsafe class MpvPlayer : IDisposable
 
     // ------------------------------------------------------------ commands
 
+    private int _loadGeneration;
+    internal void BeginSelection() => Interlocked.Increment(ref _loadGeneration);
+
+    // Ignore completion callbacks still in the dispatcher when the user selects a new file.
+    private void PostForSelection(Action action)
+    {
+        int generation = Volatile.Read(ref _loadGeneration);
+        Post(() => { if (generation == Volatile.Read(ref _loadGeneration)) action(); });
+    }
+
     public int Command(params string[] args) => RunCommand(args, async: false);
 
     public void CommandAsync(params string[] args) => RunCommand(args, async: true);
@@ -357,20 +367,20 @@ public sealed unsafe class MpvPlayer : IDisposable
                     HandleProperty(ev);
                     break;
                 case EventId.FileLoaded:
-                    Post(() => FileLoaded?.Invoke());
+                    PostForSelection(() => FileLoaded?.Invoke());
                     break;
                 case EventId.StartFile:
-                    Post(() => StartFile?.Invoke());
+                    PostForSelection(() => StartFile?.Invoke());
                     break;
                 case EventId.EndFile:
                     {
                         var ef = (EventEndFile*)ev->Data;
                         var reason = ef->Reason; var err = ef->Error;
-                        Post(() => EndFile?.Invoke(reason, err));
+                        PostForSelection(() => EndFile?.Invoke(reason, err));
                         break;
                     }
                 case EventId.PlaybackRestart:
-                    Post(() => PlaybackRestart?.Invoke());
+                    PostForSelection(() => PlaybackRestart?.Invoke());
                     break;
                 case EventId.VideoReconfig:
                     Post(() => VideoReconfig?.Invoke());

@@ -81,7 +81,7 @@ public sealed partial class PlayerViewModel
         if (!_sleepWarned && left <= 60 && left > FadeSeconds && HasMedia && !IsPaused)
         {
             _sleepWarned = true;
-            Osd?.Invoke(Controls.Glyphs.Moon, L.T("پخش تا یک دقیقهٔ دیگر متوقف می‌شود · برای ۱۵ دقیقه ادامه، T را بزنید", "Playback stops in a minute · press T for 15 more minutes"));
+            Osd?.Invoke(Controls.Glyphs.Moon, L.T("پخش تا یک دقیقهٔ دیگر متوقف می‌شود، برای ۱۵ دقیقه ادامه، T را بزنید", "Playback stops in a minute · press T for 15 more minutes"));
         }
 
         if (left <= FadeSeconds && HasMedia && !IsPaused)
