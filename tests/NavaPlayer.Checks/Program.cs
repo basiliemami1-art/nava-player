@@ -1591,10 +1591,15 @@ internal static class Program
             "TV preview column is larger than the channel list on desktop");
         var fold = (Button)tv.FindName("FoldGroups");
         var rail = (ColumnDefinition)tv.FindName("RailColumn");
-        fold.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); Wait(150);
-        Check(rail.ActualWidth > 0, "TV channel groups expand");
-        fold.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); Wait(150);
-        Check(rail.ActualWidth == 0, "TV channel groups collapse");
+        if (fold.IsVisible)
+        {
+            fold.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Until(() => rail.ActualWidth > 0, "TV channel groups expand", 5000);
+            fold.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Until(() => rail.ActualWidth == 0, "TV channel groups collapse", 5000);
+        }
+        // A small screen (CI runners have 1024 x 768) keeps the window too narrow for the groups rail.
+        else Check(rail.ActualWidth == 0 && tv.ActualWidth < 980, "A narrow TV page has no groups rail to fold");
         window.Vm.SetTvBuffer(0);
         Check(window.Vm.Mpv.GetDouble("cache-secs") == 3, "Low latency changes the current channel cache");
         window.Vm.SetTvBuffer(2);
