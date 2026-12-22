@@ -139,6 +139,7 @@ public class ParallelDownloadTests
     {
         using var site = new Site { Ranges = false };
         Assert.Null(await ParallelDownload.Open(site.Url, CancellationToken.None));
+        Assert.False(await ParallelDownload.Possible(site.Url, CancellationToken.None));
     }
 
     private static bool Slow(double perSecond, double left, double speed = 1, bool idle = false)
@@ -157,5 +158,6 @@ public class ParallelDownloadTests
         Assert.False(Slow(0.8, 60));
         Assert.False(Slow(1.1, 5));
         Assert.False(Slow(0, 20, idle: true));
+        Assert.False(Slow(0, 20)); // nothing arrives: an interruption, not a slow site
     }
 }

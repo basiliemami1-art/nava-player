@@ -257,12 +257,20 @@ public sealed partial class PlayerViewModel
         if (net.End is not double end || !_pace.Sample(Environment.TickCount64, end, net.Left, net.Speed, net.Idle)) return false;
         _pace.Reset();
         _paceTried = item;
+        _ = ContinueInParallel(item, address);
+        return false;
+    }
+
+    private async Task ContinueInParallel(PlaylistItem item, Uri address)
+    {
+        if (_resolveCts is not { } session || !await ParallelDownload.Possible(address, session.Token)) return;
+        if (session != _resolveCts || session.IsCancellationRequested || _current != item || !HasMedia || IsReconnecting || IsAtEnd) return;
+        if (IsPaused || IsSeeking) { _paceTried = null; return; } // look again once it plays
         _slowHosts.Add(address.Authority);
         Log.Info("network: one connection is slower than playback; continuing over several");
         _carryOver = new CarryOver(PersianOn, SubDelay, AudioDelay, Mpv.GetString("sid"));
         _reopenText = L.T("سرعت هر اتصال این سرور کم است؛ دریافت با چند اتصال هم‌زمان…", "This server is slow per connection; downloading over several at once…");
         PlayItem(item, Position);
-        return true;
     }
 
     private static bool IsPlaylistFile(Uri address) =>

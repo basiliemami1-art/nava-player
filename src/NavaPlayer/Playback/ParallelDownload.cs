@@ -90,6 +90,15 @@ internal sealed class ParallelDownload
         }
     }
 
+    /// <summary>Whether the site would serve the file this way right now (asked before giving up the running connection).</summary>
+    public static async Task<bool> Possible(Uri url, CancellationToken stop)
+    {
+        using var trial = CancellationTokenSource.CreateLinkedTokenSource(stop);
+        var download = await Open(url, trial.Token).ConfigureAwait(false);
+        trial.Cancel();
+        return download != null;
+    }
+
     private async Task Listen(TcpListener server)
     {
         try
@@ -296,21 +305,26 @@ internal sealed class ParallelDownload
 /// <summary>Tells a connection that cannot keep up with the film from one that is merely filling its buffer.</summary>
 internal sealed class StreamPace
 {
-    private const long WindowMs = 20_000, EnoughMs = 15_000;
+    private const long WindowMs = 20_000, EnoughMs = 15_000, SilentMs = 3_000;
     internal const double LowSeconds = 30;
     private readonly Queue<(long At, double End)> _seen = new();
     private double _end;
+    private long _arrived;
 
-    /// <summary>True while the buffer is low and has been arriving slower than it is played.</summary>
+    /// <summary>
+    /// True while the buffer is low and has been arriving slower than it is played. Nothing arriving at all is an
+    /// interruption, not a slow site: <see cref="StreamWatchdog"/> plays out the buffer first and then reconnects.
+    /// </summary>
     public bool Sample(long now, double bufferedEnd, double bufferLeft, double speed, bool idle)
     {
         if (idle || bufferedEnd < _end) Reset();
+        if (bufferedEnd != _end) _arrived = now;
         _end = bufferedEnd;
         if (idle) return false;
         _seen.Enqueue((now, bufferedEnd));
         while (now - _seen.Peek().At > WindowMs) _seen.Dequeue();
         var first = _seen.Peek();
-        return now - first.At >= EnoughMs && bufferLeft < LowSeconds &&
+        return now - first.At >= EnoughMs && bufferLeft < LowSeconds && now - _arrived < SilentMs &&
             (bufferedEnd - first.End) * 1000 / (now - first.At) < speed * 0.97;
     }
 
