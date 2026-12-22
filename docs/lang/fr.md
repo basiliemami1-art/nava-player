@@ -5,7 +5,7 @@
 <h1 dir="ltr">Nava Player — Regardez vos films dans votre langue</h1>
 <p dir="ltr">Traduisez les sous-titres en direct dans l’une des 20 langues proposées, écoutez la traduction et restaurez l’image de vos anciens films.</p>
 
-<p align="center"><strong><a href="https://github.com/basiliemami1-art/nava-player/releases/download/v2.3.1/NavaPlayer-Setup-2.3.1.exe">Installer sous Windows (.exe)</a> · <a href="https://github.com/basiliemami1-art/nava-player/releases/download/v2.3.1/NavaPlayer-Portable-2.3.1.zip">Version portable (.zip)</a></strong><br>Windows 10 (1809+) / 11 · x64 · GPL-3.0</p>
+<p align="center"><strong><a href="https://github.com/basiliemami1-art/nava-player/releases/download/v2.4.1/NavaPlayer-Setup-2.4.1.exe">Installer sous Windows (.exe)</a> · <a href="https://github.com/basiliemami1-art/nava-player/releases/download/v2.4.1/NavaPlayer-Portable-2.4.1.zip">Version portable (.zip)</a></strong><br>Windows 10 (1809+) / 11 · x64 · GPL-3.0</p>
 
 <p align="center"><a href="../../README.md#-see-it-in-two-minutes">Voir la vidéo</a> · <a href="../../README.md#code-signing-policy">Vérifier le fichier</a> · <a href="../FEATURES.md">Guide des fonctions</a></p>
 

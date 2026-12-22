@@ -60,7 +60,7 @@ Releases are built by GitHub Actions from a version tag; see [docs/RELEASING.md]
 ```
 
 ```powershell
-.github/scripts/build-release.ps1 -Version 2.3.1
+.github/scripts/build-release.ps1 -Version 2.4.1
 ```
 
 ### Translations of the interface
