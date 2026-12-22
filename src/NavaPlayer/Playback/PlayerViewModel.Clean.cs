@@ -151,7 +151,9 @@ public sealed partial class PlayerViewModel
     /// <summary>mpv is about to open another file: our software filters must not meet its first frames.</summary>
     private void ClearCleanFilters()
     {
-        if (_idetVf.Length == 0 && _ivtcVf.Length == 0 && _colorsVf.Length == 0) return;
+        _temporalRejected = false;
+        if (!_temporalActive && _idetVf.Length == 0 && _ivtcVf.Length == 0 && _colorsVf.Length == 0) return;
+        _temporalActive = false;
         _idetVf = _ivtcVf = _colorsVf = "";
         ApplyVideoFilters();
     }
@@ -599,6 +601,8 @@ public sealed partial class PlayerViewModel
         if (_colorsVf.Length > 0) yield return _colorsVf;
         if (_ivtcVf.Length > 0) yield return _ivtcVf;
         else if (_idetVf.Length > 0) yield return _idetVf;
+        else if (_temporalActive)
+            yield return "@nava_temporal:lavfi=[atadenoise=s=5:0a=0.012:0b=0.025:1a=0.015:1b=0.03:2a=0.015:2b=0.03]";
     }
 
     // ------------------------------------------------------------ colour matrix and range
@@ -646,12 +650,13 @@ public sealed partial class PlayerViewModel
 
         // --- deblocking: the grid found; before the frames are measured, a starved stream gets a gentle pass
         string? deblock = null;
-        if (playing && !hdr && !lightened && !Lightened(RenderBudget.Shed.DeblockOff) && DeblockMode != "off" && CleanEligible())
+        if (playing && !hdr && !lightened && !Lightened(RenderBudget.Shed.DeblockOff) && DeblockMode != "off" && (CleanEligible() || (IsChannelMode && VideoHeight is > 0 and <= 1088 && !CartoonActive && !VsrActive)))
         {
             double period = 0, strength = 0;
             if (_blocking.Found) { period = _blocking.Period; strength = _blocking.Strength; }
-            else if (!_analysisDone && _compressedAtOpen) { period = 8; strength = 0.3; }
+            else if ((!_analysisDone && _compressedAtOpen) || (IsChannelMode && (_autoDeband || VideoHeight <= 480))) { period = 8; strength = 0.3; }
             if (DeblockMode == "strong") { if (period == 0) period = 8; strength = Math.Max(strength, 0.7); }
+            if (ProfileProtectsDetail && DeblockMode == "auto") strength = Math.Min(strength, 0.2);
             if (period > 0) deblock = WriteDeblockShader(period * vsr, Math.Round(strength * 20) / 20, period / 8 * vsr);
         }
 
@@ -667,7 +672,7 @@ public sealed partial class PlayerViewModel
                                               : !Lightened(RenderBudget.Shed.DenoiseOff);
         bool denoiseLight = restoreKeeps ? Adaptive && _budget.Has(RenderBudget.Shed.DenoiseLight, exact: true)
                                          : Lightened(RenderBudget.Shed.DenoiseLight);
-        if (playing && !hdr && !lightened && denoiseAffordable && !RestoreUsesNet && NoiseMode != "off" && CleanEligible())
+        if (playing && !_temporalActive && !hdr && !lightened && denoiseAffordable && !RestoreUsesNet && NoiseMode != "off" && CleanEligible())
         {
             double s = _noiseSigma;
             sigmaUsed = NoiseMode switch
@@ -678,6 +683,7 @@ public sealed partial class PlayerViewModel
                 "strong" => Math.Clamp(s < 0 ? 4 : 1.3 * s, 4, 10),
                 _ => 0,
             };
+            if (NoiseMode == "auto" && ProfileProtectsDetail) sigmaUsed *= 0.55;
             // after VSR: at least the strength the chain was tuned with, following the noise measured above it
             if (restoreVsr) sigmaUsed = RestoreChain.VsrDenoiseSigma(sigmaUsed, NoiseMode == "auto");
             sigmaUsed = Math.Round(sigmaUsed * 4) / 4;

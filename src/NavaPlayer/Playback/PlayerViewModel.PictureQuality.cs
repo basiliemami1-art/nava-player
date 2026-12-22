@@ -44,9 +44,13 @@ public sealed partial class PlayerViewModel
     private string PictureLevel()
     {
         if (Lightened(RenderBudget.Shed.Minimal)) return "min";
+        // Avoid an expensive first HDR upscale before the frame timer has any samples.
+        // Release the startup guard when the normal budget has measured headroom.
+        if (Adaptive && PictureQuality == "auto" && _budget.Starting && CurrentScene == Scene.Hdr &&
+            _gpuName.Contains("Intel(R) UHD", StringComparison.OrdinalIgnoreCase)) return "min";
         // Keep automatic 50/60p on one inexpensive scaler. Switching to a cold polar
         // scaler during a pan can stall the driver even with ample steady-state headroom.
-        if (Adaptive && PictureQuality == "auto" && _playbackFps >= 48) return "eco";
+        if (Adaptive && PictureQuality == "auto" && (_playbackFps >= 48 || CurrentScene == Scene.Sport || _rememberedEco)) return "eco";
         if (Lightened(RenderBudget.Shed.ScalerFast)) return "eco";
         return PictureQuality switch
         {
@@ -154,12 +158,14 @@ public sealed partial class PlayerViewModel
         // --- scalers (old-film restore keeps the best one whatever the level, except when frames drop)
         bool best = level == "high" || (!Adaptive && _restoreActive && level != "min");
         string scale = best ? "ewa_lanczossharp" : level == "eco" ? "lanczos" : "bilinear";
-        string antiring = best ? "0.6" : "0";
+        var scene = CurrentScene;
+        if (best && scene is Scene.Natural or Scene.Cinema) scale = "ewa_lanczos";
+        string antiring = ProfileProtectsDetail ? "0.85" : best ? "0.6" : "0";
         // --- debanding: a starved stream, a restored old film, or any 8-bit source at the high level
         bool adaptiveDeblock = Adaptive && NativeDeblockActive && (_autoDeband || _compressedAtOpen);
         // (kept after VSR for a restored film: its chains were measured with it)
         bool deband = !((Adaptive && VsrActive && !_restoreActive) || adaptiveDeblock) && level != "min" && (_autoDeband || _restoreActive || (level == "high" && eightBit && !hdrSource));
-        bool strong = !Lightened(RenderBudget.Shed.DebandGentle) && (_autoDeband || _restoreActive);
+        bool strong = !ProfileProtectsDetail && !Lightened(RenderBudget.Shed.DebandGentle) && (_autoDeband || _restoreActive);
         // --- colour from brightness: HD animation only (see the summary); the shader steps aside by itself
         //     when colour is not subsampled
         double sourceHeight = playing ? Mpv.GetDouble("video-params/h") ?? 0 : 0;
@@ -168,11 +174,15 @@ public sealed partial class PlayerViewModel
         bool liveChanged = DecideLiveUpscale(level, playing, hdrSource, cfl);
         // --- detail: SDR only (the shader works in display-referred 0–1), not on top of restore or the cartoon networks
         // (after VSR or the live networks it is gentler: the picture was already sharpened as it was enlarged)
-        string? detail = !Lightened(RenderBudget.Shed.DetailOff) && !adaptiveDeblock && PictureDetail != "off" && level != "min" && playing && !hdrSource && !_trueHdrActive && !_restoreActive && !CartoonActive
-            ? WriteDetailShader(PictureDetail == "strong", VsrActive || LiveUpscaleActive)
+        var effectiveDetail = PictureDetail;
+        if (scene == Scene.Detail) effectiveDetail = "strong";
+        else if (scene == Scene.News && effectiveDetail == "off") effectiveDetail = "mild";
+        else if (scene is Scene.Sport or Scene.Natural) effectiveDetail = "off";
+        string? detail = !Lightened(RenderBudget.Shed.DetailOff) && !adaptiveDeblock && effectiveDetail != "off" && level != "min" && playing && !hdrSource && !_trueHdrActive && !_restoreActive && !CartoonActive
+            ? WriteDetailShader(effectiveDetail == "strong", VsrActive || LiveUpscaleActive)
             : null;
 
-        var applied = string.Join("|", level, scale, hdrSource, _trueHdrActive, deband ? (strong ? "D2" : "D1") : "D0", cfl ? "cfl" : "", detail ?? "", _liveNet);
+        var applied = string.Join("|", level, scale, antiring, hdrSource, _trueHdrActive, deband ? (strong ? "D2" : "D1") : "D0", cfl ? "cfl" : "", detail ?? "", _liveNet);
         if (applied != _pictureApplied)
         {
             _pictureApplied = applied;
@@ -205,6 +215,7 @@ public sealed partial class PlayerViewModel
             Log.Info($"picture: scale={scale} deband={(deband ? (strong ? "strong" : "gentle") : "off")} cfl={cfl} live={_liveNet} detail={(detail != null ? PictureDetail : "off")}");
             if (liveChanged) UpdateTechInfo();
         }
+        ApplyTemporal();
         ApplyClean();
         ApplyHdrBoost(playing, hdrSource, level);
         UpdatePictureQualityState(level, playing, deband, hdrSource);

@@ -74,6 +74,6 @@ After the first winget version is accepted, `winget install Nava.NavaPlayer` wor
 
 ## Publication checklist
 
-Include a screenshot or short demo of the main improvement in the version notes. The draft template adds the cover, installer, portable ZIP and verification links. After publication, **Refresh download links** checks the latest stable release and updates only the versioned download URLs on main. Run that workflow manually after repairing missing assets or changing which release is latest. Update the editorial highlights separately when a new tour or feature ships.
+Include a screenshot or short demo of the main improvement in the version notes. The draft template adds the cover, installer, portable ZIP and verification links. After publication, **Refresh download links** checks the latest stable release and puts the updated versioned download URLs on the `refresh-downloads` branch, because main only accepts commits whose checks passed. Open the pull request linked in the run summary, unless the links were already updated by hand. Run that workflow manually after repairing missing assets or changing which release is latest. Update the editorial highlights separately when a new tour or feature ships.
 
 The 1280 × 640 repository social preview is in [images/social.jpg](images/social.jpg).

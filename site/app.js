@@ -22,7 +22,35 @@ const transition = (fn) => {
 };
 
 /* ============================================================== language of the page */
+const wipe = $('[data-wipe]');
+const divider = $('[data-compare]');
+function compareFrame() {
+  wipe.style.setProperty('--split', divider.value + '%');
+  divider.setAttribute('aria-valuetext', digits(divider.value) + '% ' + (lang === 'fa' ? FA.before : 'Original'));
+}
+divider.addEventListener('input', compareFrame);
+function selectScreen(name) {
+  const link = $('[data-tv-shot]');
+  const path = 'media/images/' + name + '-240.jpg';
+  link.href = path;
+  $('img', link).src = path;
+  for (const button of $$('[data-screen]')) button.setAttribute('aria-pressed', String(button.dataset.screen === name));
+}
+for (const b of $$('[data-screen]')) b.addEventListener('click', () => selectScreen(b.dataset.screen));
+$('[data-copy-download]').addEventListener('click', async (e) => {
+  const button = e.currentTarget;
+  const url = $('[data-dl-primary]').href;
+  try {
+    await navigator.clipboard.writeText(url);
+    button.textContent = ui().copied;
+    setTimeout(() => { button.textContent = lang === 'fa' ? FA.copyWindows : button.dataset.en; }, 1800);
+  } catch {
+    window.prompt(lang === 'fa' ? FA.copyWindows : button.dataset.en, url);
+  }
+});
+
 function applyLanguage() {
+  compareFrame();
   root.lang = lang;
   root.dir = lang === 'fa' ? 'rtl' : 'ltr';
   for (const el of $$('[data-i18n]')) {
@@ -150,11 +178,17 @@ function renderTargets() {
 $('[data-target]').addEventListener('change', (e) => { player.target = e.target.value; renderPlayer(true); speakCurrent(); });
 for (const r of $$('input[name="mode"]')) r.addEventListener('change', () => { player.mode = r.value; renderPlayer(true); });
 $('[data-learn]').addEventListener('change', (e) => { player.learn = e.target.checked; renderPlayer(true); });
+const speech = window.speechSynthesis;
 $('[data-voice]').addEventListener('change', (e) => {
   player.voice = e.target.checked;
   const note = $('[data-voice-note]');
-  if (player.voice && !('speechSynthesis' in window)) { note.hidden = false; note.textContent = ui().noSpeech; return; }
-  if (!player.voice) speechSynthesis?.cancel();
+  if (player.voice && (!speech || !window.SpeechSynthesisUtterance)) {
+    e.target.checked = player.voice = false;
+    note.hidden = false;
+    note.textContent = ui().noSpeech;
+    return;
+  }
+  if (!player.voice) speech?.cancel();
   note.hidden = true;
   speakCurrent();
 });
@@ -200,14 +234,14 @@ function renderPlayer(force = false) {
 }
 
 function speakCurrent() {
-  if (!player.voice || !player.playing || !('speechSynthesis' in window)) return;
-  speechSynthesis.cancel();
+  if (!player.voice || !player.playing || !speech) return;
+  speech.cancel();
   const i = cueAt(player.t);
   if (i < 0) return;
   const code = player.cc && player.mode !== 'original' ? player.target : 'es';
   const info = langInfo(code);
   const text = code === 'es' ? CUES[i].es : CUES[i].tr[code];
-  const voices = speechSynthesis.getVoices();
+  const voices = speech.getVoices();
   const voice = voices.find((v) => v.lang.replace('_', '-').toLowerCase() === info.tts.toLowerCase())
     || voices.find((v) => v.lang.toLowerCase().startsWith(code));
   const note = $('[data-voice-note]');
@@ -215,9 +249,8 @@ function speakCurrent() {
   note.hidden = true;
   const u = new SpeechSynthesisUtterance(text);
   u.lang = info.tts; if (voice) u.voice = voice; u.rate = 0.95;
-  speechSynthesis.speak(u);
+  speech.speak(u);
 }
-if ('speechSynthesis' in window) speechSynthesis.addEventListener?.('voiceschanged', () => {});
 
 function setTime(t) {
   player.t = ((t % DEMO_LENGTH) + DEMO_LENGTH) % DEMO_LENGTH;
@@ -242,7 +275,7 @@ function setPlaying(p) {
   player.el.classList.toggle('is-paused', !p);
   const b = $('[data-play]');
   b.setAttribute('aria-label', p ? ui().pause : ui().play);
-  if (!p) speechSynthesis?.cancel?.();
+  if (!p) speech?.cancel();
 }
 function jumpCue(step) {
   const i = cueAt(player.t);
@@ -300,7 +333,7 @@ player.el.addEventListener('keydown', (e) => {
   const w = e.target.closest?.('.word');
   if (w && (e.key === 'Enter' || e.key === ' ')) { showGloss(w); e.preventDefault(); e.stopImmediatePropagation(); }
 }, true);
-new IntersectionObserver(([e]) => { player.visible = e.isIntersecting; if (!e.isIntersecting) speechSynthesis?.cancel?.(); }, { threshold: 0.4 }).observe(player.el);
+new IntersectionObserver(([e]) => { player.visible = e.isIntersecting; if (!e.isIntersecting) speech?.cancel(); }, { threshold: 0.4 }).observe(player.el);
 
 /* ============================================================== tour chapters and video */
 let chapter = 0;

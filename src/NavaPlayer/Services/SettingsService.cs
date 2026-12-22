@@ -133,6 +133,13 @@ public sealed class AppSettings
     public List<IptvSource> IptvSources { get; set; } = new();
     public List<string> IptvFavorites { get; set; } = new();
     public string? IptvLastSource { get; set; }
+    public int IptvBufferMode { get; set; } = 1;
+    public bool IptvHighestQuality { get; set; }
+    public bool IptvFoldGroups { get; set; } = true;
+    public bool IptvFailover { get; set; } = true;
+    public int VideoProfile { get; set; }
+    public bool TemporalClean { get; set; }
+    public Dictionary<string, int> RenderHints { get; set; } = new();
     public string? IptvLastChannel { get; set; }
     /// <summary>"a:&lt;channel&gt;" / "s:&lt;channel&gt;" → the audio language / subtitle picked on that channel ("lang|title" or "off").</summary>
     public Dictionary<string, string> IptvTrackPrefs { get; set; } = new();

@@ -126,6 +126,10 @@ internal static class TestHook
                 case "undub": w.Vm.RemoveDubs(); break;
                 case "subsync": _ = w.Vm.SyncSelectedSubtitleAsync().ContinueWith(t => Log.Info("subsync result: " + (t.IsFaulted ? t.Exception!.InnerException!.Message : t.Result))); break;
                 case "subshift": w.Vm.TestShiftSubtitle(arg); break;
+                case "temporal": w.Vm.TemporalClean = arg == "on"; break;
+                case "profile": w.Vm.VideoProfile = int.Parse(arg); break;
+                case "tvquality": w.Vm.SetTvQuality(long.Parse(arg)); break;
+                case "tvbuffer": w.Vm.SetTvBuffer(int.Parse(arg)); break;
                 case "livetv": w.LiveTv?.TestCommand(arg); break;
                 case "remindtick": ReminderService.Tick(); break;
                 case "tunekey": w.ShowPage("tv"); w.LiveTv?.TuneChannel(SettingsService.Current.IptvLastSource ?? "", arg, fullScreen: false); break;
@@ -318,10 +322,12 @@ internal static class TestHook
                             dc.DrawRectangle(new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0x30, 0x30, 0x38)), null, new Rect(0, 0, psW, psH));
                         outBmp.Render(bg);
                         outBmp.Render(w);
-                        if (w.PlayerSlot.IsVisible && w.PlayerSlot.ActualWidth > 1)
+                        var tvPreview = w.LiveTv?.PreviewVisible == true;
+                        FrameworkElement surface = tvPreview ? w.LiveTv!.PreviewArea : w.PlayerSlot;
+                        if (surface.IsVisible && surface.ActualWidth > 1)
                         {
-                            var slot = w.PlayerSlot.TransformToAncestor(w).TransformBounds(new Rect(0, 0, w.PlayerSlot.ActualWidth, w.PlayerSlot.ActualHeight));
-                            double rad = w.PageInnerRadius();
+                            var slot = surface.TransformToAncestor(w).TransformBounds(new Rect(0, 0, surface.ActualWidth, surface.ActualHeight));
+                            double rad = tvPreview ? 12 : w.PageInnerRadius();
                             var layer = new System.Windows.Media.DrawingVisual();
                             using (var dc = layer.RenderOpen())
                             {
@@ -334,11 +340,14 @@ internal static class TestHook
                                     dc.DrawImage(img, slot);
                                     File.Delete(frame);
                                 }
-                                var pdp = System.Windows.Media.VisualTreeHelper.GetDpi(w.Player);
-                                var ov = new System.Windows.Media.Imaging.RenderTargetBitmap((int)Math.Round(w.Player.ActualWidth * pdp.DpiScaleX), (int)Math.Round(w.Player.ActualHeight * pdp.DpiScaleY),
-                                    pdp.PixelsPerInchX, pdp.PixelsPerInchY, System.Windows.Media.PixelFormats.Pbgra32);
-                                ov.Render(w.Player);
-                                dc.DrawImage(ov, slot);
+                                if (!tvPreview)
+                                {
+                                    var pdp = System.Windows.Media.VisualTreeHelper.GetDpi(w.Player);
+                                    var ov = new System.Windows.Media.Imaging.RenderTargetBitmap((int)Math.Round(w.Player.ActualWidth * pdp.DpiScaleX), (int)Math.Round(w.Player.ActualHeight * pdp.DpiScaleY),
+                                        pdp.PixelsPerInchX, pdp.PixelsPerInchY, System.Windows.Media.PixelFormats.Pbgra32);
+                                    ov.Render(w.Player);
+                                    dc.DrawImage(ov, slot);
+                                }
                                 dc.Pop();
                             }
                             outBmp.Render(layer);

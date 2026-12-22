@@ -121,6 +121,8 @@ public sealed class TrackItem
     public bool IsSelected { get; set; }
     public int? Width { get; init; }
     public int? Height { get; init; }
+    public long HlsRate { get; init; }
+    public int[] Programs { get; init; } = [];
     public int? Channels { get; init; }
 
     public bool IsImageSub => Codec is "hdmv_pgs_subtitle" or "dvd_subtitle" or "dvb_subtitle" or "xsub" or "pgssub" or "dvdsub";

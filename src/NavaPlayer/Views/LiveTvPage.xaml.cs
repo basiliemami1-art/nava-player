@@ -43,8 +43,23 @@ public partial class LiveTvPage : UserControl, IGuideContext
         public string NumberText => Fa.Digits(Channel.Number.ToString());
         public string Initial { get; }
         public string? QualityText { get; }
-        public Brush? QualityBrush { get; }
-        public Visibility QualityVisibility => QualityText != null ? Visibility.Visible : Visibility.Collapsed;
+        [ObservableProperty] private string? _displayQuality;
+        private static readonly Brush[] FallbackTiles =
+        [
+            Gradient(0xAA265D88,0x88312680), Gradient(0xAA135D66,0x883C5B85),
+            Gradient(0xAA653495,0x88432976), Gradient(0xAA814254,0x88482268)
+        ];
+        public Brush DefaultTile => FallbackTiles[(uint)Channel.Number % (uint)FallbackTiles.Length];
+        public Brush QualityBrush => DisplayQuality switch
+        {
+            "4K" => Q4K, "FHD" => QFhd, "SD" => QSd, _ => QHd
+        };
+        partial void OnDisplayQualityChanged(string? value)
+        {
+            OnPropertyChanged(nameof(QualityBrush));
+            OnPropertyChanged(nameof(QualityVisibility));
+        }
+        public Visibility QualityVisibility => DisplayQuality != null ? Visibility.Visible : Visibility.Collapsed;
         public Visibility ArchiveVisibility => Channel.ArchiveDays > 0 ? Visibility.Visible : Visibility.Collapsed;
         [ObservableProperty] private Visibility _captionVisibility = Visibility.Collapsed;
         public bool HasCaptions => CaptionVisibility == Visibility.Visible;
@@ -71,8 +86,7 @@ public partial class LiveTvPage : UserControl, IGuideContext
             Channel = c;
             (CleanName, Country) = IptvService.CleanName(c.Name);
             Initial = CleanName.Length > 0 ? CleanName[..1].ToUpperInvariant() : "?";
-            QualityText = IptvService.QualityTag(c);
-            QualityBrush = QualityText switch { "4K" => Q4K, "FHD" => QFhd, "HD" => QHd, "SD" => QSd, _ => null };
+            DisplayQuality = QualityText = IptvService.QualityTag(c);
         }
 
         // one brush per kind, shared by thousands of rows
@@ -120,7 +134,7 @@ public partial class LiveTvPage : UserControl, IGuideContext
     private string _group = "*";
     private string _tab = "live";
     private ChannelRow? _selected;
-    private CancellationTokenSource? _loadCts;
+    private CancellationTokenSource? _loadCts, _shortGuide;
     private readonly DispatcherTimer _guideTimer;
     private readonly DispatcherTimer _searchDebounce;
     private readonly DispatcherTimer _numberTimer;
@@ -130,7 +144,7 @@ public partial class LiveTvPage : UserControl, IGuideContext
 
     // the guide grid's window on the time line
     private DateTime _gStart;
-    private const double GuideMinutes = 180;
+    private double GuideMinutes = 180;
 
     // films / series
     private List<XtreamItem>? _vod, _series;
@@ -191,6 +205,7 @@ public partial class LiveTvPage : UserControl, IGuideContext
 
     public void OnHidden()
     {
+        _shortGuide?.Cancel();
         _guideTimer.Stop();
         UpdateAmbientSampling();
     }
@@ -209,6 +224,10 @@ public partial class LiveTvPage : UserControl, IGuideContext
     private void OnSourceChanged(object sender, SelectionChangedEventArgs e)
     {
         if (Source is not { } src) return;
+        _shortGuide?.Cancel();
+        _queuedChannel = null;
+        _tuneDebounce?.Stop();
+        TuningFrame.Source = null;
         RemoveButton.Visibility = src.BuiltIn ? Visibility.Collapsed : Visibility.Visible;
         SettingsService.Current.IptvLastSource = src.Key;
         SettingsService.Save(notify: false);
@@ -239,7 +258,7 @@ public partial class LiveTvPage : UserControl, IGuideContext
             _list = list;
             _rows = ChannelsWithoutDuplicates(list.Channels).Select(c => new ChannelRow(c)).ToList();
             _byKey = new Dictionary<string, ChannelRow>();
-            foreach (var r in _rows) { _byKey.TryAdd(r.Channel.Key, r); UpdateStar(r); r.RefreshCaptions(); r.TileBrush = (Brush)FindResource("Bg3"); }
+            foreach (var r in _rows) { _byKey.TryAdd(r.Channel.Key, r); UpdateStar(r); r.RefreshCaptions(); r.TileBrush = r.DefaultTile; }
             BuildGroups();
             UpdateInfo();
             HideStatus();
@@ -471,6 +490,7 @@ public partial class LiveTvPage : UserControl, IGuideContext
         foreach (var r in rows)
         {
             var (cur, _) = EpgService.NowNext(r.Channel, now);
+            if (r.Channel.Key != playing || !playingNow) r.DisplayQuality = r.QualityText;
             var shown = r.Match ?? cur;
             r.ProgramVisibility = shown != null ? Visibility.Visible : Visibility.Collapsed;
             if (shown != null)
@@ -574,6 +594,7 @@ public partial class LiveTvPage : UserControl, IGuideContext
     {
         _selected = r;
         if (r == null) return;
+        if (!IsPlaying(r)) ChannelHealthText.Text = "";
         if (tune) { _tuneDebounce?.Stop(); _queuedChannel = null; }
         if (ChannelList.ItemsSource is List<ChannelRow> shown && shown.Contains(r)) { ChannelList.SelectedItem = r; ChannelList.ScrollIntoView(r); }
         _ = LoadLogoAsync(r);
@@ -643,9 +664,10 @@ public partial class LiveTvPage : UserControl, IGuideContext
     /// <summary>16:9 across the stage, but never so tall that the buttons and the programme card leave a short window.</summary>
     private void OnStageSize(object sender, SizeChangedEventArgs e)
     {
-        double width = Stage.ActualWidth - 24; // the picture's margins
+        double width = Stage.ActualWidth - 12; // the picture's margins
         if (width <= 0) return;
-        double maxHeight = Math.Max(140, Stage.ActualHeight - 300);
+        SelRemindText.Visibility = width < 590 ? Visibility.Collapsed : Visibility.Visible;
+        double maxHeight = Math.Max(116, Stage.ActualHeight - (width < 440 ? 212 : 178));
         double h = Math.Round(Math.Min(width * 9 / 16, maxHeight));
         double w = Math.Round(h * 16 / 9);
         if (Math.Abs(PreviewFrame.Width - w) > 0.5 || Math.Abs(PreviewFrame.Height - h) > 0.5)
@@ -660,7 +682,8 @@ public partial class LiveTvPage : UserControl, IGuideContext
     {
         var vm = _window.Vm;
         bool channel = vm.Current?.Channel != null;
-        PreviewHint.Visibility = vm.HasMedia && !vm.IsAudioOnly ? Visibility.Collapsed : Visibility.Visible;
+        if (!vm.IsResolving && _queuedChannel == null) TuningFrame.Source = null;
+        PreviewHint.Visibility = vm.HasMedia && !vm.IsAudioOnly && !vm.IsResolving ? Visibility.Collapsed : Visibility.Visible;
         PreviewHintText.Text = !string.IsNullOrEmpty(vm.ErrorText) ? vm.ErrorText
             : vm.IsResolving || vm.IsBuffering ? L.T("در حال اتصال…", "Connecting…")
             : vm.HasMedia && vm.IsAudioOnly ? L.T("فقط صدا", "Audio only")
@@ -685,7 +708,7 @@ public partial class LiveTvPage : UserControl, IGuideContext
         if (r.TileBrush != null) SelTile.Background = r.TileBrush;
         if (r.TileStroke != null) SelTile.BorderBrush = r.TileStroke;
         var meta = new List<string> { Fa.Digits(c.Number.ToString()), c.Group };
-        if (r.QualityText != null) meta.Add(r.QualityText);
+        if (!IsPlaying(r) && r.QualityText != null) meta.Add(r.QualityText);
         if (c.ArchiveDays > 0) meta.Add(L.T("آرشیو ", "Catch-up ") + Fa.Digits(c.ArchiveDays.ToString()) + L.T(" روزه", " days"));
         SelMeta.Text = Fa.Join(meta);
         bool playing = IsPlaying(r);
@@ -697,6 +720,9 @@ public partial class LiveTvPage : UserControl, IGuideContext
 
         var now = DateTime.Now;
         var (cur, next) = EpgService.NowNext(c, now);
+        if (playing && cur != null) SelName.Text += L.Sep + cur.Title;
+        if (playing && next != null)
+            SelMeta.Text = L.T("بعدی، ", "Next · ") + Fa.Digits(next.Start.ToString("HH:mm")) + L.Sep + next.Title;
         NowCard.Visibility = cur != null ? Visibility.Visible : Visibility.Collapsed;
         if (cur != null)
         {
@@ -707,7 +733,7 @@ public partial class LiveTvPage : UserControl, IGuideContext
             NowLeft.Text = Fa.Digits(((int)Math.Ceiling((cur.Stop - now).TotalMinutes)).ToString()) + L.T(" دقیقه مانده", " min left");
             NowBar.Width = Math.Max(0, (NowCard.ActualWidth - 30) * cur.Progress(now));
             NextText.Text = next != null ? L.T("بعد، ", "Next, ") + Fa.Digits(next.Start.ToString("HH:mm")) + L.Sep + next.Title : "";
-            NextText.Visibility = next != null ? Visibility.Visible : Visibility.Collapsed;
+            NextText.Visibility = !playing && next != null ? Visibility.Visible : Visibility.Collapsed;
         }
         bool reminded = next != null && ReminderService.IsSet(c.Key, next.Start);
         SelRemind.IsEnabled = next != null;
@@ -759,11 +785,14 @@ public partial class LiveTvPage : UserControl, IGuideContext
     /// <summary>An account's panel knows the guide of a channel even when its XMLTV does not.</summary>
     private async Task FetchShortGuideAsync(ChannelRow r)
     {
+        _shortGuide?.Cancel();
         var client = _list?.Client;
         if (client == null || r.Channel.StreamId == null || EpgService.NowNext(r.Channel, DateTime.Now).Now != null) return;
         try
         {
-            var list = await client.ShortEpgAsync(r.Channel.StreamId, 10, CancellationToken.None);
+            var cts = _shortGuide = new CancellationTokenSource();
+            var list = await client.ShortEpgAsync(r.Channel.StreamId, 10, cts.Token);
+            if (cts.IsCancellationRequested || _selected != r) return;
             if (list.Count == 0) return;
             EpgService.Add(r.Channel, list);
             _guideSignature = null;
@@ -771,6 +800,7 @@ public partial class LiveTvPage : UserControl, IGuideContext
             UpdateGuide();
             RefreshGuideGrid();
         }
+        catch (OperationCanceledException) { }
         catch (Exception ex) { Log.Info("xtream: short guide failed: " + ex.Message); }
     }
 
@@ -819,6 +849,12 @@ public partial class LiveTvPage : UserControl, IGuideContext
     protected override void OnPreviewKeyDown(KeyEventArgs e)
     {
         if (e.Key == Key.Escape && DetailPanel.Visibility == Visibility.Visible) { DetailPanel.Visibility = Visibility.Collapsed; e.Handled = true; return; }
+        if (_tab == "live" && e.Key == Key.Q && !SearchBox.IsKeyboardFocusWithin && Keyboard.Modifiers == ModifierKeys.None)
+        {
+            OnTvQuality(Stage.IsVisible ? TvQuality : CompactQuality, e);
+            e.Handled = true;
+            return;
+        }
         base.OnPreviewKeyDown(e);
     }
 

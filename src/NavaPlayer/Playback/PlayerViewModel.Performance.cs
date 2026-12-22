@@ -86,7 +86,7 @@ public sealed partial class PlayerViewModel
     {
         RenderBudget.Shed.DetailOff => _detailShader != null,
         RenderBudget.Shed.DenoiseLight => _denoiseShader != null && !_denoiseShader.EndsWith("-r1.glsl", StringComparison.Ordinal),
-        RenderBudget.Shed.DenoiseOff => _denoiseShader != null,
+        RenderBudget.Shed.DenoiseOff => _denoiseShader != null || _temporalActive,
         RenderBudget.Shed.DebandGentle => Mpv.GetFlag("deband") == true && Mpv.GetString("deband-iterations") == "2",
         RenderBudget.Shed.LiveLight => _liveNet == LiveUpscaler.Network.Full,
         RenderBudget.Shed.LiveOff => _liveNet != LiveUpscaler.Network.None,
@@ -111,7 +111,7 @@ public sealed partial class PlayerViewModel
     }
 
     private sealed record HealthSample(long Drops, double? RenderMs, double? P99Ms, IReadOnlyDictionary<RenderBudget.Filter, double>? Costs,
-        double Fps, double Buffer, double Rate, double? Av, bool Disk);
+        double Fps, double Buffer, double Rate, double? Av, bool Disk, double? Gpu);
 
     private HealthSample? ReadHealth(bool video)
     {
@@ -129,14 +129,23 @@ public sealed partial class PlayerViewModel
                 if (sum.MeanMs > 0) { mean = sum.MeanMs; p99 = sum.P99Ms; costs = sum.Costs; }
             }
             return new(Mpv.GetLong("frame-drop-count") ?? 0, mean, p99, costs, fps,
-                Mpv.GetDouble("demuxer-cache-duration") ?? 0, Mpv.GetDouble("demuxer-cache-state/raw-input-rate") ?? 0,
-                Mpv.GetDouble("avsync"), Mpv.GetFlag("cache-on-disk") == true);
+                Mpv.GetDouble("demuxer-cache-duration") ?? 0, Mpv.GetDouble("demuxer-cache-state/raw-input-rate") ?? Mpv.GetDouble("cache-speed") ?? 0,
+                Mpv.GetDouble("avsync"), Mpv.GetFlag("cache-on-disk") == true, video ? _gpuMeter.Read() : null);
         }
     }
 
     private static string CostText(IReadOnlyDictionary<RenderBudget.Filter, double>? costs) => costs == null ? "" :
         string.Join(" ", costs.Where(c => c.Value >= 0.05).OrderByDescending(c => c.Value)
             .Select(c => string.Create(CultureInfo.InvariantCulture, $"{c.Key}={c.Value:0.00}")));
+
+    private sealed record NetworkSample(double? End, double Left, double Speed, bool Idle);
+
+    private NetworkSample? ReadNetwork()
+    {
+        lock (_sampleGate)
+            return _healthClosed ? null : new(Mpv.GetDouble("demuxer-cache-time"), Mpv.GetDouble("demuxer-cache-duration") ?? 0,
+                Mpv.GetDouble("speed") ?? 1, Mpv.GetFlag("demuxer-cache-idle") == true);
+    }
 
     private async Task SamplePlaybackAsync()
     {
@@ -146,6 +155,18 @@ public sealed partial class PlayerViewModel
             _pausedFrameReady = true;
             ApplyAnime4K();
         }
+        if (IsNetworkItem && HasMedia && !IsPaused && !IsResolving && !IsReconnecting && !IsAtEnd)
+        {
+            // mpv may answer late while it opens or seeks: ask off the UI thread, like the rest of the sample
+            var (watched, session) = (_current, _sampleGeneration);
+            NetworkSample? net;
+            _healthBusy = true;
+            try { net = await Task.Run(ReadNetwork); }
+            finally { _healthBusy = false; }
+            if (net == null || watched != _current || session != _sampleGeneration || _healthClosed) return;
+            if (WatchSilentStream(net) || WatchSlowServer(net)) return;
+        }
+        else { _watchdog.Reset(); _pace.Reset(); }
         if (!_playbackReady || !HasMedia || IsPaused || IsSeeking || IsResolving || IsAtEnd || IsRecoveringVideo)
         {
             _syncGuard.Reset();
@@ -161,11 +182,14 @@ public sealed partial class PlayerViewModel
             bool video = !IsAudioOnly;
             var s = await Task.Run(() => ReadHealth(video));
             if (s == null || generation != _sampleGeneration || timing != _timingRevision || !_playbackReady || !HasMedia || _healthClosed || IsPaused || IsSeeking || IsResolving || IsAtEnd || IsRecoveringVideo) return;
+            var priorScene = CurrentScene;
             _playbackFps = s.Fps;
+            if (priorScene != CurrentScene) SchedulePictureQuality();
             long delta = Math.Max(0, s.Drops - (_previousDrops ?? s.Drops));
             _previousDrops = s.Drops;
             long now = Environment.TickCount64;
             _renderP99 = s.P99Ms;
+            SampleTv(now, s.Buffer, s.Rate, s.Fps);
             if (IsBuffering)
             {
                 _syncGuard.Reset();
@@ -177,6 +201,7 @@ public sealed partial class PlayerViewModel
             {
                 _starvedSamples = 0;
                 WatchSync(s.Av, now);
+                if (video) ObserveProfile(s, delta);
                 var before = _budget.Steps.ToArray();
                 if (SoftwareRenderedTest) { s = s with { RenderMs = 1, P99Ms = 1 }; delta = 0; }
                 if (Adaptive && !IsAudioOnly && _budget.Sample(s.RenderMs, s.Fps, delta, s.P99Ms, s.Costs, ShedWouldChange))
@@ -224,7 +249,10 @@ public sealed partial class PlayerViewModel
 
     private void ResetPlaybackPerformance()
     {
+        _watchdog.Reset();
+        _pace.Reset();
         _sampleGeneration++;
+        ResetProfileSample();
         _loadRequestedAt = 0;
         _playbackFps = 0;
         _pausedFrameReady = false;

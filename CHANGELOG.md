@@ -1,5 +1,22 @@
 # Changelog
 
+## 2.4.1
+
+- Press **Q → Highest quality** to keep the top available resolution across channels and restarts. Select Auto to adapt to bandwidth again. A fixed resolution applies to the current channel.
+- On compatible live HLS playlists, change at aligned MPEG-TS segment boundaries while the previously buffered frames finish playing. Other formats continue through native playback.
+- Online films on sites that cap each connection: when the buffer runs low because one connection is slower than playback, Nava continues over three connections at once (fewer if the site refuses). Links that keep up, playlists and live channels are unchanged.
+- Online links and channels continue after a connection that stays open but goes silent; before, the buffer ran out and playback stood still with no message.
+- A channel with several feeds reconnects after a network outage that made all of them unreachable; before, automatic backup used up every feed and stopped.
+- Persian picture monitor and quality menu: the arrow between resolutions points the way the text is read, and the picture profile no longer shares its name with the picture mode.
+- Added checks for reconnecting after an outage, timeline continuity, timestamp wraparound and pinned quality under congestion, plus a bilingual website guide.
+
+## 2.4.0
+
+- **Live TV quality and buffering.** Switch between automatic rate control and a locked resolution on multi-quality HLS and DASH channels. Press **Q** (or open *Quality*) for *Low latency* (3 s), *Balanced* (8 s) or *Stable* (20 s) buffering, picture profiles and automatic backup feeds for the same station.
+- **Live TV layout and guide.** Wider desktop preview column, collapsible channel groups with quick filters, still-frame hold while tuning, option to hide duplicate stream addresses, quality menu in compact windows, and 1–6 hour guide zoom with *Yesterday*, *Today* and *Tomorrow*.
+- **Picture profiles and GPU monitoring.** *Automatic*, *Natural*, *Cinema*, *Sports* and *Maximum detail* profiles (with channel genre detection for sports, news, cinema and animation), live scene/GPU/P99 frame-time readout, remembered eco hints per device and frame rate, and experimental 5-frame temporal denoise for local SDR files on AC power.
+- **Website and builds.** Interactive 480p upscaling comparison and Live TV / Guide preview on the site; deterministic POSIX entry paths in the portable ZIP across Windows PowerShell 5.1 and PowerShell 7.
+
 ## 2.3.1
 
 - **Faster opening.** The chosen file plays first; the rest of its folder (up to 1,000 neighbouring files) joins the queue in the background.

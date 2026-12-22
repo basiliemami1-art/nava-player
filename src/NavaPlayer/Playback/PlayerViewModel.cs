@@ -146,6 +146,8 @@ public sealed partial class PlayerViewModel : ObservableObject, IDisposable
         // frames never pass through WPF, which keeps GPU load at the level of VLC / mpv.exe.
         O("vo", "gpu-next");
         O("gpu-api", "d3d11");
+        if (MainWindow.IsTestMode && Environment.GetEnvironmentVariable("NAVA_TEST_ADAPTER") is { Length: > 0 } adapter)
+            O("d3d11-adapter", adapter);
         O("wid", videoWindow.ToInt64().ToString(CultureInfo.InvariantCulture));
         O("force-window", "no");
         O("cursor-autohide", "no");       // the player overlay handles the cursor
@@ -542,7 +544,8 @@ public sealed partial class PlayerViewModel : ObservableObject, IDisposable
         _cadenceJob?.Cancel();
         if (reason == EndFileReason.Error)
         {
-            if (TryRetryOpen()) return;
+            NoteTvDrop(openFailed: true);
+            if (RetryNativeTv() || TryTvBackup() || TryResumeStation() || TryRetryOpen()) return;
             // a reconnect after a dropped connection that failed too (network still down): keep trying
             if (_announceReconnected && _current != null && !Recent(_lastHttpAt, 20) && ScheduleReconnect(_current, "reconnect failed")) return;
             _announceReconnected = false;
@@ -577,7 +580,8 @@ public sealed partial class PlayerViewModel : ObservableObject, IDisposable
 
     private void OnEof()
     {
-        if (TryReconnectAtEof()) return;
+        NoteTvDrop(openFailed: false);
+        if (RetryNativeTv() || TryReconnectAtEof()) return;
         IsAtEnd = true;
         SaveProgress(finished: true);
         if (SleepAtEndOfItem()) return;
@@ -619,6 +623,10 @@ public sealed partial class PlayerViewModel : ObservableObject, IDisposable
                     IsSelected = GetBool(t, "selected"),
                     Width = (int?)GetLong(t, "demux-w"),
                     Height = (int?)GetLong(t, "demux-h"),
+                    HlsRate = GetLong(t, "hls-bitrate") ?? 0,
+                    Programs = t.TryGetProperty("program-ids", out var groups) && groups.ValueKind == JsonValueKind.Array
+                        ? groups.EnumerateArray().Select(g => g.GetInt32()).ToArray()
+                        : GetLong(t, "program-id") is long program ? [(int)program] : [],
                     Channels = (int?)GetLong(t, "demux-channel-count"),
                 };
                 if (GetBool(t, "albumart")) continue;
@@ -631,6 +639,7 @@ public sealed partial class PlayerViewModel : ObservableObject, IDisposable
             }
         }
         catch (Exception ex) { Log.Warn("track-list parse failed: " + ex.Message); }
+        ReadTvVariants();
         NoteSelectedVideoTrack();
         NoteSelectedAudioTrack();
         if (_speechCts != null && SpeechAudioTrack() != _speechTrack && HasMedia)
@@ -1058,6 +1067,7 @@ public sealed partial class PlayerViewModel : ObservableObject, IDisposable
 
     public void Dispose()
     {
+        _resolveCts?.Cancel();
         Win32.SetThreadExecutionState(Win32.ES_CONTINUOUS);
         _cadenceJob?.Cancel();
         _cleanTimer?.Stop();
@@ -1070,6 +1080,6 @@ public sealed partial class PlayerViewModel : ObservableObject, IDisposable
         Translation.GeminiTranslator.QuotaExhausted -= QueueQuotaNotice;
         // The WPF host window is destroyed immediately after this returns. Finish the
         // current screenshot transaction before tearing down its child renderer.
-        lock (_sampleGate) Mpv.Dispose();
+        lock (_sampleGate) { _gpuMeter.Dispose(); Mpv.Dispose(); }
     }
 }

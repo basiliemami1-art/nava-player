@@ -27,7 +27,7 @@
                 <Border Grid.Column="1" Width="46" Height="46" CornerRadius="13" Background="{Binding TileBrush}" BorderBrush="{Binding TileStroke}" BorderThickness="1"
                         HorizontalAlignment="Center" VerticalAlignment="Center" FlowDirection="LeftToRight">
                     <Grid>
-                        <TextBlock Text="{Binding Initial}" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource TextDim}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding Initial}" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource Text}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                         <Image Source="{Binding Logo}" Margin="6" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" />
                     </Grid>
                 </Border>
@@ -48,7 +48,7 @@
                         <TextBlock Text="{Binding CleanName}" Foreground="{DynamicResource Text}" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" c:Bidi.Auto="Right" />
                         <Border Grid.Column="1" CornerRadius="5" Padding="5,0,5,1" Margin="8,1,0,0" VerticalAlignment="Center" Background="{Binding QualityBrush}"
                                 Visibility="{Binding QualityVisibility}">
-                            <TextBlock Text="{Binding QualityText}" FontSize="9.5" FontWeight="Bold" Foreground="White" FlowDirection="LeftToRight" />
+                            <TextBlock Text="{Binding DisplayQuality}" FontSize="10.5" FontWeight="Bold" Foreground="White" FlowDirection="LeftToRight" />
                         </Border>
                         <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
                             <TextBlock Text="&#xE81C;" FontFamily="{StaticResource IconFont}" FontSize="11" Foreground="{DynamicResource Accent2}" Margin="7,2,0,0"
@@ -160,7 +160,7 @@
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <StackPanel Orientation="Horizontal">
+            <StackPanel x:Name="TvHeading" Orientation="Horizontal">
                 <Border Width="42" Height="42" CornerRadius="13" Background="{DynamicResource AccentGradient}" VerticalAlignment="Center">
                     <TextBlock Text="&#xE7F4;" FontFamily="{StaticResource IconFont}" FontSize="19" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" />
                 </Border>
@@ -194,6 +194,12 @@
                 <ColumnDefinition x:Name="TvSearchColumn" Width="320" />
             </Grid.ColumnDefinitions>
             <WrapPanel VerticalAlignment="Center">
+                <Button x:Name="FoldGroups" Style="{StaticResource SecondaryButton}" FontFamily="{StaticResource IconFont}" Content="&#xE700;" Click="OnFoldGroups" Padding="10,8" Margin="0,0,6,0" ToolTip="{l:T 'باز و بسته کردن گروه‌ها', 'Toggle channel groups'}"/>
+                <StackPanel x:Name="QuickGroups" Orientation="Horizontal">
+                    <Button Style="{StaticResource SecondaryButton}" Padding="10,8" Margin="0,0,6,0" FontFamily="{StaticResource IconFont}" Content="&#xE735;" Click="OnQuickGroup" Tag="fav" ToolTip="{l:T 'علاقه‌مندی‌ها', 'Favorites'}"/>
+                    <Button Style="{StaticResource SecondaryButton}" Padding="10,8" Margin="0,0,8,0" FontFamily="{StaticResource IconFont}" Content="&#xE81C;" Click="OnQuickGroup" Tag="recent" ToolTip="{l:T 'شبکه‌های اخیر', 'Recent channels'}"/>
+                </StackPanel>
+                <Button x:Name="CompactQuality" Style="{StaticResource SecondaryButton}" Content="{l:T 'کیفیت', 'Quality'}" Visibility="Collapsed" Click="OnTvQuality" Padding="10,8" Margin="0,0,6,0"/>
                 <Button x:Name="CompactTvPlay" Content="{l:T 'نمایش پخش', 'Show player'}" Style="{StaticResource SecondaryButton}" Click="OnCompactTvPlay" Visibility="Collapsed" Margin="0,0,8,0"/>
                 <RadioButton x:Name="TabLive" Style="{StaticResource Segment}" GroupName="tvtab" IsChecked="True" Checked="OnTab" Tag="live" ToolTip="{l:T 'شبکه‌ها و پیش‌نمایش زنده', 'Channels and live preview'}">
                     <StackPanel Orientation="Horizontal">
@@ -224,7 +230,7 @@
                       Visibility="Collapsed" ItemsSource="{Binding ItemsSource, ElementName=GroupList}"
                       SelectedItem="{Binding SelectedItem, ElementName=GroupList, Mode=TwoWay}" DisplayMemberPath="Name"
                       AutomationProperties.Name="{l:T 'گروه شبکه‌ها', 'Channel groups'}"/>
-            <TextBox x:Name="SearchBox" Grid.Column="1" MinHeight="38" Padding="12,8" Tag="{l:T 'جستجوی شبکه یا برنامه (مثلاً فوتبال)…', 'Search a channel or program (e.g. football)…'}" TextChanged="OnSearchChanged" c:Bidi.Auto="Right" />
+            <TextBox x:Name="SearchBox" Grid.Column="1" MinHeight="38" Padding="12,8" Tag="{l:T 'جستجوی شبکه یا برنامه (مثلاً فوتبال)…', 'Search channels or programs…'}" TextChanged="OnSearchChanged" c:Bidi.Auto="Right" />
         </Grid>
 
         <Grid Grid.Row="2">
@@ -282,7 +288,7 @@
             <Grid x:Name="LivePane" Grid.Column="1" Margin="12,0,0,0">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition x:Name="TvChannelsColumn" Width="*" MinWidth="300" />
-                    <ColumnDefinition x:Name="TvStageColumn" Width="470" />
+                    <ColumnDefinition x:Name="TvStageColumn" Width="1.7*" />
                 </Grid.ColumnDefinitions>
                 <Border CornerRadius="{DynamicResource Radius}" Background="{DynamicResource Bg2}" BorderBrush="{DynamicResource Stroke}" BorderThickness="1" Padding="6">
                     <Grid>
@@ -306,7 +312,7 @@
                     </Grid.RowDefinitions>
                     <!-- a wash of the picture's colour behind the whole stage -->
                     <Border x:Name="StageWash" Grid.RowSpan="4" IsHitTestVisible="False" Opacity="0" />
-                    <Grid x:Name="StageVideo" FlowDirection="LeftToRight" Margin="12,14,12,0" HorizontalAlignment="Center">
+                    <Grid x:Name="StageVideo" FlowDirection="LeftToRight" Margin="6,4,6,0" HorizontalAlignment="Center">
                         <!-- the light along the picture's edges: four soft lights around the picture in the middle -->
                         <Grid x:Name="AmbientLayer" Margin="-24,-18,-24,-30" IsHitTestVisible="False" Opacity="0">
                             <Grid.ColumnDefinitions>
@@ -324,6 +330,7 @@
                             <Grid>
                                 <!-- the native video window is placed over this slot -->
                                 <Border x:Name="PreviewSlot" Background="Black" />
+                                <Image x:Name="TuningFrame" Stretch="Uniform" Opacity="0.68" IsHitTestVisible="False" />
                                 <StackPanel x:Name="PreviewHint" VerticalAlignment="Center" HorizontalAlignment="Center">
                                     <TextBlock Text="&#xE768;" FontFamily="{StaticResource IconFont}" FontSize="30" Foreground="#55FFFFFF" HorizontalAlignment="Center" />
                                     <TextBlock x:Name="PreviewHintText" Text="{l:T 'روی یک شبکه کلیک کنید', 'Click a channel'}" Foreground="#99FFFFFF" FontSize="12.5" Margin="0,10,0,0" HorizontalAlignment="Center" FlowDirection="{x:Static l:L.Flow}" />
@@ -333,7 +340,7 @@
                     </Grid>
 
                     <!-- the channel -->
-                    <Grid Grid.Row="1" Margin="4,18,4,0">
+                    <Grid Grid.Row="1" Margin="4,10,4,0">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="*" />
@@ -348,7 +355,7 @@
                         <StackPanel Grid.Column="1" Margin="12,0,8,0" VerticalAlignment="Center">
                             <TextBlock x:Name="SelName" Style="{StaticResource H3}" FontSize="16.5" TextTrimming="CharacterEllipsis" c:Bidi.Auto="Right" />
                             <TextBlock x:Name="SelMeta" Style="{StaticResource Faint}" FontSize="11.5" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
-                            <TextBlock x:Name="ChannelHealthText" Style="{StaticResource Faint}" FontSize="10.5" TextWrapping="Wrap" Margin="0,4,0,0" />
+                            <TextBlock x:Name="ChannelHealthText" Foreground="{DynamicResource Accent2}" FontSize="12" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Margin="0,2,0,0" />
                         </StackPanel>
                         <Border Grid.Column="2" x:Name="LivePill" CornerRadius="9" Padding="9,3,10,4" VerticalAlignment="Center" Visibility="Collapsed">
                             <Border.Background>
@@ -365,12 +372,14 @@
                     </Grid>
 
                     <!-- actions: right under the channel, so a long programme card never pushes them out of sight -->
-                    <WrapPanel Grid.Row="2" Margin="0,12,0,0">
+                    <WrapPanel Grid.Row="2" Margin="0,8,0,0">
+                        <Button x:Name="TvQuality" Style="{StaticResource SecondaryButton}" Padding="10,8" Margin="0,0,6,6" Click="OnTvQuality" Content="{l:T 'کیفیت پخش', 'Quality'}" ToolTip="{l:T 'کیفیت و بافر پخش (Q)', 'Picture quality and buffer (Q)'}" />
+                        <Button Style="{StaticResource SecondaryButton}" Padding="10,8" Margin="0,0,6,6" Click="OnTvDetails" ToolTip="{l:T 'جزئیات پخش', 'Playback details'}" FontFamily="{StaticResource IconFont}" Content="&#xE946;" />
                         <Button Style="{StaticResource PrimaryButton}" Padding="16,8" Margin="0,0,8,6" Click="OnFullScreen"
                                 ToolTip="{l:T 'تمام‌صفحه (Enter یا دوبار کلیک). در پخش‌کننده: ↑↓ شبکهٔ بعد و قبل، عدد = شمارهٔ شبکه، Backspace شبکهٔ قبلی، Enter فهرست شبکه‌ها، I اطلاعات برنامه، A زبان صدا، V زیرنویس، Esc برگشت', 'Full screen (Enter or double-click). In the player: ↑↓ next and previous channel · number = channel number · Backspace previous channel · Enter channel list · I program info · A audio language · V subtitles'}">
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="&#xE740;" FontFamily="{StaticResource IconFont}" FontSize="12" VerticalAlignment="Center" />
-                                <TextBlock Text="{l:T 'تماشای تمام‌صفحه', 'Watch full screen'}" Margin="8,0,0,1" VerticalAlignment="Center" />
+                                <TextBlock Text="{l:T 'تمام‌صفحه', 'Full screen'}" Margin="8,0,0,1" VerticalAlignment="Center" />
                             </StackPanel>
                         </Button>
                         <Button x:Name="SelFav" Style="{StaticResource SecondaryButton}" Padding="11,8" Margin="0,0,6,6" Click="OnSelFavorite" ToolTip="{l:T 'علاقه‌مندی', 'Favorite'}">
@@ -396,7 +405,7 @@
                                     Padding="14,11,14,12" Visibility="Collapsed">
                                 <StackPanel>
                                     <DockPanel>
-                                        <TextBlock DockPanel.Dock="Left" x:Name="NowTime" Style="{StaticResource Faint}" FontSize="11.5" VerticalAlignment="Center" Margin="8,0,0,0" />
+                                        <TextBlock DockPanel.Dock="Left" x:Name="NowTime" Style="{StaticResource Faint}" FontSize="11.5" VerticalAlignment="Center" Margin="0,0,8,0" />
                                         <StackPanel Orientation="Horizontal">
                                             <Border Style="{StaticResource Chip}" Padding="7,1,7,2">
                                                 <TextBlock Text="{l:T 'اکنون', 'Now'}" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource AccentText}" />
@@ -460,6 +469,7 @@
                                        Text="{l:T 'برنامهٔ در حال پخش را بزنید تا ببینید، برنامهٔ گذشته از آرشیو پخش می‌شود، روی برنامهٔ بعدی بزنید تا هنگام شروع خبرتان کنیم', 'Click a program on air to watch it · past programs play from catch-up · click an upcoming one and we\'ll let you know when it starts'}" TextTrimming="CharacterEllipsis" />
                         </StackPanel>
                         <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Button x:Name="GuideZoom" Style="{StaticResource SecondaryButton}" Padding="9,7" Margin="0,0,6,0" Click="OnGuideZoom" Content="{l:T '۳ ساعت', '3 hours'}" ToolTip="{l:T 'روز و بزرگ‌نمایی جدول', 'Guide day and zoom'}"/>
                             <Button Style="{StaticResource SecondaryButton}" Padding="11,7" Click="OnGuideEarlier" ToolTip="{l:T 'زودتر', 'Earlier'}">
                                 <StackPanel Orientation="Horizontal">
                                     <TextBlock Text="&#xE76C;" FontFamily="{StaticResource IconFont}" FontSize="11" VerticalAlignment="Center" FlowDirection="LeftToRight" />

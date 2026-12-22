@@ -96,9 +96,9 @@ internal sealed class RenderBudget
         double spike = frame > 0 && p99Ms is double p ? p / frame : 0;
         // a change of filters rebuilds the renderer's shaders: the frames it drops then are not the load
         if (_settle > 0) { _settle--; outputDrops = 0; spike = 0; }
-        bool slow = load >= 0.82 || spike >= 1.25 || outputDrops >= 2;
+        bool slow = load >= 0.82 || spike >= 0.80 || outputDrops >= 2;
         _slow = slow ? _slow + 1 : 0;
-        _stable = !slow && load < 0.62 && spike < 0.9 && outputDrops == 0 ? _stable + 1 : 0;
+        _stable = !slow && load < 0.62 && spike < 0.72 && outputDrops == 0 ? _stable + 1 : 0;
         if (_slow >= 2 && (Level != Quality.Minimal || Starting))
         {
             // the first frames ran at the start-of-file level (the lowest one waits for real drops): with the

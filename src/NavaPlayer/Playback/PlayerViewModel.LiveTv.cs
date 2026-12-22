@@ -43,7 +43,7 @@ public sealed partial class PlayerViewModel
     /// <summary>Plays a channel with its list as the playlist.</summary>
     public void PlayChannels(IReadOnlyList<IptvChannel> channels, IptvChannel chosen)
     {
-        if (Playlist.Count == channels.Count && Playlist.Select(i => i.Channel?.Key).SequenceEqual(channels.Select(c => c.Key)))
+        if (Playlist.Count == channels.Count && Playlist.Select(i => i.Channel).SequenceEqual(channels))
         {
             var existing = Playlist.FirstOrDefault(i => i.Channel?.Key == chosen.Key);
             if (existing != null) { PlayItem(existing); return; }
@@ -240,14 +240,17 @@ public sealed partial class PlayerViewModel
     {
         _liveAt = -1;
         _channelLoadedAt = DateTime.UtcNow;
+        NoteTvPlaying(item);
+        RefreshGenre();
         _historyEntry = null; // a channel is not something to "continue watching"
         IptvService.MarkWorking(item.Channel!.Url);
         StartWatch(item.Channel);
         ApplyChannelTracks(item.Channel);
+        if (_tvLock != 0 && TvVariants.FirstOrDefault(t => t.Id == _tvLock) is { } locked) SwitchTvTrack(locked);
         UpdateChannelTitle();
         UpdateBannerTracks();
         if (BannerVisible) ShowBanner(item);
-        _programTimer ??= new DispatcherTimer(TimeSpan.FromSeconds(30), DispatcherPriority.Background, (_, _) => { UpdateChannelTitle(); UpdateChannelDetails(); }, _ui);
+        _programTimer ??= new DispatcherTimer(TimeSpan.FromSeconds(30), DispatcherPriority.Background, (_, _) => { UpdateChannelTitle(); UpdateChannelDetails(); RefreshGenre(); }, _ui);
         _programTimer.Start();
     }
 

@@ -1576,11 +1576,33 @@ internal static class Program
         tv.TuneChannel(source.Key, first.Key, false);
         Until(() => window.Vm.Current?.Channel?.Key == first.Key && window.Vm.HasMedia && !window.Vm.IsResolving, "TV plays a local test stream");
         var existing = window.Vm.Playlist.ToArray();
+        window.Vm.SetTvQuality(PlayerViewModel.HighestTvQuality);
+        Check(window.Vm.PreferHighestTv && SettingsService.Current.IptvHighestQuality, "Highest TV quality is saved as a preference");
+        tv.TuneChannel(source.Key, second.Key, false);
+        Until(() => window.Vm.Current?.Channel?.Key == second.Key && !window.Vm.IsResolving, "TV tunes another channel with highest selected");
+        Check(window.Vm.LockedTvTrack == PlayerViewModel.HighestTvQuality, "Highest quality follows channel changes");
+        window.Vm.SetTvQuality(0);
+        Check(!window.Vm.PreferHighestTv && window.Vm.LockedTvTrack == 0, "Auto TV quality clears the highest preference");
         tv.TuneChannel(source.Key, second.Key, false); tv.TuneChannel(source.Key, first.Key, false); Wait(500);
         Check(window.Vm.Current?.Channel?.Key == first.Key && ReferenceEquals(existing[0], window.Vm.Playlist[0]), "Fast channel selections coalesce without rebuilding the queue");
         Wait(3200); Shot(window, "tv-wide");
         Check(((TextBlock)tv.FindName("ChannelHealthText")).Text.Length > 0, "TV exposes active stream health");
+        Check(((FrameworkElement)tv.FindName("Stage")).ActualWidth > ((FrameworkElement)tv.FindName("ChannelList")).ActualWidth,
+            "TV preview column is larger than the channel list on desktop");
+        var fold = (Button)tv.FindName("FoldGroups");
+        var rail = (ColumnDefinition)tv.FindName("RailColumn");
+        fold.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); Wait(150);
+        Check(rail.ActualWidth > 0, "TV channel groups expand");
+        fold.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); Wait(150);
+        Check(rail.ActualWidth == 0, "TV channel groups collapse");
+        window.Vm.SetTvBuffer(0);
+        Check(window.Vm.Mpv.GetDouble("cache-secs") == 3, "Low latency changes the current channel cache");
+        window.Vm.SetTvBuffer(2);
+        Check(window.Vm.Mpv.GetDouble("demuxer-readahead-secs") == 20, "Stable mode extends read-ahead");
+        window.Vm.SetTvBuffer(1);
+        Check(window.Vm.Mpv.GetDouble("cache-secs") == 8, "Balanced buffer restored");
         window.Width = 740; window.Height = 520; Shot(window, "tv-compact");
+        Check(((FrameworkElement)tv.FindName("CompactQuality")).IsVisible, "Compact TV retains quality controls");
         Check(((FrameworkElement)tv.FindName("LivePane")).ActualWidth < window.ActualWidth, "Compact TV channel list fits the window");
         window.Width = 1280; window.Height = 800;
         window.ShowPage("player"); window.Vm.Stop();
@@ -1603,5 +1625,63 @@ internal static class Program
         window.Vm.SetVideoChoice("low");
         Check(stalled.MaxHeight == 480, "Explicitly choosing the current format pins the viewer's quality");
         window.Vm.Stop(); Wait(400);
+        var silent = PlaylistItem.FromUrl(server.Url + "?silent", "Silent connection");
+        window.Vm.PlayItem(silent);
+        Until(() => window.Vm.HasMedia && !window.Vm.IsResolving && window.Vm.Current == silent, "A link opens before its connection goes silent");
+        Until(() => window.Vm.IsReconnecting, "A silent connection is noticed", 60000);
+        double stopped = window.Vm.Position;
+        Until(() => !window.Vm.IsReconnecting && !window.Vm.IsResolving && !window.Vm.IsBuffering && window.Vm.Position > stopped + 1,
+            "Playback goes on from the same moment over a new connection", 30000);
+        Check(stopped > 0 && window.Vm.ErrorText.Length == 0, "A silent connection shows no error");
+        window.Vm.Stop(); Wait(300);
+        // A site that caps each connection below what the film needs.
+        var slow = PlaylistItem.FromUrl(server.Url + "?slow", "Slow connections");
+        window.Vm.PlayItem(slow, 1);
+        Until(() => window.Vm.HasMedia && !window.Vm.IsResolving && window.Vm.Current == slow, "A film opens from a site with slow connections", 30000);
+        server.SlowRate = new FileInfo(sample).Length / window.Vm.Duration * 0.6;
+        Until(() => window.Vm.IsParallelDownload, "A connection slower than the film is noticed", 60000);
+        Until(() => window.Vm.HasMedia && !window.Vm.IsResolving && !window.Vm.IsBuffering, "The film goes on over several connections", 30000);
+        double resumed = window.Vm.Position;
+        // Opening again decodes from the key frame before that moment, up to 8 s of film; only then is the pace measured.
+        Until(() => window.Vm.Position > resumed + 1, "The picture moves again after the switch", 20000);
+        double moving = window.Vm.Position;
+        Until(() => window.Vm.Position > moving + 8, "Several connections keep up with the film", 14000);
+        Check(window.Vm.ErrorText.Length == 0 && resumed > 5, "The switch keeps the place in the film");
+        window.Vm.Stop(); Wait(300);
+        LiveOutage(window, sample);
+        var monitor = PlayerViewModel.MonitorText("Film", 480, 1080, 26, 6.3);
+        Check(L.En ? monitor == "Film · 480p → 1080p · GPU 26% · P99 6.3 ms"
+                : !monitor.Contains('·') && monitor.Contains(Fa.Num(480) + "p ← " + Fa.Num(1080) + "p"),
+            "Picture monitor keeps every number with its unit");
+    }
+
+    /// <summary>A station with several feeds must come back after the connection was away for all of them.</summary>
+    private static void LiveOutage(MainWindow window, string sample)
+    {
+        var up = new LocalMediaServer(sample);
+        int port = up.Port;
+        try
+        {
+            IptvChannel Feed(string name, int i, string id) => new() { Name = name, TvgId = id, Group = "News", Number = i + 1, Url = up.Url + "?feed=" + id + i };
+            var feeds = new[] { "Station FHD", "Station HD", "Station SD" }.Select((n, i) => Feed(n, i, "news")).ToArray();
+            window.Vm.PlayChannels(feeds, feeds[0]);
+            Until(() => window.Vm.HasMedia && !window.Vm.IsResolving && window.Vm.Current?.Channel == feeds[0], "A station with several feeds plays");
+            var playing = window.Vm.Current!;
+            up.Dispose();
+            window.Vm.PlayItem(playing);
+            Until(() => window.Vm.IsReconnecting, "With every feed unreachable the player waits and reconnects", 30000);
+            Check(window.Vm.ErrorText.Length == 0, "A lost connection is not reported as a dead channel");
+            up = new LocalMediaServer(sample, port);
+            Until(() => window.Vm.HasMedia && !window.Vm.IsResolving && !window.Vm.IsReconnecting && window.Vm.Current == playing,
+                "The interrupted feed plays again when the connection returns", 30000);
+            window.Vm.Stop(); Wait(300);
+            up.Dispose();
+            var dead = Feed("Dead station", 0, "dead");
+            window.Vm.PlayChannels([dead], dead);
+            Until(() => window.Vm.ErrorText.Length > 0, "A channel that never played still reports that it is unavailable", 30000);
+            Check(!window.Vm.IsReconnecting, "An unavailable channel is not retried forever");
+            window.Vm.Stop(); Wait(300);
+        }
+        finally { up.Dispose(); }
     }
 }

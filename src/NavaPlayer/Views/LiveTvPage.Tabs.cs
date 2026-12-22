@@ -33,7 +33,7 @@ public partial class LiveTvPage
         CategoryList.Visibility = library ? Visibility.Visible : Visibility.Collapsed;
         DetailPanel.Visibility = Visibility.Collapsed;
         SearchBox.Text = "";
-        SearchBox.Tag = library ? L.T("جستجوی فیلم یا سریال…", "Search a movie or series…") : L.T("جستجوی شبکه یا برنامه (مثلاً فوتبال)…", "Search a channel or program (e.g. football)…");
+        SearchBox.Tag = library ? L.T("جستجوی فیلم یا سریال…", "Search a movie or series…") : L.T("جستجوی شبکه یا برنامه (مثلاً فوتبال)…", "Search channels or programs…");
         _window.RequestVideoSync();
         UpdateAmbientSampling();
         if (library) _ = LoadLibraryAsync(false);

@@ -145,7 +145,13 @@ public sealed partial class PlayerViewModel
     }
 
     /// <summary>The video's transfer (pq/hlg = HDR) and what mpv presents to the screen: HDR shown as SDR is tone-mapped.</summary>
-    private void OnSourceGamma(string gamma) { _sourceGamma = gamma; UpdateToneMapped(); }
+    private void OnSourceGamma(string gamma)
+    {
+        bool wasHdr = CurrentScene == Scene.Hdr;
+        _sourceGamma = gamma;
+        UpdateToneMapped();
+        if (wasHdr != (CurrentScene == Scene.Hdr)) SchedulePictureQuality();
+    }
 
     private void OnTargetGamma(string? gamma) { _targetGamma = gamma ?? ""; UpdateToneMapped(); SchedulePictureQuality(); }
 
@@ -154,7 +160,7 @@ public sealed partial class PlayerViewModel
         bool mapped = _sourceGamma is "pq" or "hlg" && _targetGamma.Length > 0 && _targetGamma is not ("pq" or "hlg");
         if (mapped == _hdrToneMapped) return;
         _hdrToneMapped = mapped;
-        if (mapped) Log.Info($"smart picture: HDR ({_sourceGamma}) shown on an SDR screen ({_targetGamma}), tone mapping with contrast recovery");
+        if (mapped) Log.Info($"smart picture: HDR ({_sourceGamma}) shown on an SDR screen ({_targetGamma}), tone mapping");
         UpdateSmartPicture();
     }
 

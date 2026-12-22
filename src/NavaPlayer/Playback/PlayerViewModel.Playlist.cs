@@ -314,6 +314,7 @@ public sealed partial class PlayerViewModel
         StopPersian();
         CommitWatch();
         if (_current != null) _current.IsCurrent = false;
+        ResetTvQuality(item);
         if (item.Channel != null) OnTuningChannel(item);
         if (_current != item)
         {
@@ -335,7 +336,7 @@ public sealed partial class PlayerViewModel
 
         // Resume point from history (only when not explicitly given)
         _resumeEntry = null;
-        if (startAt == null && SettingsService.Current.ResumePlayback)
+        if (item.Channel == null && startAt == null && SettingsService.Current.ResumePlayback)
         {
             var h = HistoryService.Find(item.Source) ?? MediaProgressStore.Find(item.Source);
             if (h != null && h.Position > 10 && !h.IsFinished)
@@ -348,9 +349,24 @@ public sealed partial class PlayerViewModel
 
         _pendingStart = startAt;
         var opts = new List<(string, string)>();
+        if (TemporalClean && item.Kind == MediaKind.File && SettingsService.Current.HwDec != "no")
+            opts.Add(("hwdec", "auto-copy"));
         if (startAt is > 0) opts.Add(("start", startAt.Value.ToString("0.###", CultureInfo.InvariantCulture)));
         // a live channel: a small memory cache (a few minutes to pause and rewind), not the films' disk cache; it is RAM, so no more
-        if (item.Channel != null) { opts.Add(("cache", "yes")); opts.Add(("demuxer-max-bytes", "48MiB")); opts.Add(("demuxer-max-back-bytes", "96MiB")); }
+        if (item.Channel != null)
+        {
+            opts.Add(("cache", "yes"));
+            opts.Add(("demuxer-max-bytes", "48MiB"));
+            opts.Add(("demuxer-max-back-bytes", "96MiB"));
+            if (Mpv.GetString("options/flatten-editions") != null) opts.Add(("flatten-editions", "yes"));
+            opts.AddRange(TvCacheOptions());
+            if (SettingsService.Current.IptvBufferMode == 2) opts.Add(("cache-pause-initial", "yes"));
+            // FFmpeg counts backwards from the playlist edge. The server may expose fewer segments.
+            if (Uri.TryCreate(item.Source, UriKind.Absolute, out var address) &&
+                address.AbsolutePath.EndsWith(".m3u8", StringComparison.OrdinalIgnoreCase) &&
+                SettingsService.Current.IptvBufferMode is 0 or 2)
+                opts.Add(("demuxer-lavf-o", SettingsService.Current.IptvBufferMode == 0 ? "live_start_index=-2" : "live_start_index=-6"));
+        }
         else if (item.Kind != MediaKind.File) AddStreamCacheOptions(opts);
         if (item.Channel is { } ch && item.Resolved == null)
         {
@@ -360,7 +376,7 @@ public sealed partial class PlayerViewModel
         }
 
         string target = item.Source;
-        if (item.Kind != MediaKind.File && !LooksDirect(item.Source))
+        if (item.Kind != MediaKind.File && (item.Channel == null || item.Resolved != null || item.Kind == MediaKind.YouTube) && !LooksDirect(item.Source))
         {
             // A download page the open-link dialog already read: straight to its links.
             if (item.Resolved == null && PageLinkFinder.Cached(item.Source) is { Links.Count: > 0 } known)
@@ -458,6 +474,29 @@ public sealed partial class PlayerViewModel
         IsResolving = item.Kind != MediaKind.File;
         if (IsResolving) ResolvingText = _reopenText ?? L.T("در حال اتصال…", "Connecting…");
         _reopenText = null;
+        if (item.Channel is { } station && _nativeOnly != item && item.Resolved == null &&
+            string.IsNullOrEmpty(station.UserAgent) && string.IsNullOrEmpty(station.Referer) &&
+            Uri.TryCreate(target, UriKind.Absolute, out var master) && master.AbsolutePath.EndsWith(".m3u8", StringComparison.OrdinalIgnoreCase))
+        {
+            var feed = await ContinuousHls.Open(master, _tvLock, SettingsService.Current.IptvBufferMode, cts.Token);
+            if (cts.IsCancellationRequested || cts != _resolveCts) return;
+            if (feed != null)
+            {
+                _continuous = feed;
+                target = feed.Address;
+                opts.RemoveAll(p => p.Item1 == "demuxer-lavf-o");
+                opts.Add(("demuxer-lavf-format", "mpegts"));
+                opts.Add(("http-proxy", ""));
+            }
+        }
+        if (_parallel is { Failed: true } && Uri.TryCreate(item.Source, UriKind.Absolute, out var refused)) _slowHosts.Remove(refused.Authority);
+        _parallel = null;
+        if (await OpenParallel(item, target, cts.Token) is { } several)
+        {
+            target = several;
+            opts.Add(("http-proxy", ""));
+        }
+        if (cts.IsCancellationRequested || cts != _resolveCts) return;
         var optString = string.Join(",", opts.Select(o => o.Item1 + "=" + Escape(o.Item2)));
         _loadRequestedAt = Environment.TickCount64;
         Log.Info($"loadfile {item.Kind}");

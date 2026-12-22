@@ -513,6 +513,12 @@
                                 <TextBlock Text="AI" FontSize="10" FontWeight="Bold" Foreground="White" />
                             </Border>
                         </StackPanel>
+                        <TextBlock Style="{StaticResource PanelTitle}" Text="{l:T 'پروفایل تصویر', 'Picture profile'}" />
+                        <ComboBox ItemsSource="{Binding ProfileNames}" SelectedIndex="{Binding VideoProfile, Mode=TwoWay}" MinHeight="38"
+                                  AutomationProperties.Name="{l:T 'پروفایل تصویر', 'Picture profile'}"/>
+                        <TextBlock Style="{StaticResource PanelHint}" Text="{Binding PictureMonitor}" TextWrapping="Wrap" Foreground="{DynamicResource Accent2}" Margin="0,6,0,6"/>
+                        <CheckBox Style="{StaticResource PanelSwitch}" Content="{l:T 'کاهش نویز چندفریمی (آزمایشی)', 'Temporal denoise (experimental)'}" IsChecked="{Binding TemporalClean}"/>
+                        <TextBlock Style="{StaticResource PanelHint}" Text="{Binding TemporalStatus}" TextWrapping="Wrap" Margin="0,2,0,10" />
                         <!-- smart picture: the fixes applied by themselves to this video -->
                         <Border CornerRadius="10" Padding="10,8" Margin="0,0,0,10" Background="#1A34D399" BorderBrush="#3334D399" BorderThickness="1"
                                 Visibility="{Binding SmartPictureState, Converter={StaticResource NullToVis}}">

@@ -39,6 +39,11 @@ public sealed partial class PlayerViewModel
     {
         get
         {
+            if (IsChannelMode && HasTvVariants)
+                return new[] { new QualityOption("tv:0", L.T("خودکار", "Auto"), "", LockedTvTrack == 0),
+                    new QualityOption("tv:-1", L.T("بالاترین کیفیت", "Highest quality"), TvVariants[^1].Height + "p", LockedTvTrack == HighestTvQuality) }
+                    .Concat(TvVariants.Reverse().Select(t => new QualityOption("tv:" + t.Id, t.Height + "p",
+                        t.HlsRate > 0 ? Fa.Num(t.HlsRate / 1e6, "0.##") + " Mbps" : "", LockedTvTrack == t.Id))).ToList();
             if (Streams is not { } r || r.VideoChoices.Count < 2) return Array.Empty<QualityOption>();
             var current = CurrentVideo(r);
             double audioKbps = CurrentAudio(r)?.Kbps is > 0 and var k ? k : 128;
@@ -81,6 +86,13 @@ public sealed partial class PlayerViewModel
     private void UpdateStreamChoices()
     {
         var r = Streams;
+        if (HasMedia && IsChannelMode && HasTvVariants)
+        {
+            HasStreamChoices = true;
+            QualityLabel = TvVariants.FirstOrDefault(t => t.IsSelected)?.Height is int h ? h + "p" : L.T("کیفیت", "Quality");
+            OnPropertyChanged(nameof(QualityOptions));
+            return;
+        }
         HasStreamChoices = r != null && (r.VideoChoices.Count > 1 || r.AudioChoices.Count > 1);
         QualityLabel = r == null ? "" : CurrentVideo(r) is { } c ? ShortQuality(c.Height, c.Hdr) : r.PlayingHeight > 0 ? ShortQuality(r.PlayingHeight, r.PlayingHdr) : "";
         OnPropertyChanged(nameof(QualityOptions));
@@ -99,6 +111,8 @@ public sealed partial class PlayerViewModel
 
     public void SetVideoChoice(string formatId)
     {
+        if (IsChannelMode && formatId.StartsWith("tv:", StringComparison.Ordinal) &&
+            long.TryParse(formatId.AsSpan(3), out long id)) { SetTvQuality(id); return; }
         var item = _current;
         if (Streams is not { } r || item == null || r.VideoChoices.FirstOrDefault(v => v.FormatId == formatId) is not { } c) return;
         item.MaxHeight = c.Height;

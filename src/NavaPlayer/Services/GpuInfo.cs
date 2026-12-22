@@ -14,6 +14,12 @@ public static class GpuInfo
         try
         {
             using var factory = DXGI.CreateDXGIFactory1<IDXGIFactory1>();
+            if (MainWindow.IsTestMode && Environment.GetEnvironmentVariable("NAVA_TEST_ADAPTER") is { Length: > 0 } requested)
+            {
+                for (uint i = 0; factory.EnumAdapters1(i, out var candidate).Success; i++)
+                    using (candidate)
+                        if (candidate.Description1.Description == requested) return requested;
+            }
             if (factory.EnumAdapters1(0, out var adapter).Success)
             {
                 using (adapter) return adapter.Description1.Description;

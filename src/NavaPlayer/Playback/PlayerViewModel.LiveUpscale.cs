@@ -82,7 +82,12 @@ public sealed partial class PlayerViewModel
     {
         double srcW = playing ? Mpv.GetDouble("video-params/w") ?? 0 : 0, srcH = playing ? Mpv.GetDouble("video-params/h") ?? 0 : 0;
         double outW = Mpv.GetDouble("osd-dimensions/w") ?? 0, outH = Mpv.GetDouble("osd-dimensions/h") ?? 0;
-        var (net, why) = LiveUpscaler.Choose(LiveUpscale, playing && !IsAudioOnly, level, !Lightened(RenderBudget.Shed.LiveOff),
+        // Keep the lightweight chain on one continuous TV input. Attaching it when
+        // the startup budget expires causes a cold shader compile in mid-playback.
+        // A measured overload (explicit LiveOff or Minimal) always wins.
+        bool startLight = _continuous != null && Adaptive && level == "eco" &&
+            _budget.Has(RenderBudget.Shed.Balanced, exact: true) && !_budget.Has(RenderBudget.Shed.LiveOff, exact: true);
+        var (net, why) = LiveUpscaler.Choose(LiveUpscale, playing && !IsAudioOnly, level, startLight || !Lightened(RenderBudget.Shed.LiveOff),
             hdrSource || _trueHdrActive, CartoonActive || cfl, VsrActive, srcW, srcH, outW, outH, RestoreUsesNet,
             lighten: Lightened(RenderBudget.Shed.LiveLight));
 

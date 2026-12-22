@@ -61,8 +61,15 @@ if ($Stage -in "package", "all") {
         Copy-Item (Join-Path $app "*") $folder -Recurse
         Copy-Item (Join-Path $Root "installer\THIRD-PARTY-NOTICES.txt") $folder
         if (Test-Path $zip) { Remove-Item $zip -Force }
-        Add-Type -AssemblyName System.IO.Compression.FileSystem
-        [IO.Compression.ZipFile]::CreateFromDirectory($zipRoot, $zip, [IO.Compression.CompressionLevel]::Optimal, $false)
+        Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
+        $archive = [IO.Compression.ZipFile]::Open($zip, [IO.Compression.ZipArchiveMode]::Create)
+        try {
+            foreach ($item in Get-ChildItem -LiteralPath $zipRoot -File -Recurse | Sort-Object FullName) {
+                $entryName = $item.FullName.Substring($zipRoot.Length + 1).Replace('\', '/')
+                [void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile($archive, $item.FullName, $entryName, [IO.Compression.CompressionLevel]::Optimal)
+            }
+        }
+        finally { $archive.Dispose() }
     }
     finally { Remove-Item $zipRoot -Recurse -Force -ErrorAction SilentlyContinue }
 

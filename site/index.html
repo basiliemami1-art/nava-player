@@ -25,7 +25,7 @@
 <meta property="og:image:height" content="640">
 <meta property="og:image:alt" content="Nava Player: watch without language barriers. A bilingual subtitle over a night scene.">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="preload" href="fonts/vazirmatn-bold.woff" as="font" type="font/woff" crossorigin media="(prefers-reduced-data: no-preference)">
+<link rel="preload" href="fonts/vazirmatn-bold.woff" as="font" type="font/woff" crossorigin media="not all and (prefers-reduced-data: reduce)">
 <link rel="stylesheet" href="style.css">
 <script>
   // before the first paint: the visitor's language and skin, so the page doesn't flash
@@ -125,6 +125,8 @@
   </a>
   <nav class="bar-nav" aria-label="Sections" data-i18n-attr="aria-label:navLabel">
     <a href="#try" data-i18n="navTry">Try it</a>
+    <a href="#picture" data-i18n="navPicture">Picture</a>
+    <a href="#iptv">IPTV</a>
     <a href="#tour" data-i18n="navTour">Tour</a>
     <a href="#privacy" data-i18n="navPrivacy">Privacy</a>
     <a href="#download" data-i18n="navDownload">Install options</a>
@@ -151,8 +153,10 @@
 <!-- Cinema cover and live language sampler -->
 <section class="hero" aria-labelledby="heroTitle">
   <picture class="scene" aria-hidden="true">
-    <source media="(max-width:760px)" srcset="img/crossing-mobile.avif">
-    <img src="img/crossing.avif" width="1920" height="820" fetchpriority="high" alt="">
+    <source media="(max-width:760px)" type="image/avif" srcset="img/crossing-mobile.avif">
+    <source media="(max-width:760px)" type="image/webp" srcset="img/crossing-mobile.webp">
+    <source type="image/avif" srcset="img/crossing.avif">
+    <img src="img/crossing.webp" width="1920" height="820" fetchpriority="high" alt="">
   </picture>
   <div class="hero-inner">
     <div class="pitch">
@@ -168,6 +172,11 @@
         <span data-i18n="heroTour">Watch tour · 2 min</span>
       </button>
     </div>
+      <div class="quick-views">
+        <a href="#picture" data-i18n="seeDetail">Before and after</a>
+        <a href="#iptv" data-i18n="seeLive">Live TV</a>
+        <button type="button" data-copy-download data-i18n="copyWindows">Copy Windows link</button>
+      </div>
       <p class="fine"><span data-version></span> &nbsp;·&nbsp; <span data-i18n="heroFine">Windows 10 / 11 · 64-bit</span></p>
     </div>
     <div class="subs">
@@ -185,6 +194,64 @@
   </div>
 </section>
 
+<section class="section feature-section" id="picture" aria-labelledby="picture-title">
+  <div class="wrap feature-grid">
+    <div class="feature-copy">
+      <span class="feature-kicker" dir="ltr">NAVA &nbsp; / &nbsp; 01</span>
+      <h2 id="picture-title" data-i18n="sharpTitle">Look closer at the rock face</h2>
+      <p data-i18n="sharpText">Move the divider to compare the same frame with live upscaling off and on. Both sides start with the same 480p video.</p>
+      <div class="feature-links">
+        <button class="btn btn--primary" data-open-tour="54.4" type="button" data-i18n="upChapter">Picture tour · 0:54</button>
+        <a href="media/comparison/yosemite.mp4" data-i18n="motionSample">Watch in motion ↗</a>
+      </div>
+      <details class="compat">
+        <summary data-i18n="gpuTable">Which settings suit my GPU?</summary>
+        <table><thead><tr><th data-i18n="cardType">Hardware</th><th data-i18n="suggest">Suggested starting point</th></tr></thead>
+        <tbody><tr><td>NVIDIA RTX</td><td data-i18n="gpuNv">RTX Video with compatible drivers</td></tr>
+        <tr><td>Intel</td><td data-i18n="gpuI">Intel VSR on supported models</td></tr>
+        <tr><td>AMD / Intel / NVIDIA</td><td data-i18n="gpuAll">FSRCNNX with Krig, or lighter RAVU for higher frame rates</td></tr>
+        <tr><td data-i18n="battery">Battery power</td><td data-i18n="gpuLow">Auto or Light, without temporal denoise</td></tr></tbody></table>
+        <p data-i18n="gpuHint">Availability depends on decoding, the driver and the source. Check the active mode in the Picture panel.</p>
+      </details>
+    </div>
+    <figure class="inspect">
+      <div class="wipe" dir="ltr" data-wipe>
+        <div class="compare-half enhanced"><img src="media/comparison/waterfall.webp" loading="lazy" alt=""></div>
+        <div class="compare-half original"><img src="media/comparison/waterfall.webp" loading="lazy" alt=""></div>
+        <span class="side-tag before" data-i18n="before">Original</span>
+        <span class="side-tag after" data-i18n="after">Enhanced</span>
+        <div class="splitter" aria-hidden="true"><span>↔</span></div>
+        <input type="range" min="0" max="100" value="49" data-i18n-attr="aria-label:wipeLabel" aria-label="Original frame coverage" data-compare>
+      </div>
+      <figcaption><a href="https://commons.wikimedia.org/wiki/File:Bridalveil_Falls_from_Valley_View_Yosemite_CA_2023-07-13_18-05-30_1.webm">Bridalveil Fall · G. Edward Johnson</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>
+        <span data-i18n="sampleNote">Matched crops from Nava 2.2.0 for a visual comparison. Processing speed depends on your device.</span></figcaption>
+    </figure>
+  </div>
+</section>
+<section class="section feature-section live-feature" id="iptv" aria-labelledby="tv-title">
+  <div class="wrap feature-grid">
+    <figure class="channel-preview">
+      <a href="media/images/live-240.jpg" data-tv-shot><img loading="lazy" width="1350" height="900" src="media/images/live-240.jpg" alt="Nava TV preview" data-i18n-attr="alt:tvAlt"></a>
+      <figcaption data-i18n="tvSample">Nava 2.4 preview with a sample playlist and guide. Bring your own authorized streams.</figcaption>
+    </figure>
+    <div class="feature-copy">
+      <span class="feature-kicker" dir="ltr">NAVA &nbsp; / &nbsp; 02 &nbsp; · &nbsp; IPTV</span>
+      <h2 id="tv-title" data-i18n="liveTitle">Your channels, one guide</h2>
+      <p data-i18n="liveText">Choose a channel, check what comes next, or set a reminder. Add an M3U playlist or an Xtream account to get started.</p>
+      <div class="tv-tabs" role="group" aria-label="TV preview" data-i18n-attr="aria-label:tvAlt">
+        <button type="button" aria-pressed="true" data-screen="live" data-i18n="liveTab">Channels</button>
+        <button type="button" aria-pressed="false" data-screen="guide" data-i18n="guideTab">Guide</button>
+      </div>
+      <p data-i18n="tvQuality">Press Q to choose Auto, Highest quality or a fixed resolution. On compatible live HLS feeds, Nava switches at the next segment and plays the frames already buffered.</p>
+      <details class="compat" data-tv-help>
+        <summary data-i18n="tvHelpTitle">How do I keep the highest quality?</summary>
+        <p data-i18n="tvHelp">Choose Highest quality in Nava 2.4.1. Nava remembers it across channels and restarts. If your connection slows down, playback may pause. Choose Auto to let Nava lower the resolution again.</p>
+        <p data-i18n="tvDelay">For channels with multiple resolutions, a change appears after buffered video plays. Choose 3 seconds for lower delay, 8 for balance or 20 for a less stable connection.</p>
+      </details>
+      <div class="feature-links"><button data-open-tour="78.4" class="btn btn--ghost" type="button" data-i18n="tvChapter">Live TV tour · 1:18</button></div>
+    </div>
+  </div>
+</section>
 <!-- ============================================================ try it -->
 <section class="section try" id="try" aria-labelledby="tryTitle">
   <div class="wrap">
@@ -200,7 +267,9 @@
           <span class="player-file">The Quiet Valley.mp4</span>
         </div>
         <div class="player-stage">
-          <img class="dusk" src="img/valley.avif" alt="" loading="lazy" width="1568" height="882">
+          <picture><source type="image/avif" srcset="img/valley.avif">
+            <img class="dusk" src="img/valley.webp" alt="" loading="lazy" width="1568" height="882">
+          </picture>
           <div class="player-subs" aria-live="polite">
             <p class="psub psub--orig" data-psub-orig lang="es"></p>
             <p class="psub psub--main" data-psub-main></p>

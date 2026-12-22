@@ -61,8 +61,8 @@ public partial class LiveTvPage
         return new DateTime(n.Year, n.Month, n.Day, n.Hour, n.Minute >= 30 ? 30 : 0, 0).AddMinutes(-30);
     }
 
-    private void OnGuideEarlier(object sender, RoutedEventArgs e) => MoveGuide(-90);
-    private void OnGuideLater(object sender, RoutedEventArgs e) => MoveGuide(90);
+    private void OnGuideEarlier(object sender, RoutedEventArgs e) => MoveGuide(-GuideMinutes / 2);
+    private void OnGuideLater(object sender, RoutedEventArgs e) => MoveGuide(GuideMinutes / 2);
     private void OnGuideNow(object sender, RoutedEventArgs e) { _gStart = GuideNowStart(); RefreshGuideGrid(); }
 
     private void MoveGuide(double minutes)

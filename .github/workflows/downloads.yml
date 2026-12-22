@@ -27,7 +27,14 @@ jobs:
           set -eo pipefail
           gh api "repos/$GITHUB_REPOSITORY/releases/latest" | python3 .github/scripts/downloads.py
           git add README.md docs/lang/*.md
-          if ! git diff --cached --quiet; then
-            git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Refresh Windows downloads"
-            git push origin HEAD:main
+          if git diff --cached --quiet; then
+            echo "The download links already match the latest release." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
           fi
+          # main accepts only commits whose checks passed, so the change waits on a branch for a pull request.
+          branch=refresh-downloads
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Refresh Windows downloads"
+          git push --force origin "HEAD:refs/heads/$branch"
+          url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/main...$branch?expand=1"
+          echo "::notice title=Download links::Open the pull request: $url"
+          echo "The new links are on \`$branch\`. [Open the pull request]($url)." >> "$GITHUB_STEP_SUMMARY"

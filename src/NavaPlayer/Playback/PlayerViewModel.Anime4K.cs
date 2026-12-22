@@ -77,7 +77,7 @@ public sealed partial class PlayerViewModel
 
     private static string ModeLabel(string mode) => mode switch { "N" => "ArtCNN", "ND" => "ArtCNN+\u200E", _ => mode }; // LRM: the plus stays after the name in right-to-left text
 
-    private bool IsAnimation => MediaInfo?.Genres.Any(g => g.Contains("Anim", StringComparison.OrdinalIgnoreCase)) == true;
+    private bool IsAnimation => (IsChannelMode ? ChannelGenre == Scene.Animation : MediaInfo?.Genres.Any(g => g.Contains("Anim", StringComparison.OrdinalIgnoreCase)) == true);
 
     /// <summary>Runs when a file opens, when recognition finishes and when the choice changes.</summary>
     private void ApplyAnime4K()

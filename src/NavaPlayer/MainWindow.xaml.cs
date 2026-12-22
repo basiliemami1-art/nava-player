@@ -287,7 +287,7 @@ public partial class MainWindow : Window
                 // the TV page's preview: the channel plays beside the list
                 var c = ToClient(hwnd, tv);
                 int radius = (int)Math.Round(12 * VisualTreeHelper.GetDpi(this).DpiScaleX);
-                _videoHost.Place(c.X, c.Y, c.W, c.H, video, radius, allCorners: true);
+                _videoHost.Place(c.X, c.Y, c.W, c.H, video && !LiveTv.HoldingPreview, radius, allCorners: true);
             }
             else if (onMini && TryScreenRect(MiniVideoSlot, out var m))
             {

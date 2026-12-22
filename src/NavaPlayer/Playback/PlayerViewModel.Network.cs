@@ -47,7 +47,7 @@ public sealed partial class PlayerViewModel
     private PlaylistItem? _openRetryItem;
     private int _openRetries;
     private int _reconnects;
-    private DateTime _firstReconnectAt;
+    private DateTime _firstReconnectAt, _lastReconnectAt, _networkLoadedAt;
     private bool _announceReconnected;
     private DispatcherTimer? _reconnectTimer;
 
@@ -157,8 +157,9 @@ public sealed partial class PlayerViewModel
 
     private async Task RetryLaterAsync(PlaylistItem item, TimeSpan delay, double? startAt)
     {
+        var original = _resolveCts;
         await Task.Delay(delay);
-        if (_current != item) return;
+        if (_current != item || original != _resolveCts || original?.IsCancellationRequested == true) return;
         PlayItem(item, startAt);
     }
 
@@ -174,12 +175,16 @@ public sealed partial class PlayerViewModel
         if (!premature) return false;
         // Without a logged failure only a clearly early end counts (some servers just close the socket).
         if (!IsLive && !Recent(_lastDropAt, 600) && !(Duration > 0 && Position < Duration - 120)) return false;
+        if (TryTvBackup()) return true;
         return ScheduleReconnect(item, "end of stream at " + Position.ToString("0", CultureInfo.InvariantCulture) + "s");
     }
 
     private bool ScheduleReconnect(PlaylistItem item, string why)
     {
-        if (!Recent(_firstReconnectAt, 600)) { _firstReconnectAt = DateTime.UtcNow; _reconnects = 0; }
+        // Tries are counted per interruption: a film that played on for a while after the last one starts afresh.
+        bool playedOn = _networkLoadedAt > _lastReconnectAt && !Recent(_networkLoadedAt, 60);
+        if (playedOn || !Recent(_firstReconnectAt, 600)) { _firstReconnectAt = DateTime.UtcNow; _reconnects = 0; }
+        _lastReconnectAt = DateTime.UtcNow;
         if (_reconnects >= MaxReconnects)
         {
             Log.Warn("network: giving up reconnecting (" + why + ")");
@@ -197,18 +202,83 @@ public sealed partial class PlayerViewModel
         _reconnectTimer ??= new DispatcherTimer(DispatcherPriority.Background, _ui);
         _reconnectTimer.Stop();
         _reconnectTimer.Interval = delay;
+        var from = _current; // another feed of the same station may have been tried last
         EventHandler? tick = null;
         tick = (_, _) =>
         {
             _reconnectTimer.Stop();
             _reconnectTimer.Tick -= tick;
-            if (_current != item || !IsReconnecting) return;
+            if (_current != from || !IsReconnecting) return;
+            if (from != item) _automaticBackup = item;
             _announceReconnected = true;
             PlayItem(item, at);
         };
         _reconnectTimer.Tick += tick;
         _reconnectTimer.Start();
         return true;
+    }
+
+    private readonly StreamWatchdog _watchdog = new();
+
+    /// <summary>A connection that stays open but sends nothing more: reopen the stream at the same moment.</summary>
+    private bool WatchSilentStream(NetworkSample net)
+    {
+        if (_current is not { } item || !IsNetworkItem || !HasMedia || IsPaused || IsResolving || IsReconnecting || IsAtEnd || IsRecoveringVideo)
+        {
+            _watchdog.Reset();
+            return false;
+        }
+        // Mid-seek mpv has no packet time, which counts as "nothing yet".
+        if (!_watchdog.Sample(Environment.TickCount64, net.End ?? -1, net.Left, IsBuffering, IsSeeking, net.Idle)) return false;
+        Log.Warn("network: the connection is open but silent");
+        NoteTvDrop(openFailed: false);
+        if (RetryNativeTv() || TryTvBackup() || ScheduleReconnect(item, "no data")) return true;
+        _watchdog.Stop();
+        return false;
+    }
+
+    private readonly StreamPace _pace = new();
+    /// <summary>Sites whose single connections were too slow for their films (until Nava closes).</summary>
+    private readonly HashSet<string> _slowHosts = new(StringComparer.OrdinalIgnoreCase);
+    private ParallelDownload? _parallel;
+    private PlaylistItem? _paceTried;
+    public bool IsParallelDownload => _parallel != null;
+
+    /// <summary>One connection delivers less than the film uses: carry on over several before the buffer is empty.</summary>
+    private bool WatchSlowServer(NetworkSample net)
+    {
+        if (_current is not { Kind: MediaKind.Url, Channel: null, Resolved: null } item || item == _paceTried || _parallel != null || IsLive || Duration <= 0 ||
+            !HasMedia || IsPaused || IsSeeking || IsResolving || IsReconnecting || IsAtEnd || IsRecoveringVideo ||
+            !Uri.TryCreate(item.Source, UriKind.Absolute, out var address) || address.Scheme is not ("http" or "https") || IsPlaylistFile(address))
+        {
+            _pace.Reset();
+            return false;
+        }
+        if (net.End is not double end || !_pace.Sample(Environment.TickCount64, end, net.Left, net.Speed, net.Idle)) return false;
+        _pace.Reset();
+        _paceTried = item;
+        _slowHosts.Add(address.Authority);
+        Log.Info("network: one connection is slower than playback; continuing over several");
+        _carryOver = new CarryOver(PersianOn, SubDelay, AudioDelay, Mpv.GetString("sid"));
+        _reopenText = L.T("سرعت هر اتصال این سرور کم است؛ دریافت با چند اتصال هم‌زمان…", "This server is slow per connection; downloading over several at once…");
+        PlayItem(item, Position);
+        return true;
+    }
+
+    private static bool IsPlaylistFile(Uri address) =>
+        Path.GetExtension(address.AbsolutePath).ToLowerInvariant() is ".m3u8" or ".m3u" or ".mpd";
+
+    /// <summary>An address on this computer that serves the link over several connections, or null to open the link itself.</summary>
+    private async Task<string?> OpenParallel(PlaylistItem item, string target, CancellationToken stop)
+    {
+        if (item is not { Kind: MediaKind.Url, Channel: null, Resolved: null } || !Uri.TryCreate(target, UriKind.Absolute, out var address) ||
+            IsPlaylistFile(address) || !_slowHosts.Contains(address.Authority)) return null;
+        _paceTried = item;
+        var download = await ParallelDownload.Open(address, stop);
+        if (stop.IsCancellationRequested) return null;
+        if (download == null) _slowHosts.Remove(address.Authority);
+        _parallel = download;
+        return download?.Address;
     }
 
     /// <summary>The user opened something else or stopped: forget pending reconnects.</summary>
@@ -221,6 +291,7 @@ public sealed partial class PlayerViewModel
     private void OnFileLoadedNetwork()
     {
         IsReconnecting = false;
+        _networkLoadedAt = DateTime.UtcNow;
         _openRetries = 0;
         if (_announceReconnected)
         {

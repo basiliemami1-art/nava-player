@@ -94,7 +94,7 @@ public sealed partial class PlayerViewModel
         double srcH = Mpv.GetDouble("video-params/h") ?? 0;
         // the choice kept for this series or film comes first; "this video" still forces it on for the file
         string choice = FilmRestoreChoice;
-        bool autoWants = FilmRestoreAuto && (srcH <= RestoreMaxHeight || (srcH <= RestoreMaxHeightCompressed && _compressedAtOpen));
+        bool autoWants = FilmRestoreAuto && !IsChannelMode && !TemporalClean && !ProfileProtectsDetail && (srcH <= RestoreMaxHeight || (srcH <= RestoreMaxHeightCompressed && _compressedAtOpen));
         bool want = HasMedia && !IsAudioOnly && srcH > 0
                     && (FilmRestore || choice == "on" || (choice != "off" && autoWants));
         string state = "";
@@ -289,11 +289,11 @@ public sealed partial class PlayerViewModel
             var (w, h) = RestoreSourceSize(srcW, srcH);
             string Size(double x, double y) => Fa.Digits($"{(int)Math.Round(x)}×{(int)Math.Round(y)}");
             var parts = new List<string> { L.T("فعال، ", "Active · ") + Size(w, h) };
-            if (factor > 0) parts[0] += " → " + Size(w * factor, h * factor) + L.T(" با هوش مصنوعی کارت گرافیک", " with the graphics card's AI");
+            if (factor > 0) parts[0] += L.T(" ← ", " → ") + Size(w * factor, h * factor) + L.T(" با هوش مصنوعی کارت گرافیک", " with the graphics card's AI");
             if (plan.UsesNet && shaders != null)
             {
                 double vf = factor > 0 ? factor : 1;
-                parts[0] += " → " + Size(w * vf * 2, h * vf * 2) + L.T(" با شبکهٔ عصبی ArtCNN", " with the ArtCNN neural network");
+                parts[0] += L.T(" ← ", " → ") + Size(w * vf * 2, h * vf * 2) + L.T(" با شبکهٔ عصبی ArtCNN", " with the ArtCNN neural network");
                 parts.Add(L.T("حذف نویز، تیز کردن و بازسازی رنگ و جزئیات", "Denoising, sharpening and restoring color and detail"));
             }
             else if (shaders != null) parts.Add(factor > 0 ? L.T("کاهش نویز و بازسازی جزئیات پس از هوش مصنوعی", "Noise reduction and detail restore after the AI") : L.T("بازسازی جزئیات و کاهش نویز", "Detail restore and noise reduction"));
