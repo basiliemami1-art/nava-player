@@ -59,5 +59,5 @@ public sealed class TExtension : MarkupExtension
     public string Fa { get; set; } = "";
     public string En { get; set; } = "";
 
-    public override object ProvideValue(IServiceProvider serviceProvider) => L.En ? En : Fa;
+    public override object ProvideValue(IServiceProvider serviceProvider) => L.En ? En : Services.Fa.KeepTokens(Fa);
 }

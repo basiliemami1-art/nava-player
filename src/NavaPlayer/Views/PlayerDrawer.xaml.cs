@@ -935,7 +935,7 @@ public partial class PlayerDrawer : UserControl
         // Latin titles/overviews keep their own direction so ":" and "(…)" stay in place
         bool rtl = MainWindow.StartsRtl(text);
         tb.FlowDirection = rtl ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
-        tb.TextAlignment = rtl ? TextAlignment.Left : TextAlignment.Right;
+        tb.TextAlignment = Controls.Bidi.StartEdge(rtl);
     }
 
     private static System.Windows.Media.Imaging.BitmapImage? LoadImage(string? path, int width)
@@ -976,7 +976,7 @@ public partial class PlayerDrawer : UserControl
             {
                 Text = value, Foreground = Brushes.White, FontSize = 12.5, TextWrapping = TextWrapping.Wrap,
                 FlowDirection = rtl ? FlowDirection.RightToLeft : FlowDirection.LeftToRight,
-                TextAlignment = rtl ? TextAlignment.Left : TextAlignment.Right,
+                TextAlignment = Controls.Bidi.StartEdge(rtl),
             };
             Grid.SetColumn(tbx, 1);
             g.Children.Add(tbx);

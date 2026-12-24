@@ -1,16 +1,19 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using NavaPlayer.Controls;
+using NavaPlayer.Services;
 
 namespace NavaPlayer.Views;
 
 public partial class MediaLibraryPage
 {
-    private sealed record Tile(Row Item, double Width, double Height, string Label, string Caption, bool Music, bool Album)
+    private sealed record Tile(Row Item, double Width, double Height, string Label, string Caption, bool Music, bool Album, HistoryEntry? Progressing)
     {
-        public double InnerWidth => Width - 18;
         public string Glyph => Music ? "" : "";
-        public double Progress => Item.History?.Progress ?? 0;
+        public string? Rating => Music || string.IsNullOrEmpty(Item.Meta?.RatingText) ? null : Item.Meta.RatingText;
+        public bool Started => Progressing is { IsFinished: false, Position: > 10 };
+        public double ProgressWidth => Math.Max(0, Width - 20) * (Progressing?.Progress ?? 0);
     }
     private void OnToggleFilters(object sender, RoutedEventArgs args) =>
         ExtraFilters.Visibility = ExtraFilters.IsVisible ? Visibility.Collapsed : Visibility.Visible;
@@ -37,21 +40,58 @@ public partial class MediaLibraryPage
         MediaList.Visibility = grid ? Visibility.Collapsed : Visibility.Visible;
         Gallery.Visibility = grid ? Visibility.Visible : Visibility.Collapsed;
         if (!grid) { Gallery.ItemsSource = null; return; }
-        double usable = Math.Max(110, Gallery.ActualWidth - 40);
         bool posters = ViewMode.SelectedIndex == 2;
-        int columns = Math.Max(1, (int)(usable / (posters ? 164 : 200)));
-        double width = Math.Floor(usable / columns) - 8;
-        double height = Math.Round((width - 18) * (_music ? 1 : posters ? 1.45 : 0.56));
-        if (Gallery.ActualHeight > 0) height = Math.Min(height, Math.Max(78, Gallery.ActualHeight - 92));
-        bool albums = posters && _music;
-        IEnumerable<Row> shown = _visible;
-        if (albums) shown = shown.DistinctBy(r => (r.Entry.Artist,
-            string.IsNullOrWhiteSpace(r.Entry.Album) ? r.Entry.Path : r.Entry.Album));
-        Gallery.ItemsSource = shown.Select(row => new Tile(row, width, height,
-            albums && !string.IsNullOrWhiteSpace(row.Entry.Album) ? row.Entry.Album : row.Title,
-            _music ? row.Entry.Artist : string.Join(L.Sep, new[] { row.Episode, row.State }.Where(s => !string.IsNullOrEmpty(s))),
-            _music, albums)).Chunk(columns).ToList();
+        const double gap = 18;
+        double usable = Math.Max(110, Gallery.ActualWidth - 14);
+        int columns = Math.Max(1, (int)(usable / (posters && !_music ? 172 : 212)));
+        double width = Math.Floor(usable / columns - gap);
+        double height = Math.Round(width * (_music ? 1 : posters ? 1.5 : 0.5625));
+        if (Gallery.ActualHeight > 0) height = Math.Min(height, Math.Max(78, Gallery.ActualHeight - 78));
+        IEnumerable<Tile> tiles;
+        if (posters && _music)
+            tiles = _visible.DistinctBy(r => (r.Entry.Artist, string.IsNullOrWhiteSpace(r.Entry.Album) ? r.Entry.Path : r.Entry.Album))
+                .Select(r => new Tile(r, width, height, string.IsNullOrWhiteSpace(r.Entry.Album) ? r.Title : r.Entry.Album, r.Entry.Artist, true, true, null));
+        else if (posters)
+            // one poster for a show, standing for the episode to go on with
+            tiles = _visible.GroupBy(r => r.Entry.SeriesKey ?? r.Entry.Path).Select(g =>
+            {
+                var watched = g.Where(r => r.History != null).OrderByDescending(r => r.History!.LastPlayed).FirstOrDefault();
+                var row = watched ?? g.First();
+                int episodes = g.DistinctBy(r => (r.Entry.Season, r.Entry.Episode)).Count();
+                string caption = row.Entry.SeriesKey == null ? Fa.Join(new[] { row.Year?.ToString() is { } y ? Fa.Digits(y) : null, row.StartedText })
+                    : Fa.Num(episodes) + L.T(" قسمت", episodes == 1 ? " episode" : " episodes");
+                return new Tile(row, width, height, row.Title, caption, false, false, row.History);
+            });
+        else
+            tiles = _visible.Select(r => new Tile(r, width, height, r.Title,
+                _music ? r.Entry.Artist : Fa.Join(new[] { r.Episode, r.State }), _music, false, r.History));
+        Gallery.ItemsSource = tiles.Chunk(columns).ToList();
     }
+
+    /// <summary>An empty library asks for a folder; a search without results offers to clear the filters.</summary>
+    private void ShowEmptyState()
+    {
+        bool none = _all.Count == 0, scanning = Library.MediaCatalog.IsScanning, nothing = _visible.Count == 0;
+        EmptyState.Visibility = nothing ? Visibility.Visible : Visibility.Collapsed;
+        FilterBar.Visibility = PageActions.Visibility = none ? Visibility.Collapsed : Visibility.Visible;
+        ContentGrid.Visibility = nothing ? Visibility.Collapsed : Visibility.Visible;
+        StatusText.Visibility = none && !scanning ? Visibility.Collapsed : Visibility.Visible;
+        if (!nothing) return;
+        EmptyButton.Visibility = none && scanning ? Visibility.Collapsed : Visibility.Visible;
+        (EmptyGlyph.Text, EmptyTitle.Text, EmptyText.Text, EmptyButton.Content) =
+            none && scanning ? (Glyphs.Refresh, L.T("در حال بررسی پوشه‌ها…", "Looking through your folders…"), L.T("فیلم‌ها و سریال‌ها به‌محض پیدا شدن اینجا می‌آیند.", "Everything shows up here as it is found."), "")
+            : none && _music ? (Glyphs.Code(0xE8D6), L.T("موسیقی شما کجاست؟", "Where is your music?"), L.T("پوشهٔ آهنگ‌ها را نشان دهید تا نوا آلبوم‌ها و خوانندگان را مرتب کند. فایل‌ها جابه‌جا نمی‌شوند.", "Point Nava to your music folder and it sorts the albums and artists. Your files stay where they are."), L.T("افزودن پوشه…", "Add folder…"))
+            : none ? (Glyphs.Code(0xE8B7), L.T("فیلم‌های شما کجا هستند؟", "Where are your movies?"), L.T("پوشهٔ فیلم‌ها و سریال‌ها را نشان دهید تا نوا پوستر، فصل‌ها و قسمت‌ها را مرتب کند. فایل‌ها جابه‌جا نمی‌شوند.", "Point Nava to your movies folder and it sorts posters, seasons and episodes. Your files stay where they are."), L.T("افزودن پوشه…", "Add folder…"))
+            : (Glyphs.Code(0xE721), L.T("چیزی پیدا نشد", "Nothing matches"), L.T("با این جستجو و فیلترها رسانه‌ای نیست.", "There is nothing under this search and these filters."), L.T("پاک کردن جستجو و فیلترها", "Clear search and filters"));
+    }
+
+    private void OnEmptyAction(object sender, RoutedEventArgs e)
+    {
+        if (_all.Count == 0) { OnAddFolder(sender, e); return; }
+        Query.Text = "";
+        OnClearFilters(sender, e);
+    }
+
     private void OnTile(object sender, RoutedEventArgs e)
     {
         if (sender is not Button { DataContext: Tile tile }) return;

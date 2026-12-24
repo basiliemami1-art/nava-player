@@ -2,9 +2,12 @@
 ; Build:  ISCC.exe installer\NavaPlayer.iss   (after "dotnet publish" into dist\app)
 
 #define AppName "Nava Player"
-#define AppVersion "2.4.1"
+#define AppVersion "2.5.0"
 #define AppExe "NavaPlayer.exe"
 #define SourceDir "..\dist\app-" + AppVersion
+; Windows remembers icons by file name: after an update the desktop kept showing the icon of the old version.
+; Shortcuts and file types therefore point to this file. Give it a new name whenever the drawing changes.
+#define IconFile "nava-echo.ico"
 
 [Setup]
 AppId={{6C9D2B1E-4A7F-4B53-9E2A-5D1F8C3B7A10}
@@ -46,15 +49,16 @@ Name: "assoc"; Description: "Add Nava Player to ""Open with"" for video and audi
 [Files]
 Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "THIRD-PARTY-NOTICES.txt"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\src\NavaPlayer\Assets\app.ico"; DestDir: "{app}"; DestName: "{#IconFile}"; Flags: ignoreversion
 
 [Icons]
-Name: "{autoprograms}\{#AppName}"; Filename: "{app}\{#AppExe}"; Comment: "Media player"
-Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExe}"; Tasks: desktopicon
+Name: "{autoprograms}\{#AppName}"; Filename: "{app}\{#AppExe}"; IconFilename: "{app}\{#IconFile}"; Comment: "Media player"
+Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExe}"; IconFilename: "{app}\{#IconFile}"; Tasks: desktopicon
 
 [Registry]
 ; ProgID + "Open with" entries (HKCU when installed per-user, HKLM for all users)
 Root: HKA; Subkey: "Software\Classes\NavaPlayer.Media"; ValueType: string; ValueName: ""; ValueData: "Nava Player media"; Flags: uninsdeletekey; Tasks: assoc
-Root: HKA; Subkey: "Software\Classes\NavaPlayer.Media\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: """{app}\{#AppExe}"",0"; Tasks: assoc
+Root: HKA; Subkey: "Software\Classes\NavaPlayer.Media\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: """{app}\{#IconFile}"""; Tasks: assoc
 Root: HKA; Subkey: "Software\Classes\NavaPlayer.Media\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#AppExe}"" ""%1"""; Tasks: assoc
 Root: HKA; Subkey: "Software\Classes\Applications\{#AppExe}\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#AppExe}"" ""%1"""; Flags: uninsdeletekey; Tasks: assoc
 Root: HKA; Subkey: "Software\Classes\Applications\{#AppExe}"; ValueType: string; ValueName: "FriendlyAppName"; ValueData: "Nava Player"; Tasks: assoc
@@ -68,6 +72,8 @@ Root: HKA; Subkey: "Software\RegisteredApplications"; ValueType: string; ValueNa
 #emit Ext(".mp3") + Ext(".flac") + Ext(".m4a") + Ext(".aac") + Ext(".ogg") + Ext(".opus") + Ext(".wav") + Ext(".wma") + Ext(".ape") + Ext(".mka") + Ext(".ac3") + Ext(".dts") + Ext(".m3u") + Ext(".m3u8")
 
 [Run]
+; Icons pinned to the taskbar still name the program itself: ask Windows to read them again.
+Filename: "{sys}\ie4uinit.exe"; Parameters: "-show"; Flags: runhidden runasoriginaluser skipifdoesntexist
 ; Phone remote: TCP 8765, this program only, devices on the same local subnet only (Windows often marks home networks "Public").
 Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""Nava Player (phone remote)"""; Flags: runhidden; Check: IsAdminInstallMode
 Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=""Nava Player (phone remote)"" dir=in action=allow program=""{app}\{#AppExe}"" protocol=TCP localport=8765 remoteip=localsubnet profile=private,public enable=yes"; Flags: runhidden; Check: IsAdminInstallMode; StatusMsg: "Allowing the phone remote through Windows Firewall..."

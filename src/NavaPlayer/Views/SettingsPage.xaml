@@ -5,77 +5,79 @@
         xmlns:l="clr-namespace:NavaPlayer.Services">
     <Grid>
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="210" />
+            <ColumnDefinition x:Name="IndexColumn" Width="232" />
             <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
 
         <!-- section index -->
-        <StackPanel Margin="18,26,6,0">
-            <TextBlock Text="{l:T 'تنظیمات', 'Settings'}" Style="{StaticResource H1}" FontSize="24" Margin="10,0,0,18" />
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel x:Name="Sections" Margin="22,26,6,20">
+            <TextBlock Text="{l:T 'تنظیمات', 'Settings'}" Style="{StaticResource H1}" Margin="12,0,0,20" />
             <RadioButton x:Name="SecLook" Style="{StaticResource SectionTab}" GroupName="sec" IsChecked="True" Click="OnSection" Tag="LookCard" Margin="0,2">
                 <StackPanel Orientation="Horizontal">
-                    <TextBlock Text="&#xE790;" FontFamily="{StaticResource IconFont}" FontSize="15" Width="22" TextAlignment="Center" Foreground="{DynamicResource Accent2}" VerticalAlignment="Center" Margin="0,0,10,0" />
+                    <TextBlock Text="&#xE790;" FontFamily="{StaticResource IconFont}" FontSize="15" Width="22" TextAlignment="Center" Foreground="{DynamicResource Accent2Ink}" VerticalAlignment="Center" Margin="0,0,10,0" />
                     <TextBlock Text="{l:T 'ظاهر و پوسته‌ها', 'Appearance'}" VerticalAlignment="Center" />
                 </StackPanel>
             </RadioButton>
             <RadioButton Style="{StaticResource SectionTab}" GroupName="sec" Click="OnSection" Tag="PersianCard" Margin="0,2">
                 <StackPanel Orientation="Horizontal">
-                    <TextBlock Text="{l:T 'فا', 'CC'}" FontWeight="Black" FontSize="13" Width="22" TextAlignment="Center" Foreground="{DynamicResource Accent2}" VerticalAlignment="Center" Margin="0,0,10,1" />
+                    <TextBlock Text="{l:T 'فا', 'CC'}" FontWeight="Black" FontSize="13" Width="22" TextAlignment="Center" Foreground="{DynamicResource Accent2Ink}" VerticalAlignment="Center" Margin="0,0,10,1" />
                     <TextBlock Text="{l:T 'زیرنویس هوشمند', 'Smart subtitles'}" VerticalAlignment="Center" />
                 </StackPanel>
             </RadioButton>
             <RadioButton Style="{StaticResource SectionTab}" GroupName="sec" Click="OnSection" Tag="PlaybackCard" Margin="0,2">
                 <StackPanel Orientation="Horizontal">
-                    <TextBlock Text="&#xE768;" FontFamily="{StaticResource IconFont}" FontSize="15" Width="22" TextAlignment="Center" Foreground="{DynamicResource Accent2}" VerticalAlignment="Center" Margin="0,0,10,0" />
+                    <TextBlock Text="&#xE768;" FontFamily="{StaticResource IconFont}" FontSize="15" Width="22" TextAlignment="Center" Foreground="{DynamicResource Accent2Ink}" VerticalAlignment="Center" Margin="0,0,10,0" />
                     <TextBlock Text="{l:T 'پخش', 'Playback'}" VerticalAlignment="Center" />
                 </StackPanel>
             </RadioButton>
             <RadioButton Style="{StaticResource SectionTab}" GroupName="sec" Click="OnSection" Tag="LibraryCard" Margin="0,2">
                 <StackPanel Orientation="Horizontal">
-                    <TextBlock Text="&#xE8B2;" FontFamily="{StaticResource IconFont}" FontSize="15" Width="22" TextAlignment="Center" Foreground="{DynamicResource Accent2}" VerticalAlignment="Center" Margin="0,0,10,0" />
+                    <TextBlock Text="&#xE8B2;" FontFamily="{StaticResource IconFont}" FontSize="15" Width="22" TextAlignment="Center" Foreground="{DynamicResource Accent2Ink}" VerticalAlignment="Center" Margin="0,0,10,0" />
                     <TextBlock Text="{l:T 'شناسایی فیلم و سریال', 'Movie &amp; series info'}" VerticalAlignment="Center" />
                 </StackPanel>
             </RadioButton>
             <RadioButton Style="{StaticResource SectionTab}" GroupName="sec" Click="OnSection" Tag="RemoteCard" Margin="0,2">
                 <StackPanel Orientation="Horizontal">
-                    <TextBlock Text="&#xE8EA;" FontFamily="{StaticResource IconFont}" FontSize="15" Width="22" TextAlignment="Center" Foreground="{DynamicResource Accent2}" VerticalAlignment="Center" Margin="0,0,10,0" />
+                    <TextBlock Text="&#xE8EA;" FontFamily="{StaticResource IconFont}" FontSize="15" Width="22" TextAlignment="Center" Foreground="{DynamicResource Accent2Ink}" VerticalAlignment="Center" Margin="0,0,10,0" />
                     <TextBlock Text="{l:T 'کنترل با گوشی', 'Phone remote'}" VerticalAlignment="Center" />
                 </StackPanel>
             </RadioButton>
             <RadioButton Style="{StaticResource SectionTab}" GroupName="sec" Click="OnSection" Tag="LangCard" Margin="0,2">
                 <StackPanel Orientation="Horizontal">
-                    <TextBlock Text="&#xE767;" FontFamily="{StaticResource IconFont}" FontSize="15" Width="22" TextAlignment="Center" Foreground="{DynamicResource Accent2}" VerticalAlignment="Center" Margin="0,0,10,0" />
+                    <TextBlock Text="&#xE767;" FontFamily="{StaticResource IconFont}" FontSize="15" Width="22" TextAlignment="Center" Foreground="{DynamicResource Accent2Ink}" VerticalAlignment="Center" Margin="0,0,10,0" />
                     <TextBlock Text="{l:T 'صدا و زیرنویس فایل', 'Audio &amp; subtitles'}" VerticalAlignment="Center" />
                 </StackPanel>
             </RadioButton>
             <RadioButton Style="{StaticResource SectionTab}" GroupName="sec" Click="OnSection" Tag="YouTubeCard" Margin="0,2">
                 <StackPanel Orientation="Horizontal">
-                    <TextBlock Text="&#xE714;" FontFamily="{StaticResource IconFont}" FontSize="15" Width="22" TextAlignment="Center" Foreground="{DynamicResource Accent2}" VerticalAlignment="Center" Margin="0,0,10,0" />
+                    <TextBlock Text="&#xE714;" FontFamily="{StaticResource IconFont}" FontSize="15" Width="22" TextAlignment="Center" Foreground="{DynamicResource Accent2Ink}" VerticalAlignment="Center" Margin="0,0,10,0" />
                     <TextBlock Text="{l:T 'یوتیوب', 'YouTube'}" VerticalAlignment="Center" />
                 </StackPanel>
             </RadioButton>
             <RadioButton Style="{StaticResource SectionTab}" GroupName="sec" Click="OnSection" Tag="NetworkCard" Margin="0,2">
                 <StackPanel Orientation="Horizontal">
-                    <TextBlock Text="&#xE774;" FontFamily="{StaticResource IconFont}" FontSize="15" Width="22" TextAlignment="Center" Foreground="{DynamicResource Accent2}" VerticalAlignment="Center" Margin="0,0,10,0" />
+                    <TextBlock Text="&#xE774;" FontFamily="{StaticResource IconFont}" FontSize="15" Width="22" TextAlignment="Center" Foreground="{DynamicResource Accent2Ink}" VerticalAlignment="Center" Margin="0,0,10,0" />
                     <TextBlock Text="{l:T 'شبکه و ابزارها', 'Network &amp; tools'}" VerticalAlignment="Center" />
                 </StackPanel>
             </RadioButton>
             <RadioButton Style="{StaticResource SectionTab}" GroupName="sec" Click="OnSection" Tag="WindowsCard" Margin="0,2">
                 <StackPanel Orientation="Horizontal">
-                    <TextBlock Text="&#xE770;" FontFamily="{StaticResource IconFont}" FontSize="15" Width="22" TextAlignment="Center" Foreground="{DynamicResource Accent2}" VerticalAlignment="Center" Margin="0,0,10,0" />
+                    <TextBlock Text="&#xE770;" FontFamily="{StaticResource IconFont}" FontSize="15" Width="22" TextAlignment="Center" Foreground="{DynamicResource Accent2Ink}" VerticalAlignment="Center" Margin="0,0,10,0" />
                     <TextBlock Text="{l:T 'ویندوز', 'Windows'}" VerticalAlignment="Center" />
                 </StackPanel>
             </RadioButton>
             <RadioButton Style="{StaticResource SectionTab}" GroupName="sec" Click="OnSection" Tag="AboutCard" Margin="0,2">
                 <StackPanel Orientation="Horizontal">
-                    <TextBlock Text="&#xE946;" FontFamily="{StaticResource IconFont}" FontSize="15" Width="22" TextAlignment="Center" Foreground="{DynamicResource Accent2}" VerticalAlignment="Center" Margin="0,0,10,0" />
+                    <TextBlock Text="&#xE946;" FontFamily="{StaticResource IconFont}" FontSize="15" Width="22" TextAlignment="Center" Foreground="{DynamicResource Accent2Ink}" VerticalAlignment="Center" Margin="0,0,10,0" />
                     <TextBlock Text="{l:T 'درباره و به‌روزرسانی', 'About &amp; updates'}" VerticalAlignment="Center" />
                 </StackPanel>
             </RadioButton>
         </StackPanel>
+        </ScrollViewer>
 
-        <ScrollViewer x:Name="Scroller" Grid.Column="1" VerticalScrollBarVisibility="Auto">
-            <StackPanel Margin="18,26,32,40" MaxWidth="860">
+        <ScrollViewer x:Name="Scroller" Grid.Column="1" VerticalScrollBarVisibility="Auto" ScrollChanged="OnScrolled">
+            <StackPanel x:Name="Cards" Margin="18,26,32,40" MaxWidth="900">
 
                 <!-- ================================================= look -->
                 <Border x:Name="LookCard" Style="{StaticResource Card}" Margin="0,0,0,16">
@@ -97,7 +99,7 @@
                             <ComboBox x:Name="LanguageBox" Grid.Column="1" Width="190" VerticalAlignment="Center" SelectionChanged="OnLanguageChanged" />
                         </Grid>
                         <TextBlock Text="{l:T 'پوسته را انتخاب کنید؛ همه‌چیز بلافاصله تغییر می‌کند.', 'Choose a skin; everything changes instantly.'}" Style="{StaticResource Dim}" Margin="0,4,0,14" />
-                        <WrapPanel x:Name="SkinGallery" />
+                        <WrapPanel x:Name="SkinGallery" Margin="0,0,-12,0" SizeChanged="OnGallerySize" />
                         <Grid Style="{StaticResource SettingRow}" Margin="0,14,0,0">
                             <CheckBox x:Name="TranslucentBox" Style="{StaticResource Switch}" Click="OnLookChanged">
                                 <StackPanel>
@@ -120,7 +122,7 @@
                     <StackPanel>
                         <StackPanel Orientation="Horizontal">
                             <Border Width="34" Height="34" CornerRadius="10" Background="{DynamicResource AccentGradient}">
-                                <TextBlock Text="{l:T 'فا', 'CC'}" FontWeight="Black" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,0,0,2" />
+                                <TextBlock Text="{l:T 'فا', 'CC'}" FontWeight="Black" Foreground="{DynamicResource AccentText}" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,0,0,2" />
                             </Border>
                             <StackPanel Margin="12,0,0,0">
                                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" Margin="0">
@@ -177,7 +179,7 @@
                         <TextBlock Text="{l:T 'کلید Gemini API', 'Gemini API key'}" Style="{StaticResource H3}" Margin="0,18,0,4" />
                         <TextBlock Style="{StaticResource Dim}" Margin="0,0,0,8">
                             <Run Text="{l:T 'رایگان و بدون کارت بانکی از', 'Get a free key (no credit card needed) at'}" />
-                            <Hyperlink NavigateUri="https://aistudio.google.com/apikey" RequestNavigate="OnLink" Foreground="{DynamicResource Accent}">aistudio.google.com/apikey</Hyperlink>
+                            <Hyperlink NavigateUri="https://aistudio.google.com/apikey" RequestNavigate="OnLink" Foreground="{DynamicResource AccentInk}">aistudio.google.com/apikey</Hyperlink>
                             <Run Text="{l:T 'بسازید. کلید فقط روی همین کامپیوتر و رمزگذاری‌شده (DPAPI) ذخیره می‌شود.', '. The key is stored only on this PC, encrypted with Windows DPAPI.'}" />
                         </TextBlock>
                         <Grid>
@@ -196,9 +198,9 @@
                         <TextBlock Text="{l:T 'موتورهای پشتیبان', 'Fallback engines'}" Style="{StaticResource H3}" Margin="0,18,0,4" />
                         <TextBlock Style="{StaticResource Dim}" TextWrapping="Wrap" Margin="0,0,0,8">
                             <Run Text="{l:T 'پس از پایان سهمیهٔ Gemini، ترجمه با سرویس‌های جایگزین ادامه می‌یابد. دریافت کلید رایگان Groq از', 'When Gemini reaches its limit, other services take over. Get a free Groq key at'}" />
-                            <Hyperlink NavigateUri="https://console.groq.com/keys" RequestNavigate="OnLink" Foreground="{DynamicResource Accent}">console.groq.com</Hyperlink>
+                            <Hyperlink NavigateUri="https://console.groq.com/keys" RequestNavigate="OnLink" Foreground="{DynamicResource AccentInk}">console.groq.com</Hyperlink>
                             <Run Text="{l:T '· خرید اعتبار Cerebras از', '· Paid Cerebras credits at'}" />
-                            <Hyperlink NavigateUri="https://cloud.cerebras.ai" RequestNavigate="OnLink" Foreground="{DynamicResource Accent}">cloud.cerebras.ai</Hyperlink>
+                            <Hyperlink NavigateUri="https://cloud.cerebras.ai" RequestNavigate="OnLink" Foreground="{DynamicResource AccentInk}">cloud.cerebras.ai</Hyperlink>
                         </TextBlock>
                         <Grid Margin="0,0,0,6">
                             <Grid.ColumnDefinitions>
@@ -344,11 +346,22 @@
                             </CheckBox>
                         </Grid>
                         <Grid Style="{StaticResource SettingRow}">
-                            <StackPanel>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel VerticalAlignment="Center" Margin="0,0,14,0">
                                 <TextBlock Text="{l:T 'کیفیت تصویر', 'Picture quality'}" />
                                 <TextBlock Style="{StaticResource Faint}" TextWrapping="Wrap"
                                            Text="{l:T 'حالت خودکار روی باتری سبک‌تر است.', 'Auto reduces processing on battery.'}" />
                             </StackPanel>
+                            <Border Grid.Column="1" Style="{StaticResource SegmentHost}" VerticalAlignment="Center">
+                                <StackPanel Orientation="Horizontal">
+                                    <RadioButton x:Name="PicAuto" Style="{StaticResource Segment}" GroupName="picquality" Content="{l:T 'خودکار', 'Auto'}" Tag="auto" Click="OnPictureQuality" />
+                                    <RadioButton x:Name="PicEco" Style="{StaticResource Segment}" GroupName="picquality" Content="{l:T 'سبک', 'Light'}" Tag="eco" Click="OnPictureQuality" />
+                                    <RadioButton x:Name="PicHigh" Style="{StaticResource Segment}" GroupName="picquality" Content="{l:T 'بالا', 'High'}" Tag="high" Click="OnPictureQuality" />
+                                </StackPanel>
+                            </Border>
                         </Grid>
                         <Grid Style="{StaticResource SettingRow}">
                             <CheckBox x:Name="AiBox" Style="{StaticResource Switch}" Click="OnPlaybackChanged">
@@ -356,7 +369,7 @@
                                     <StackPanel Orientation="Horizontal">
                                         <TextBlock Text="{l:T 'افزایش وضوح با هوش مصنوعی', 'AI upscaling'}" />
                                         <Border CornerRadius="5" Background="{DynamicResource AccentGradient}" Padding="5,0,5,1" Margin="8,1,0,0" VerticalAlignment="Center">
-                                            <TextBlock Text="RTX VSR" FontSize="10" FontWeight="Bold" Foreground="White" />
+                                            <TextBlock Text="RTX VSR" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource AccentText}" />
                                         </Border>
                                     </StackPanel>
                                     <TextBlock x:Name="AiHint" Text="{l:T 'برای ویدیوهای کم‌وضوح با گرافیک RTX یا Intel', 'Sharpen low-resolution video with RTX or Intel graphics.'}" Style="{StaticResource Faint}" TextWrapping="Wrap" />
@@ -415,7 +428,7 @@
                                 </StackPanel>
                             </Border>
                         </Grid>
-                        <Button Style="{StaticResource GhostButton}" HorizontalAlignment="Left" Content="{l:T 'باز کردن پوشهٔ عکس‌ها', 'Open screenshots folder'}" Click="OnOpenScreenshots" Foreground="{DynamicResource Accent}" Margin="-10,4,0,0" />
+                        <Button Style="{StaticResource GhostButton}" HorizontalAlignment="Left" Content="{l:T 'باز کردن پوشهٔ عکس‌ها', 'Open screenshots folder'}" Click="OnOpenScreenshots" Foreground="{DynamicResource AccentInk}" Margin="-10,4,0,0" />
                     </StackPanel>
                 </Border>
 
@@ -452,7 +465,7 @@
                         <TextBlock Text="{l:T 'کلید TMDB (اختیاری)', 'TMDB key (optional)'}" Style="{StaticResource H3}" Margin="0,18,0,4" />
                         <TextBlock Style="{StaticResource Dim}" TextWrapping="Wrap" Margin="0,0,0,10">
                             <Run Text="{l:T 'کلید رایگان TMDB را از', 'For more movie details, get a free TMDB key from'}" />
-                            <Hyperlink NavigateUri="https://www.themoviedb.org/settings/api" RequestNavigate="OnLink" Foreground="{DynamicResource Accent}">themoviedb.org/settings/api</Hyperlink>
+                            <Hyperlink NavigateUri="https://www.themoviedb.org/settings/api" RequestNavigate="OnLink" Foreground="{DynamicResource AccentInk}">themoviedb.org/settings/api</Hyperlink>
                             <Run Text="{l:T 'بگیرید. کلید فقط روی همین کامپیوتر و رمزگذاری‌شده ذخیره می‌شود.', '. The key is stored only on this PC, encrypted.'}" />
                         </TextBlock>
                         <Grid>
@@ -474,7 +487,7 @@
                                 <TextBlock Text="{l:T 'اطلاعات و پوسترهای ذخیره‌شده', 'Saved info and posters'}" />
                                 <TextBlock x:Name="LibraryCacheInfo" Style="{StaticResource Faint}" />
                             </StackPanel>
-                            <Button Grid.Column="1" Style="{StaticResource GhostButton}" Content="{l:T 'پاک کردن و شناسایی دوباره', 'Clear and recognize again'}" Click="OnClearLibrary" Foreground="{DynamicResource Accent}" VerticalAlignment="Center" />
+                            <Button Grid.Column="1" Style="{StaticResource GhostButton}" Content="{l:T 'پاک کردن و شناسایی دوباره', 'Clear and recognize again'}" Click="OnClearLibrary" Foreground="{DynamicResource AccentInk}" VerticalAlignment="Center" />
                         </Grid>
                     </StackPanel>
                 </Border>
@@ -512,7 +525,7 @@
                                            Text="{l:T 'در نسخهٔ قابل‌حمل، در صورت درخواست ویندوز اجازهٔ دسترسی شبکه را بدهید.', 'For portable use, allow network access if Windows asks.'}" />
                                 <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
                                     <Button Style="{StaticResource SecondaryButton}" Content="{l:T 'کپی نشانی', 'Copy address'}" Click="OnCopyRemoteUrl" />
-                                    <Button Style="{StaticResource GhostButton}" Content="{l:T 'ساخت کد تازه', 'New code'}" Margin="8,0,0,0" Click="OnNewRemoteKey" Foreground="{DynamicResource Accent}"
+                                    <Button Style="{StaticResource GhostButton}" Content="{l:T 'ساخت کد تازه', 'New code'}" Margin="8,0,0,0" Click="OnNewRemoteKey" Foreground="{DynamicResource AccentInk}"
                                             ToolTip="{l:T 'گوشی‌هایی که با کد قبلی وصل شده‌اند دیگر کار نمی‌کنند', 'Phones paired with the old code will stop working'}" />
                                 </StackPanel>
                             </StackPanel>
@@ -599,7 +612,7 @@
                         </Grid>
                         <TextBlock Style="{StaticResource Dim}" TextWrapping="Wrap" Margin="0,10,0,8">
                             <Run Text="{l:T 'کلید SubDL (اختیاری): بزرگ‌ترین کتابخانهٔ زیرنویس فارسی پس از بسته شدن Subscene. کلید رایگان را از', 'SubDL key (optional): one of the largest subtitle libraries since Subscene closed. Get a free key from'}" />
-                            <Hyperlink NavigateUri="https://subdl.com/panel/api" RequestNavigate="OnLink" Foreground="{DynamicResource Accent}">subdl.com/panel/api</Hyperlink>
+                            <Hyperlink NavigateUri="https://subdl.com/panel/api" RequestNavigate="OnLink" Foreground="{DynamicResource AccentInk}">subdl.com/panel/api</Hyperlink>
                             <Run Text="{l:T 'بگیرید. کلید فقط روی همین کامپیوتر و رمزگذاری‌شده ذخیره می‌شود.', '. The key is stored only on this PC, encrypted.'}" />
                         </TextBlock>
                         <Grid>
@@ -613,7 +626,7 @@
                         <TextBlock x:Name="SubdlStatus" Style="{StaticResource Dim}" Margin="2,8,0,0" Visibility="Collapsed" TextWrapping="Wrap" />
                         <TextBlock Style="{StaticResource Dim}" TextWrapping="Wrap" Margin="0,14,0,8">
                             <Run Text="{l:T 'کلید اختیاری SubSource را از', 'Get an optional SubSource key from'}" />
-                            <Hyperlink NavigateUri="https://subsource.net" RequestNavigate="OnLink" Foreground="{DynamicResource Accent}">subsource.net</Hyperlink>
+                            <Hyperlink NavigateUri="https://subsource.net" RequestNavigate="OnLink" Foreground="{DynamicResource AccentInk}">subsource.net</Hyperlink>
                             <Run Text="{l:T 'بگیرید. بدون کلید هم OpenSubtitles، iSubtitles (آرشیو Subscene) و YIFY جستجو می‌شوند.', '. Without a key, OpenSubtitles, iSubtitles (the Subscene archive) and YIFY are still searched.'}" />
                         </TextBlock>
                         <Grid>
@@ -740,7 +753,7 @@
                         <Grid Margin="0,6,0,0">
                             <StackPanel>
                                 <TextBlock Text="{l:T 'FFmpeg (استخراج زیرنویس داخلی فایل برای ترجمهٔ کامل)', 'FFmpeg (extracts a file\'s embedded subtitles for full translation)'}" />
-                                <TextBlock x:Name="FfmpegStatus" Style="{StaticResource Faint}" />
+                                <TextBlock x:Name="FfmpegStatus" Style="{StaticResource Faint}" TextWrapping="Wrap" />
                             </StackPanel>
                         </Grid>
                     </StackPanel>
@@ -760,7 +773,13 @@
                             <Button Style="{StaticResource SecondaryButton}" Content="{l:T 'باز کردن تنظیمات برنامه‌های پیش‌فرض', 'Open default apps settings'}" Click="OnDefaultApps" Margin="0,0,8,8" />
                             <Button Style="{StaticResource GhostButton}" Content="{l:T 'حذف ثبت', 'Unregister'}" Click="OnUnregister" Margin="0,0,8,8" />
                         </WrapPanel>
-                        <TextBlock x:Name="AssocStatus" Style="{StaticResource Faint}" />
+                        <TextBlock x:Name="AssocStatus">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource Faint}">
+                                    <Style.Triggers><Trigger Property="Text" Value=""><Setter Property="Visibility" Value="Collapsed" /></Trigger></Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
                     </StackPanel>
                 </Border>
 

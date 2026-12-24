@@ -90,6 +90,7 @@ public partial class MainWindow : Window
         Player = new PlayerPage();
         Player.Initialize(Vm, this);
         _overlay = new PlayerOverlayWindow(this, Player);
+        Home.Stage.Lit += light => { _filmLight = light; LightRoom(); };
         Home.Initialize(this);
         _media = MediaSession.TryCreate(hwnd, Vm, Dispatcher);
 
@@ -108,7 +109,6 @@ public partial class MainWindow : Window
         StateChanged += (_, _) => { UpdateMaximizedLayout(); SyncVideoLayers(); };
         LocationChanged += (_, _) => SyncVideoLayers();
         LayoutUpdated += (_, _) => SyncVideoLayers();
-        SizeChanged += (_, _) => Canvas.SetLeft(GlowB, ActualWidth - 420);
         PreviewKeyDown += OnPreviewKeyDown;
         DragEnter += OnDragEnter;
         DragOver += OnDragOver;
@@ -196,6 +196,10 @@ public partial class MainWindow : Window
         else if (sender == NavSettings) ShowPage("settings");
     }
 
+    // the film on the home stage lights the window there; the other pages have the skin's own light
+    private (Color A, Color B)? _filmLight;
+    private void LightRoom() => Glow.Light(_page == "home" ? _filmLight : null);
+
     public void ShowPage(string page)
     {
         if (_fullscreen && page != "player") ToggleFullscreen();
@@ -237,6 +241,7 @@ public partial class MainWindow : Window
         if (page == "player") FocusPlayer();
         if (page == "youtube") _youtube?.OnShown();
         if (page == "home") Home.Refresh();
+        if (changed) LightRoom();
         if (changed && page == "home") AnimateIn(Home);
         if (changed && page == "settings") AnimateIn(SettingsHost);
         if (changed && page == "tv") AnimateIn(LiveTvHost);
@@ -458,7 +463,7 @@ public partial class MainWindow : Window
     {
         Topmost = !Topmost;
         PinButton.Content = Topmost ? "" : "";
-        PinButton.Foreground = Topmost ? (Brush)FindResource("Accent") : (Brush)FindResource("TextDim");
+        PinButton.Foreground = Topmost ? (Brush)FindResource("AccentInk") : (Brush)FindResource("TextDim");
         ShowToast(Topmost ? "" : "", Topmost ? L.T("پنجره همیشه روی بقیه می‌ماند", "The window now stays on top of others") : L.T("حالت همیشه رو خاموش شد", "Always on top is off"));
     }
 
@@ -502,6 +507,7 @@ public partial class MainWindow : Window
     private void ApplySkinExtras()
     {
         Glow.Visibility = SettingsService.Current.ShowAmbientGlow ? Visibility.Visible : Visibility.Collapsed;
+        Glow.Refresh();
     }
 
     private void UpdateChromeForTranslucency()

@@ -72,7 +72,7 @@ public sealed partial class HistoryEntry : ObservableObject
     {
         get
         {
-            var when = Duration > 0 ? L.T($"{Fa.Time(Position)} از {Fa.Time(Duration)}، {Fa.Ago(LastPlayed)}", $"{Fa.Time(Position)} of {Fa.Time(Duration)} · {Fa.Ago(LastPlayed)}") : Fa.Ago(LastPlayed);
+            var when = IsFinished ? L.T($"کامل تماشا شد، {Fa.Ago(LastPlayed)}", $"Watched to the end, {Fa.Ago(LastPlayed)}") : Duration > 0 ? L.T($"{Fa.Time(Position)} از {Fa.Time(Duration)}، {Fa.Ago(LastPlayed)}", $"{Fa.Time(Position)} of {Fa.Time(Duration)} · {Fa.Ago(LastPlayed)}") : Fa.Ago(LastPlayed);
             return string.IsNullOrEmpty(EpisodeLabel) ? when : EpisodeLabel + L.Sep + when;
         }
     }

@@ -17,8 +17,8 @@
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                <Button x:Name="BackBtn" Style="{StaticResource IconButton}" Content="&#xE72A;" ToolTip="{l:T 'بازگشت', 'Back'}" Click="OnBack" />
-                <Button x:Name="FwdBtn" Style="{StaticResource IconButton}" Content="&#xE72B;" ToolTip="{l:T 'جلو', 'Forward'}" Click="OnForward" />
+                <Button x:Name="BackBtn" Style="{StaticResource IconButton}" Content="{l:T '&#xE72A;', '&#xE72B;'}" ToolTip="{l:T 'بازگشت', 'Back'}" Click="OnBack" />
+                <Button x:Name="FwdBtn" Style="{StaticResource IconButton}" Content="{l:T '&#xE72B;', '&#xE72A;'}" ToolTip="{l:T 'جلو', 'Forward'}" Click="OnForward" />
                 <Button x:Name="ReloadBtn" Style="{StaticResource IconButton}" Content="&#xE72C;" ToolTip="{l:T 'بارگذاری دوباره', 'Reload'}" Click="OnReload" />
                 <Button Style="{StaticResource IconButton}" Content="&#xE80F;" ToolTip="{l:T 'صفحهٔ اصلی یوتیوب', 'YouTube home'}" Click="OnHome" />
             </StackPanel>
@@ -40,7 +40,7 @@
                 <Button x:Name="SubsBtn" Style="{StaticResource SecondaryButton}" Margin="8,0,0,0" Padding="10,6" MinHeight="36" Click="OnSubsMenu" ToolTip="{l:T 'زیرنویس فارسی یوتیوب', 'Persian subtitles on YouTube'}">
                     <StackPanel Orientation="Horizontal">
                         <Border Width="22" Height="22" CornerRadius="7" Background="{DynamicResource AccentGradient}">
-                            <TextBlock Text="{l:T 'فا', 'FA'}" FontWeight="Black" FontSize="11" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,0,0,1" />
+                            <TextBlock Text="{l:T 'فا', 'FA'}" FontWeight="Black" FontSize="11" Foreground="{DynamicResource AccentText}" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,0,0,1" />
                         </Border>
                         <TextBlock x:Name="SubsStatus" Text="{l:T 'زیرنویس فارسی', 'Persian subtitles'}" Margin="8,0,2,0" VerticalAlignment="Center" MaxWidth="220" TextTrimming="CharacterEllipsis" FontSize="12.5" />
                     </StackPanel>

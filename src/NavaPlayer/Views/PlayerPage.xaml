@@ -32,7 +32,7 @@
                         </Ellipse.RenderTransform>
                     </Ellipse>
                     <Ellipse Margin="22" Fill="{DynamicResource AccentGradient}" />
-                    <TextBlock Text="&#xE8D6;" FontFamily="{StaticResource IconFont}" FontSize="58" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    <TextBlock Text="&#xE8D6;" FontFamily="{StaticResource IconFont}" FontSize="58" Foreground="{DynamicResource AccentText}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                     <Border CornerRadius="16" ClipToBounds="True" Margin="12"><Image Source="{Binding MusicCover, Converter={StaticResource Thumb}}" Stretch="UniformToFill" /></Border>
                 </Grid>
                 <TextBlock Text="{Binding Title}" Foreground="White" FontSize="22" FontWeight="Bold" Margin="0,26,0,0" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" MaxWidth="640" c:Bidi.Auto="Keep" />
@@ -68,11 +68,7 @@
                         <Border CornerRadius="28" Background="{DynamicResource Bg2}" Opacity="0.55" />
                         <Rectangle RadiusX="28" RadiusY="28" Stroke="{DynamicResource Accent}" StrokeThickness="1.4" StrokeDashArray="5 4" Opacity="0.45" />
                         <StackPanel Margin="44,32,44,28">
-                            <Grid Width="92" Height="92" HorizontalAlignment="Center">
-                                <Ellipse Fill="{DynamicResource AccentGradient}" Opacity="0.16" />
-                                <Ellipse Margin="10" Fill="{DynamicResource AccentGradient}" Opacity="0.28" />
-                                <c:LogoMark Width="56" Height="56" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                            </Grid>
+                            <c:LogoMark Width="88" Height="88" HorizontalAlignment="Center" />
                             <TextBlock Text="{l:T 'هر فایلی، هر لینکی — پخش کن', 'Any file, any link — just play'}" Style="{StaticResource H1}" FontSize="26" Margin="0,18,0,6" HorizontalAlignment="Center" TextAlignment="Center" />
                             <TextBlock Style="{StaticResource Dim}" TextAlignment="Center" HorizontalAlignment="Center" TextWrapping="Wrap" MaxWidth="540" FontSize="14" LineHeight="23"
                                        Text="{l:T 'فایل یا پوشه را همین‌جا رها کنید، یا یکی از گزینه‌های زیر را بزنید.', 'Drop a file or folder here, or choose one of the options below.'}" />
@@ -101,7 +97,7 @@
                                 <Border Style="{StaticResource Chip}" Margin="4"><TextBlock Text="HDR · Dolby Vision" FontSize="11.5" Foreground="{DynamicResource TextDim}" /></Border>
                                 <Border Style="{StaticResource Chip}" Margin="4"><TextBlock Text="HEVC · AV1 · VVC" FontSize="11.5" Foreground="{DynamicResource TextDim}" /></Border>
                                 <Border Style="{StaticResource Chip}" Margin="4"><TextBlock Text="MKV · MP4 · TS" FontSize="11.5" Foreground="{DynamicResource TextDim}" /></Border>
-                                <Border Style="{StaticResource Chip}" Margin="4"><TextBlock Text="{l:T 'زیرنویس هوشمند', 'Smart subtitles'}" FontSize="11.5" Foreground="{DynamicResource Accent}" FlowDirection="{x:Static l:L.Flow}" /></Border>
+                                <Border Style="{StaticResource Chip}" Margin="4"><TextBlock Text="{l:T 'زیرنویس هوشمند', 'Smart subtitles'}" FontSize="11.5" Foreground="{DynamicResource AccentInk}" FlowDirection="{x:Static l:L.Flow}" /></Border>
                             </WrapPanel>
                         </StackPanel>
                     </Grid>
@@ -276,7 +272,7 @@
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
                 <Border CornerRadius="14" Background="{DynamicResource AccentGradient}" MinWidth="64" Height="64" Padding="10,0" VerticalAlignment="Center">
-                    <TextBlock Text="{Binding BannerNumber}" Foreground="White" FontSize="28" FontWeight="Black" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding BannerNumber}" Foreground="{DynamicResource AccentText}" FontSize="28" FontWeight="Black" HorizontalAlignment="Center" VerticalAlignment="Center" />
                 </Border>
                 <Border Grid.Column="1" Width="64" Height="64" CornerRadius="14" Background="#1FFFFFFF" Margin="12,0,0,0" VerticalAlignment="Center" FlowDirection="LeftToRight">
                     <Image Source="{Binding BannerLogo, Converter={StaticResource Thumb}}" Margin="7" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" />
@@ -383,8 +379,8 @@
         <!-- ================================================== bottom controls -->
         <Grid x:Name="BottomArea" VerticalAlignment="Bottom">
             <Border x:Name="BottomShade" Height="170" VerticalAlignment="Bottom" Background="{DynamicResource BottomShade}" IsHitTestVisible="False" />
-            <Border x:Name="ControlBar" KeyboardNavigation.TabNavigation="Cycle" VerticalAlignment="Bottom" Margin="22,0,22,18" Padding="16,4,16,8" CornerRadius="20"
-                    Background="{DynamicResource OverlayPanel}" BorderBrush="{DynamicResource OverlayStroke}" BorderThickness="1">
+            <Border x:Name="ControlBar" KeyboardNavigation.TabNavigation="Cycle" VerticalAlignment="Bottom" Margin="24,0,24,20" Padding="18,6,18,10" CornerRadius="26"
+                    Background="{DynamicResource OverlayGlass}" BorderBrush="{DynamicResource OverlayEdge}" BorderThickness="1">
                 <StackPanel>
                     <Grid Margin="0,2,0,0">
                         <Grid.ColumnDefinitions>
@@ -451,7 +447,7 @@
                                 </Button>
                             </StackPanel>
                             <Button x:Name="PlayButton" Grid.Column="1" Style="{StaticResource PlayButton}" Margin="10,0" Command="{Binding PlayPauseCommand}"
-                                    Content="{Binding IsPaused, Converter={x:Static c:Glyphs.PlayPause}}" ToolTip="{l:T 'پخش / مکث (Space)', 'Play / pause (Space)'}" />
+                                    Content="{Binding ShowsPlay, Converter={x:Static c:Glyphs.PlayPause}}" ToolTip="{l:T 'پخش / مکث (Space)', 'Play / pause (Space)'}" />
                             <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center">
                                 <Button Style="{StaticResource OverlayIconButton}" AutomationProperties.Name="{l:T '۱۰ ثانیه جلو (L)', 'Forward 10 seconds (L)'}" ToolTip="{l:T '۱۰ ثانیه جلو (L)', 'Forward 10 seconds (L)'}" Click="OnFwd10">
                                     <Grid>
@@ -516,7 +512,7 @@
 
         <!-- ================================================== up next -->
         <Border x:Name="UpNextCard" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,34,150" Padding="18,14,18,16" CornerRadius="18"
-                MinWidth="300" MaxWidth="400" Background="{DynamicResource OverlayPanel}" BorderBrush="{DynamicResource OverlayStroke}" BorderThickness="1"
+                MinWidth="300" MaxWidth="400" Background="{DynamicResource OverlayGlass}" BorderBrush="{DynamicResource OverlayEdge}" BorderThickness="1"
                 FlowDirection="{x:Static l:L.Flow}" Visibility="{Binding UpNextVisible, Converter={StaticResource BoolToVis}}">
             <StackPanel>
                 <StackPanel Orientation="Horizontal">
@@ -542,7 +538,7 @@
         <Border x:Name="DropHint" Visibility="Collapsed" Background="{DynamicResource Scrim}" IsHitTestVisible="False" FlowDirection="{x:Static l:L.Flow}">
             <Border HorizontalAlignment="Center" VerticalAlignment="Center" Padding="40,30" CornerRadius="24" BorderThickness="2" BorderBrush="{DynamicResource Accent}" Background="{DynamicResource Bg1}">
                 <StackPanel>
-                    <TextBlock Text="&#xE896;" FontFamily="{StaticResource IconFont}" FontSize="40" Foreground="{DynamicResource Accent}" HorizontalAlignment="Center" />
+                    <TextBlock Text="&#xE896;" FontFamily="{StaticResource IconFont}" FontSize="40" Foreground="{DynamicResource AccentInk}" HorizontalAlignment="Center" />
                     <TextBlock Text="{l:T 'رها کنید تا پخش شود', 'Drop to play'}" Style="{StaticResource H2}" Foreground="{DynamicResource Text}" Margin="0,14,0,4" HorizontalAlignment="Center" />
                     <TextBlock Text="{l:T 'فایل ویدیو، صوت، پوشه یا زیرنویس', 'Video, audio, folder or subtitle file'}" Style="{StaticResource Dim}" HorizontalAlignment="Center" />
                 </StackPanel>
@@ -550,8 +546,8 @@
         </Border>
 
         <!-- ================================================== side drawer -->
-        <Border x:Name="Drawer" Width="410" HorizontalAlignment="Right" Margin="0,12,12,12" CornerRadius="20" Visibility="Collapsed"
-                Background="#FC0C0E14" BorderBrush="{DynamicResource OverlayStroke}" BorderThickness="1">
+        <Border x:Name="Drawer" Width="410" HorizontalAlignment="Right" Margin="0,12,12,12" CornerRadius="24" Visibility="Collapsed"
+                Background="#FC0B0F19" BorderBrush="{DynamicResource OverlayEdge}" BorderThickness="1">
             <Border.RenderTransform>
                 <TranslateTransform x:Name="DrawerShift" X="420" />
             </Border.RenderTransform>

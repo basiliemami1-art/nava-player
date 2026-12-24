@@ -593,7 +593,7 @@ public partial class LiveTvPage : UserControl, IGuideContext
     private void SelectRow(ChannelRow? r, bool tune)
     {
         _selected = r;
-        if (r == null) return;
+        if (r == null) { SelName.Text = ""; UpdateSelected(); return; }
         if (!IsPlaying(r)) ChannelHealthText.Text = "";
         if (tune) { _tuneDebounce?.Stop(); _queuedChannel = null; }
         if (ChannelList.ItemsSource is List<ChannelRow> shown && shown.Contains(r)) { ChannelList.SelectedItem = r; ChannelList.ScrollIntoView(r); }
@@ -700,6 +700,8 @@ public partial class LiveTvPage : UserControl, IGuideContext
     private void UpdateSelected()
     {
         var r = _selected;
+        // before a channel is chosen there is nothing to name, record or remind of
+        SelRow.Visibility = SelActions.Visibility = r == null ? Visibility.Collapsed : Visibility.Visible;
         if (r == null) return;
         var c = r.Channel;
         SelName.Text = r.CleanName;

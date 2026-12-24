@@ -1,26 +1,15 @@
-# How we captured the comparison
+# How the pictures were made
 
-Both sides come from the Windows build of Nava Player 2.2.0. Each pair uses a single input, the same player size and the same crop. The left side is standard playback, which already includes scaling. The right side adds [Nava’s live upscaler](../src/NavaPlayer/Playback/PlayerViewModel.LiveUpscale.cs).
+Every app screen on the website, in the film and in the README is a capture of Nava Player 2.5.0 running on Windows 11, taken with its test controls. Library, history and TV channels are filled with made-up entries. The films, posters and channel pictures in them are our own renders, so nothing on screen belongs to someone else.
 
-| Playback setting | Left | Right |
+## Before and after
+
+Both sides show the same paused frame of the same file, drawn by the app at 3580 × 2038 and scaled down equally for the page. Nothing was sharpened or blurred afterwards. The graphics card is an NVIDIA GeForce RTX 4070 Laptop.
+
+| | Old, noisy 360p | Sharp 480p |
 | --- | --- | --- |
-| Picture quality | High | High |
-| Live upscaling | Off | Full (FSRCNNX + KrigBilateral) |
-| Base scaler | ewa_lanczossharp | ewa_lanczossharp |
-| Debanding | Gentle | Gentle |
-| Film restoration | Off | Off |
-| Detail filter | Off | Off |
+| Source | Our harbor scene, scaled to 640 × 360 with added noise, faded color and strong MPEG-4 compression | Our city scene, scaled to 854 × 480 and compressed with H.264 |
+| Off | Film restoration, noise reduction, deblocking and live upscaling off. The player's normal scaler stays on. | The same |
+| On | Film restoration: ArtCNN neural network to 1280 × 720, noise reduction, sharpening and color | Film restoration: NVIDIA RTX Video to 1281 × 720, then ArtCNN to 2562 × 1440, sharpening and color |
 
-## Video
-
-[Bridalveil Falls from Valley View, Yosemite](https://commons.wikimedia.org/wiki/File:Bridalveil_Falls_from_Valley_View_Yosemite_CA_2023-07-13_18-05-30_1.webm) by G. Edward Johnson, July 13, 2023. Licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The same license applies to the comparison clip, preview and waterfall still.
-
-We used the Wikimedia Commons 854 × 480 VP9 transcode. In separate passes we captured the rendered window at 2310 × 1266 using Nava’s test controls and mpv’s screenshot function. Capture ran at 0.35× speed with frame dropping disabled. We matched 204 consecutive frames by source timestamp from 4.011 to 10.784 seconds and exported them at 30000/1001 fps, without sound. The [MP4](https://basiliemami1-art.github.io/nava-player/media/comparison/yosemite.mp4) is encoded in H.264 from quality-97 JPEG captures. The animated preview runs at 10 fps. The separate still uses PNG captures at 4.011 seconds.
-
-## Photograph
-
-[Earthrise](https://commons.wikimedia.org/wiki/File:Earth-moon.jpg), Bill Anders / NASA, Apollo 8, public domain in the US. We resized the photograph to 600 × 480 and encoded it as a static H.264 clip at 5 fps with lossless encoding. Both PNG captures were taken at 2.000 seconds. This tests the video path, not a standalone photo editor.
-
-## Reading the results
-
-Each half shows a 480 × 460 detail from the rendered window, enlarged equally to 960 × 920 for viewing. Both use the same Lanczos resize, labels and export settings. No side received extra sharpening or artificial blur during editing. The video crops start at (1330, 416) and the Earthrise crops at (1028, 270). The comparison illustrates perceived sharpness on these samples. Sharper contours can also accentuate compression artifacts. This is not a measurement of real-time performance or recovery of lost detail.
+These are two samples, not a measurement. What you gain depends on the video and on your graphics card. Sharper outlines can also make compression marks easier to see.

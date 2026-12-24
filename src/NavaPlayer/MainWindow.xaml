@@ -32,25 +32,8 @@
     </Window.TaskbarItemInfo>
 
     <Grid x:Name="Root">
-        <!-- ambient glow -->
-        <Canvas x:Name="Glow" IsHitTestVisible="False" ClipToBounds="True">
-            <Ellipse Width="620" Height="620" Canvas.Left="-160" Canvas.Top="-260" Fill="{DynamicResource GlowA}">
-                <Ellipse.Effect>
-                    <BlurEffect Radius="180" KernelType="Gaussian" RenderingBias="Performance" />
-                </Ellipse.Effect>
-                <Ellipse.CacheMode>
-                    <BitmapCache RenderAtScale="0.25" />
-                </Ellipse.CacheMode>
-            </Ellipse>
-            <Ellipse x:Name="GlowB" Width="560" Height="560" Canvas.Top="380" Fill="{DynamicResource GlowB}">
-                <Ellipse.Effect>
-                    <BlurEffect Radius="180" KernelType="Gaussian" RenderingBias="Performance" />
-                </Ellipse.Effect>
-                <Ellipse.CacheMode>
-                    <BitmapCache RenderAtScale="0.25" />
-                </Ellipse.CacheMode>
-            </Ellipse>
-        </Canvas>
+        <!-- the light of the room: the skin's, or the film's on the home page -->
+        <c:AmbientLight x:Name="Glow" />
 
         <Grid>
             <Grid.RowDefinitions>
@@ -111,19 +94,21 @@
                             </RadioButton.Tag>
                         </RadioButton>
                         <RadioButton x:Name="NavTv" Style="{StaticResource NavItem}" Tag="&#xE7F4;" Content="{l:T 'تلویزیون', 'TV'}" GroupName="nav" Checked="OnNav" ToolTip="{l:T 'تلویزیون زنده', 'Live TV'}" />
-                        <Button Margin="8,2" Height="62" Cursor="Hand" Click="OnOpenUrl" ToolTip="{l:T 'پخش لینک آنلاین (Ctrl+U)', 'Play an online link (Ctrl+U)'}">
+                        <Button Margin="8,2" Height="60" Cursor="Hand" Click="OnOpenUrl" FocusVisualStyle="{StaticResource NoFocusVisual}" ToolTip="{l:T 'پخش لینک آنلاین (Ctrl+U)', 'Play an online link (Ctrl+U)'}" AutomationProperties.Name="{l:T 'لینک آنلاین', 'Online link'}">
                             <Button.Template>
                                 <ControlTemplate TargetType="Button">
                                     <Grid Background="Transparent">
-                                        <Border x:Name="Bd" CornerRadius="12" Background="Transparent" />
                                         <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
-                                            <TextBlock Text="&#xE71B;" FontFamily="{StaticResource IconFont}" FontSize="19" HorizontalAlignment="Center" FlowDirection="LeftToRight" Foreground="{DynamicResource TextDim}" x:Name="Ic" />
-                                            <TextBlock Text="{l:T 'لینک آنلاین', 'Online link'}" FontSize="11" Margin="0,5,0,0" HorizontalAlignment="Center" Foreground="{DynamicResource TextDim}" x:Name="Lb" />
+                                            <Grid Width="56" Height="32" HorizontalAlignment="Center">
+                                                <Border x:Name="Bd" CornerRadius="16" Background="{DynamicResource Glass}" Opacity="0" />
+                                                <TextBlock Text="&#xE71B;" FontFamily="{StaticResource IconFont}" FontSize="18" HorizontalAlignment="Center" VerticalAlignment="Center" FlowDirection="LeftToRight" Foreground="{DynamicResource TextDim}" x:Name="Ic" />
+                                            </Grid>
+                                            <TextBlock Text="{l:T 'لینک آنلاین', 'Online link'}" FontSize="11.5" Margin="0,4,0,0" HorizontalAlignment="Center" Foreground="{DynamicResource TextDim}" x:Name="Lb" />
                                         </StackPanel>
                                     </Grid>
                                     <ControlTemplate.Triggers>
                                         <Trigger Property="IsMouseOver" Value="True">
-                                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Bg3}" />
+                                            <Setter TargetName="Bd" Property="Opacity" Value="1" />
                                             <Setter TargetName="Ic" Property="Foreground" Value="{DynamicResource Text}" />
                                             <Setter TargetName="Lb" Property="Foreground" Value="{DynamicResource Text}" />
                                         </Trigger>
@@ -140,7 +125,7 @@
 
                 <!-- pages -->
                 <Border x:Name="PageFrame" Grid.Column="1" Margin="0,0,10,10" CornerRadius="{DynamicResource RadiusLarge}" ClipToBounds="True"
-                        Background="{DynamicResource Bg1}" BorderBrush="{DynamicResource Stroke}" BorderThickness="1">
+                        Background="{DynamicResource Page}" BorderBrush="{DynamicResource Edge}" BorderThickness="1">
                     <Grid x:Name="Pages">
                         <v:HomePage x:Name="Home" Visibility="Collapsed" />
                         <!-- The video (native window) and the player UI (overlay window) are laid over this slot. -->
@@ -183,7 +168,7 @@
                                 <TextBlock Text="{Binding PositionText}" Style="{StaticResource Faint}" FlowDirection="{x:Static l:L.Flow}" TextAlignment="Right" />
                             </StackPanel>
                             <StackPanel Grid.Column="1" Orientation="Horizontal">
-                                <Button Style="{StaticResource IconButton}" Content="{Binding IsPaused, Converter={x:Static c:Glyphs.PlayPause}}" Command="{Binding PlayPauseCommand}" />
+                                <Button Style="{StaticResource IconButton}" Content="{Binding ShowsPlay, Converter={x:Static c:Glyphs.PlayPause}}" Command="{Binding PlayPauseCommand}" />
                                 <Button Style="{StaticResource IconButton}" Content="&#xE8BB;" FontSize="11" Click="OnMiniClose" ToolTip="{l:T 'بستن پخش', 'Stop and close'}" />
                             </StackPanel>
                         </Grid>
@@ -199,7 +184,7 @@
         <Border x:Name="DropHint" Visibility="Collapsed" Background="{DynamicResource Scrim}" IsHitTestVisible="False">
             <Border HorizontalAlignment="Center" VerticalAlignment="Center" Padding="40,30" CornerRadius="24" BorderThickness="2" BorderBrush="{DynamicResource Accent}" Background="{DynamicResource Bg1}">
                 <StackPanel>
-                    <TextBlock Text="&#xE896;" FontFamily="{StaticResource IconFont}" FontSize="40" Foreground="{DynamicResource Accent}" HorizontalAlignment="Center" />
+                    <TextBlock Text="&#xE896;" FontFamily="{StaticResource IconFont}" FontSize="40" Foreground="{DynamicResource AccentInk}" HorizontalAlignment="Center" />
                     <TextBlock Text="{l:T 'رها کنید تا پخش شود', 'Drop to play'}" Style="{StaticResource H2}" Margin="0,14,0,4" HorizontalAlignment="Center" />
                     <TextBlock Text="{l:T 'فایل ویدیو، صوت، پوشه یا زیرنویس', 'Video, audio, folder or subtitle file'}" Style="{StaticResource Dim}" HorizontalAlignment="Center" />
                 </StackPanel>

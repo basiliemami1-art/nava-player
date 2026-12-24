@@ -20,7 +20,7 @@ public partial class LiveTvPage
         CompactGroup.Width = compact ? 148 : 165;
         TvSearchColumn.Width = new GridLength(compact ? 0 : collapse ? 420 : 300);
         LivePane.Margin = new Thickness(collapse ? 0 : 12,0,0,0);
-        CompactGroup.Visibility = collapse ? Visibility.Visible : Visibility.Collapsed;
+        CompactGroup.Visibility = collapse && GroupList.Items.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         RailSplitter.Visibility = collapse ? Visibility.Collapsed : Visibility.Visible;
         RailColumn.MinWidth = collapse ? 0 : width < 1100 ? 120 : 190;
         if (collapse) RailColumn.Width = new GridLength(0);
@@ -41,6 +41,7 @@ public partial class LiveTvPage
             if (tune != null) _window.Vm.PlayChannels(tune.Value.Rows.Select(r => r.Channel).ToList(), tune.Value.Chosen.Channel);
         }, Dispatcher);
         _tuneDebounce.Stop();
+        ((System.Collections.Specialized.INotifyCollectionChanged)GroupList.Items).CollectionChanged += (_, _) => FitGroups(ActualWidth);
         SizeChanged += (_, e) =>
         {
             bool compact = e.NewSize.Width < 980;

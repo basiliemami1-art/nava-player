@@ -1,5 +1,21 @@
 # Changelog
 
+## 2.5.0
+
+- **A new look.** The new *Nava* skin in turquoise and lapis; Home opens with the film you watched last, and its picture lights the window. Glass panes, one clear main button per page, calmer player bar. All the other skins are still there.
+- **A new icon.** *Echo*: the play mark sending out rings of light, drawn separately for small sizes so it stays clear on the taskbar. Setup makes Windows drop the old icon it had remembered. The phone remote wears the same mark and colours.
+- **Library.** Opens with posters: one per series, with rating, progress and watch state. Details appear when you choose something. An empty library says what to do.
+- **Settings.** The side index follows the page as you scroll, *Picture quality* has its Auto, Light and High buttons, skins can be chosen from the keyboard.
+- **Live TV.** Channel tools appear once there is a channel.
+- **Easier to read.** Text has a contrast of at least 4.5:1 in every skin, and Windows high contrast themes are followed. A selected row in a list is no longer black on dark.
+- **Persian interface.** `4K/8K`, `SHA-256`, `Ctrl+0` and file paths keep their order inside Persian sentences.
+- After Stop, the player page stays clear of the control bar and the main button offers *Play* again.
+- Films watched to the end say so in the history instead of asking you to continue.
+- After Stop, the clock no longer keeps the time of the film that was closed.
+- **English interface.** The TV guide runs from left to right with its arrows and the *now* line in the right place; film details, YouTube arrows and titles on the phone remote sit on the correct side.
+- Automated checks for contrast, mixed text, the settings index, skins, empty pages and the direction of the TV guide.
+- **Website.** Rebuilt around the new mark in 3D, with every picture and the film made from this version. No libraries, no trackers; visitors who prefer less motion get a plain page with the same content.
+
 ## 2.4.1
 
 - Press **Q → Highest quality** to keep the top available resolution across channels and restarts. Select Auto to adapt to bandwidth again. A fixed resolution applies to the current channel.

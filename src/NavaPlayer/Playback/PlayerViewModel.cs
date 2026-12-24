@@ -29,8 +29,10 @@ public sealed partial class PlayerViewModel : ObservableObject, IDisposable
     public MpvPlayer Mpv { get; }
 
     // ------------------------------------------------------------ media state
-    [ObservableProperty] private bool _hasMedia;
-    [ObservableProperty] private bool _isPaused = true;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(ShowsPlay))] private bool _hasMedia;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(ShowsPlay))] private bool _isPaused = true;
+    /// <summary>What the play button offers: after Stop it starts the queue again, whatever mpv's pause flag says.</summary>
+    public bool ShowsPlay => !HasMedia || IsPaused;
     [ObservableProperty] private bool _isBuffering;
     [ObservableProperty] private bool _isSeeking;
     [ObservableProperty] private bool _isAtEnd;
@@ -362,7 +364,12 @@ public sealed partial class PlayerViewModel : ObservableObject, IDisposable
                 UpdateTimeShift();
                 break;
             case "idle-active":
-                if (v is true && !IsResolving) { HasMedia = false; UpdateKeepAwake(); }
+                if (v is true && !IsResolving)
+                {
+                    HasMedia = false;
+                    Position = Duration = 0; // a last time event can arrive after Stop has cleared the clock
+                    UpdateKeepAwake();
+                }
                 break;
             case "sub-text":
                 OnSubText(v as string);
@@ -1021,7 +1028,7 @@ public sealed partial class PlayerViewModel : ObservableObject, IDisposable
         {
             try
             {
-                var small = ThumbnailHelper.Shrink(raw, 480);
+                var small = ThumbnailHelper.Shrink(raw, 960);
                 _ui.BeginInvoke(() =>
                 {
                     var old = entry.Thumbnail;

@@ -24,7 +24,7 @@
             <Grid>
                 <StackPanel Orientation="Horizontal">
                     <Border Width="36" Height="36" CornerRadius="11" Background="{DynamicResource AccentGradient}">
-                        <TextBlock Text="&#xE7F5;" FontFamily="{StaticResource IconFont}" FontSize="16" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        <TextBlock Text="&#xE7F5;" FontFamily="{StaticResource IconFont}" FontSize="16" Foreground="{DynamicResource AccentText}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                     </Border>
                     <StackPanel Margin="12,0,0,0" VerticalAlignment="Center" MaxWidth="540">
                         <TextBlock Text="{l:T 'دوبلهٔ فارسی از اینترنت', 'Sync a dub from another copy'}" Style="{StaticResource H3}" FontSize="16" />

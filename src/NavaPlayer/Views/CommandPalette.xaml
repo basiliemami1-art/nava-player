@@ -80,7 +80,7 @@
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
                 <Border Width="34" Height="34" CornerRadius="11" Background="{DynamicResource AccentGradient}" VerticalAlignment="Center">
-                    <TextBlock Text="&#xE721;" FontFamily="{StaticResource IconFont}" FontSize="15" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    <TextBlock Text="&#xE721;" FontFamily="{StaticResource IconFont}" FontSize="15" Foreground="{DynamicResource AccentText}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                 </Border>
                 <TextBox x:Name="Query" Grid.Column="1" Margin="10,0,10,0" FontSize="16.5" Style="{StaticResource PaletteBox}" Padding="4,6"
                          Tag="{l:T 'فرمان، تنظیم، شبکه، فیلم یا سؤال از دستیار…', 'A command, setting, channel, film or a question for the assistant…'}" TextChanged="OnQueryChanged" c:Bidi.Auto="Right" />

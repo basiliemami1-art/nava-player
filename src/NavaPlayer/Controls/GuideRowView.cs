@@ -22,7 +22,7 @@ public interface IGuideContext
 /// <summary>
 /// One channel's programmes on the guide grid, drawn directly so a list of thousands of channels stays
 /// fast: rounded blocks, the programme on now with the part already shown, a "now" line, reminder bells
-/// and recording marks. Time runs from right to left, the way Persian reads.
+/// and recording marks. Time runs the way the interface reads: from right to left in Persian, from left to right in English.
 /// </summary>
 public sealed class GuideRowView : FrameworkElement
 {
@@ -46,13 +46,14 @@ public sealed class GuideRowView : FrameworkElement
 
     public GuideRowView()
     {
-        FlowDirection = FlowDirection.LeftToRight; // laid out by hand, right to left
+        FlowDirection = FlowDirection.LeftToRight; // laid out by hand, in the reading direction
         Cursor = Cursors.Hand;
         ToolTipService.SetInitialShowDelay(this, 400);
         ToolTipService.SetPlacement(this, System.Windows.Controls.Primitives.PlacementMode.Mouse);
     }
 
-    internal static double X(double width, DateTime t, DateTime start, double pxPerMin) => width - (t - start).TotalMinutes * pxPerMin;
+    internal static double X(double width, DateTime t, DateTime start, double pxPerMin) =>
+        L.En ? (t - start).TotalMinutes * pxPerMin : width - (t - start).TotalMinutes * pxPerMin;
 
     private Brush Res(string key, Brush fallback) => TryFindResource(key) as Brush ?? fallback;
 
@@ -93,7 +94,7 @@ public sealed class GuideRowView : FrameworkElement
         var blocks = new List<(EpgProgramme P, Rect Rect, bool Live, bool Past, bool Replay, bool Remind)>();
         foreach (var p in _shown)
         {
-            double xr = Math.Min(w, X(w, p.Start, start, ppm)), xl = Math.Max(0, X(w, p.Stop, start, ppm));
+            double xs = X(w, p.Start, start, ppm), xe = X(w, p.Stop, start, ppm), xl = Math.Max(0, Math.Min(xs, xe)), xr = Math.Min(w, Math.Max(xs, xe));
             var rect = new Rect(xl + 1.5, 4, Math.Max(0, xr - xl - 3), h - 8);
             if (rect.Width < 3) continue;
             bool live = p.Start <= now && p.Stop > now, past = p.Stop <= now;
@@ -103,10 +104,11 @@ public sealed class GuideRowView : FrameworkElement
             dc.DrawRoundedRectangle(live ? soft : past ? pastFill : bg3, remind ? remindPen : null, rect, 9, 9);
             if (live)
             {
-                // the part already on air, from the start (right) to now
+                // the part already on air, from the start to now
                 double xn = X(w, now, start, ppm);
                 dc.PushClip(new RectangleGeometry(rect, 9, 9));
-                dc.DrawRectangle(elapsed, null, new Rect(Math.Max(rect.Left, xn), rect.Top, Math.Max(0, rect.Right - Math.Max(rect.Left, xn)), rect.Height));
+                double from = L.En ? rect.Left : Math.Max(rect.Left, xn), to = L.En ? Math.Min(rect.Right, xn) : rect.Right;
+                dc.DrawRectangle(elapsed, null, new Rect(from, rect.Top, Math.Max(0, to - from), rect.Height));
                 dc.Pop();
             }
             if (p == _hover) dc.DrawRoundedRectangle(hoverFill, null, rect, 9, 9);
@@ -123,24 +125,24 @@ public sealed class GuideRowView : FrameworkElement
             if (rect.Width < 24) continue;
 
             dc.PushClip(new RectangleGeometry(rect));
-            double iconRoom = replay || remind ? 18 : 0;
+            double iconRoom = replay || remind ? 18 : 0, tx = rect.Left + 8 + (L.En ? 0 : iconRoom); // the mark stands at the far end
             var title = Ft(p.Title, 12.5, live ? FontWeights.Bold : FontWeights.SemiBold, past && !replay ? dim : text, Math.Max(4, rect.Width - 16 - iconRoom), dip);
-            dc.DrawText(title, new Point(rect.Left + 8 + iconRoom, rect.Top + 7));
+            dc.DrawText(title, new Point(tx, rect.Top + 7));
             string sub = Fa.Digits(p.Start.ToString("HH:mm"));
             if (live) sub += L.Sep + Fa.Digits(((int)Math.Ceiling((p.Stop - now).TotalMinutes)).ToString()) + L.T(" دقیقه مانده", " min left");
             else if (replay) sub += L.T("، آرشیو", " · catch-up");
             var subText = Ft(sub, 10.5, FontWeights.Normal, live ? accent : faint, Math.Max(4, rect.Width - 16 - iconRoom), dip);
-            dc.DrawText(subText, new Point(rect.Left + 8 + iconRoom, rect.Top + 7 + title.Height + 1));
+            dc.DrawText(subText, new Point(tx, rect.Top + 7 + title.Height + 1));
             if (iconRoom > 0)
             {
                 var icon = new FormattedText(replay ? "\uE768" : "\uEA8F", CultureInfo.InvariantCulture, FlowDirection.LeftToRight, Icons, 12, replay ? text : accent, dip);
-                dc.DrawText(icon, new Point(rect.Left + 7, rect.Top + (rect.Height - icon.Height) / 2));
+                dc.DrawText(icon, new Point(L.En ? rect.Right - 7 - icon.Width : rect.Left + 7, rect.Top + (rect.Height - icon.Height) / 2));
             }
             dc.Pop();
         }
     }
 
-    /// <summary>One line, right-aligned like the rest of the UI, in the direction of its first strong letter
+    /// <summary>One line on the interface's start edge, in the direction of its first strong letter
     /// (as <see cref="Bidi"/> does for TextBlocks); no digit substitution, which reorders "IRIB 1".</summary>
     private static FormattedText Ft(string s, double size, FontWeight weight, Brush brush, double maxWidth, double dip)
     {
@@ -151,7 +153,7 @@ public sealed class GuideRowView : FrameworkElement
             MaxTextWidth = Math.Max(1, maxWidth),
             MaxLineCount = 1,
             Trimming = TextTrimming.CharacterEllipsis,
-            TextAlignment = rtl ? TextAlignment.Left : TextAlignment.Right, // leading edge = right in RTL
+            TextAlignment = Bidi.StartEdge(rtl),
         };
     }
 
@@ -160,7 +162,7 @@ public sealed class GuideRowView : FrameworkElement
         var ctx = Context;
         if (ctx == null || ActualWidth <= 0) return null;
         double ppm = ActualWidth / ctx.WindowMinutes;
-        var t = ctx.WindowStart.AddMinutes((ActualWidth - x) / ppm);
+        var t = ctx.WindowStart.AddMinutes((L.En ? x : ActualWidth - x) / ppm);
         return _shown.FirstOrDefault(p => p.Start <= t && p.Stop > t);
     }
 
@@ -241,7 +243,7 @@ public sealed class GuideRuler : FrameworkElement
             var label = new FormattedText(L.T("اکنون ", "Now ") + Fa.Digits(now.ToString("HH:mm")), L.Culture, L.Flow, Ui, 11, Brushes.White, dip);
             var pill = new Rect(Math.Clamp(x - label.Width / 2 - 8, 0, w - label.Width - 16), 0, label.Width + 16, label.Height + 4);
             dc.DrawRoundedRectangle(red, null, pill, 8, 8);
-            dc.DrawText(label, new Point(pill.Left + 8 + label.Width, pill.Top + 2)); // right-to-left text is drawn from its right edge
+            dc.DrawText(label, new Point(pill.Left + 8 + (L.En ? 0 : label.Width), pill.Top + 2)); // right-to-left text is drawn from its right edge
             dc.DrawRectangle(red, null, new Rect(x - 1, pill.Bottom, 2, h - pill.Bottom));
         }
     }

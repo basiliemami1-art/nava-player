@@ -86,7 +86,7 @@ public sealed class DialogueSearchWindow : Window
         _query.Margin = new Thickness(0, 8, 0, 6);
         top.Children.Add(_query);
         top.Children.Add(_status);
-        _list.SetResourceReference(BackgroundProperty, "Bg1");
+        _list.SetResourceReference(StyleProperty, "PlainListBox"); _list.SetResourceReference(ItemsControl.ItemContainerStyleProperty, "TextListItem");
         _list.Margin = new Thickness(0, 8, 0, 0);
         ScrollViewer.SetHorizontalScrollBarVisibility(_list, ScrollBarVisibility.Disabled);
         root.Children.Add(_list);

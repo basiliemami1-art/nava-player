@@ -74,6 +74,16 @@ public partial class HomePage : UserControl
 
     private static readonly string WhatsNewId = AppUpdate.Current.ToString();
 
+    /// <summary>The version the items below were written for; with any other version the card stays away (a unit test compares the two).</summary>
+    internal const string WhatsNewVersionId = "2.5.0";
+    public sealed record NewsItem(string Glyph, string Text);
+    internal static NewsItem[] News => new[]
+    {
+        new NewsItem("\uE790", L.T("ظاهر تازه، با پوستهٔ «نوا»", "A new look, with the “Nava” skin")),
+        new NewsItem("\uE8B2", L.T("نور صفحهٔ خانه از آخرین فیلم شما", "Home is lit by the film you watched last")),
+        new NewsItem("\uE7B3", L.T("خوانایی بهتر و پشتیبانی از حالت پرکنتراست ویندوز", "Easier to read, and Windows high contrast is supported")),
+    };
+
     private void OnDismissWhatsNew(object sender, RoutedEventArgs e)
     {
         SettingsService.Current.WhatsNewSeen = WhatsNewId;
@@ -86,10 +96,10 @@ public partial class HomePage : UserControl
     public void Refresh()
     {
         var h = DateTime.Now.Hour;
-        Greeting.Text = h < 5 ? L.T("شب بخیر 🌙", "Good night 🌙") : h < 12 ? L.T("صبح بخیر ☀️", "Good morning ☀️") : h < 17 ? L.T("روز بخیر", "Good afternoon") : h < 21 ? L.T("عصر بخیر", "Good evening") : L.T("شب بخیر 🌙", "Good night 🌙");
-        Greeting.Text += L.T(" — چه چیزی تماشا کنیم؟", " — what shall we watch?");
+        Greeting.Text = h < 5 ? L.T("شب بخیر", "Good night") : h < 12 ? L.T("صبح بخیر", "Good morning") : h < 17 ? L.T("روز بخیر", "Good afternoon") : h < 21 ? L.T("عصر بخیر", "Good evening") : L.T("شب بخیر", "Good evening");
         KeyButton.Visibility = string.IsNullOrWhiteSpace(SettingsService.Current.GeminiApiKey) ? Visibility.Visible : Visibility.Collapsed;
-        WhatsNew.Visibility = SettingsService.Current.WhatsNewSeen == WhatsNewId ? Visibility.Collapsed : Visibility.Visible;
+        WhatsNew.Visibility = WhatsNewId != WhatsNewVersionId || SettingsService.Current.WhatsNewSeen == WhatsNewId ? Visibility.Collapsed : Visibility.Visible;
+        WhatsNewList.ItemsSource = News;
         WhatsNewVersion.Text = L.T("نسخهٔ ", "Version ") + Fa.AlwaysDigits(WhatsNewId);
         UpdateHistoryState();
         UpdateContinueCard();
@@ -134,7 +144,7 @@ public partial class HomePage : UserControl
     private void OnOpenFile(object sender, RoutedEventArgs e) => _window.Player.OpenFileDialog();
     private void OnOpenFolder(object sender, RoutedEventArgs e) => _window.Player.OpenFolderDialog();
     private void OnYouTube(object sender, RoutedEventArgs e) => _window.ShowPage("youtube");
-    private void OnOpenUrlDialog(object sender, RoutedEventArgs e) => _window.OpenUrlDialog();
+    private void OnTv(object sender, RoutedEventArgs e) => _window.ShowPage("tv");
     private void OnSetKey(object sender, RoutedEventArgs e) => _window.ShowPage("settings");
 
     private static HistoryEntry? EntryOf(object sender) =>
@@ -557,7 +567,7 @@ public partial class HomePage : UserControl
         if (string.IsNullOrWhiteSpace(text)) return;
         bool rtl = MainWindow.StartsRtl(text);
         tb.FlowDirection = rtl ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
-        tb.TextAlignment = rtl ? TextAlignment.Left : TextAlignment.Right;
+        tb.TextAlignment = Controls.Bidi.StartEdge(rtl);
     }
 
     private static BitmapImage? LoadImage(string? path, int width)
@@ -579,7 +589,7 @@ public partial class HomePage : UserControl
 
     private void OnClearHistory(object sender, RoutedEventArgs e)
     {
-        if (MessageBox.Show(_window, L.T("فهرست «ادامهٔ تماشا» پاک شود؟", "Clear the “Continue watching” list?"), L.T("نوا پلیر", "Nava Player"), MessageBoxButton.YesNo, MessageBoxImage.Question,
+        if (MessageBox.Show(_window, L.T("فهرست «تازه تماشا کرده‌اید» پاک شود؟", "Clear the “Recently watched” list?"), L.T("نوا پلیر", "Nava Player"), MessageBoxButton.YesNo, MessageBoxImage.Question,
                 MessageBoxResult.No, L.BoxOptions) == MessageBoxResult.Yes)
             HistoryService.Clear();
     }

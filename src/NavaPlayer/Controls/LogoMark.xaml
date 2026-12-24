@@ -1,23 +1,90 @@
 <UserControl x:Class="NavaPlayer.Controls.LogoMark"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             FlowDirection="LeftToRight">
+             FlowDirection="LeftToRight" IsHitTestVisible="False">
+    <!-- "Echo": the play mark sending out rings of light. Drawn by design/icons/make_icons.py; the same colours in
+         every skin, like the icon on the taskbar. Shadows are plain shapes: this also stands in the layered player window. -->
+    <UserControl.Resources>
+        <LinearGradientBrush x:Key="RingEdge" StartPoint="0,0" EndPoint="0,1">
+            <GradientStop Color="#BFFFFFFF" Offset="0" />
+            <GradientStop Color="#1FFFFFFF" Offset="0.5" />
+            <GradientStop Color="#0FFFFFFF" Offset="1" />
+        </LinearGradientBrush>
+    </UserControl.Resources>
     <Viewbox>
-        <Grid Width="64" Height="64">
-            <Border CornerRadius="18" Background="{DynamicResource AccentGradient}" />
-            <Border CornerRadius="18">
-                <Border.Background>
-                    <RadialGradientBrush GradientOrigin="0.25,0.15" Center="0.3,0.2" RadiusX="0.9" RadiusY="0.9">
-                        <GradientStop Color="#55FFFFFF" Offset="0" />
-                        <GradientStop Color="#00FFFFFF" Offset="0.7" />
-                    </RadialGradientBrush>
-                </Border.Background>
-            </Border>
-            <!-- play triangle -->
-            <Path Fill="White" Data="M 25,18 C 25,15.5 27.6,14 29.8,15.3 L 47.6,26.6 C 49.6,27.9 49.6,30.8 47.6,32.1 L 29.8,43.4 C 27.6,44.7 25,43.2 25,40.7 Z" />
-            <!-- sound wave underline -->
-            <Path Stroke="White" StrokeThickness="3.2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Opacity="0.9"
-                  Data="M 14,51 C 19,46 23,46 27,51 C 31,56 35,56 39,51 C 43,46 47,46 51,51" />
+        <Grid Width="256" Height="256">
+        <Canvas x:Name="Full" Width="256" Height="256" Visibility="Visible">
+            <Canvas.RenderTransform>
+                <MatrixTransform Matrix="1.3307,0,0,1.3307,-34.53,-42.33" />
+            </Canvas.RenderTransform>
+            <Path Data="M34.00,81.18 A46.00,46.00 0 0 1 102.34,40.97 L186.62,87.79 A46.00,46.00 0 0 1 186.62,168.21 L102.34,215.03 A46.00,46.00 0 0 1 34.00,174.82 Z">
+                <Path.Fill>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="0.6,1">
+                        <GradientStop Color="#3148D8" Offset="0" />
+                        <GradientStop Color="#101A5C" Offset="1" />
+                    </LinearGradientBrush>
+                </Path.Fill>
+            </Path>
+            <Path Data="M34.00,81.18 A46.00,46.00 0 0 1 102.34,40.97 L186.62,87.79 A46.00,46.00 0 0 1 186.62,168.21 L102.34,215.03 A46.00,46.00 0 0 1 34.00,174.82 Z" StrokeThickness="1.8" Stroke="{StaticResource RingEdge}" />
+            <Path Fill="#38030718" Data="M53.44,91.18 A36.00,36.00 0 0 1 106.92,59.71 L173.19,96.53 A36.00,36.00 0 0 1 173.19,159.47 L106.92,196.29 A36.00,36.00 0 0 1 53.44,164.82 Z" RenderTransform="1,0,0,1,0,6" />
+            <Path Data="M53.44,91.18 A36.00,36.00 0 0 1 106.92,59.71 L173.19,96.53 A36.00,36.00 0 0 1 173.19,159.47 L106.92,196.29 A36.00,36.00 0 0 1 53.44,164.82 Z">
+                <Path.Fill>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="0.6,1">
+                        <GradientStop Color="#2F86F5" Offset="0" />
+                        <GradientStop Color="#2340C8" Offset="1" />
+                    </LinearGradientBrush>
+                </Path.Fill>
+            </Path>
+            <Path Data="M53.44,91.18 A36.00,36.00 0 0 1 106.92,59.71 L173.19,96.53 A36.00,36.00 0 0 1 173.19,159.47 L106.92,196.29 A36.00,36.00 0 0 1 53.44,164.82 Z" StrokeThickness="1.8" Stroke="{StaticResource RingEdge}" />
+            <Path Fill="#38030718" Data="M72.88,99.49 A25.00,25.00 0 0 1 110.02,77.63 L161.34,106.15 A25.00,25.00 0 0 1 161.34,149.85 L110.02,178.37 A25.00,25.00 0 0 1 72.88,156.51 Z" RenderTransform="1,0,0,1,0,6" />
+            <Path Data="M72.88,99.49 A25.00,25.00 0 0 1 110.02,77.63 L161.34,106.15 A25.00,25.00 0 0 1 161.34,149.85 L110.02,178.37 A25.00,25.00 0 0 1 72.88,156.51 Z">
+                <Path.Fill>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="0.6,1">
+                        <GradientStop Color="#4FF0DA" Offset="0" />
+                        <GradientStop Color="#27A6EA" Offset="1" />
+                    </LinearGradientBrush>
+                </Path.Fill>
+            </Path>
+            <Path Data="M72.88,99.49 A25.00,25.00 0 0 1 110.02,77.63 L161.34,106.15 A25.00,25.00 0 0 1 161.34,149.85 L110.02,178.37 A25.00,25.00 0 0 1 72.88,156.51 Z" StrokeThickness="1.8" Stroke="{StaticResource RingEdge}" />
+            <Path Fill="#38030718" Data="M93.04,105.39 A12.00,12.00 0 0 1 110.87,94.90 L151.56,117.51 A12.00,12.00 0 0 1 151.56,138.49 L110.87,161.10 A12.00,12.00 0 0 1 93.04,150.61 Z" RenderTransform="1,0,0,1,0,6" />
+            <Path Data="M93.04,105.39 A12.00,12.00 0 0 1 110.87,94.90 L151.56,117.51 A12.00,12.00 0 0 1 151.56,138.49 L110.87,161.10 A12.00,12.00 0 0 1 93.04,150.61 Z">
+                <Path.Fill>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="0.6,1">
+                        <GradientStop Color="#FFFFFF" Offset="0" />
+                        <GradientStop Color="#E2FBFF" Offset="1" />
+                    </LinearGradientBrush>
+                </Path.Fill>
+            </Path>
+        </Canvas>
+        <Canvas x:Name="Small" Width="256" Height="256" Visibility="Collapsed">
+            <Canvas.RenderTransform>
+                <MatrixTransform Matrix="1.3307,0,0,1.3307,-34.53,-42.33" />
+            </Canvas.RenderTransform>
+            <Path Data="M34.00,81.18 A46.00,46.00 0 0 1 102.34,40.97 L186.62,87.79 A46.00,46.00 0 0 1 186.62,168.21 L102.34,215.03 A46.00,46.00 0 0 1 34.00,174.82 Z">
+                <Path.Fill>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="0.6,1">
+                        <GradientStop Color="#3557E6" Offset="0" />
+                        <GradientStop Color="#182583" Offset="1" />
+                    </LinearGradientBrush>
+                </Path.Fill>
+            </Path>
+            <Path Data="M58.48,91.38 A32.00,32.00 0 0 1 106.02,63.41 L171.93,100.03 A32.00,32.00 0 0 1 171.93,155.97 L106.02,192.59 A32.00,32.00 0 0 1 58.48,164.62 Z">
+                <Path.Fill>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="0.6,1">
+                        <GradientStop Color="#4FF0DA" Offset="0" />
+                        <GradientStop Color="#27A6EA" Offset="1" />
+                    </LinearGradientBrush>
+                </Path.Fill>
+            </Path>
+            <Path Data="M85.12,99.49 A15.00,15.00 0 0 1 107.40,86.38 L158.72,114.89 A15.00,15.00 0 0 1 158.72,141.11 L107.40,169.62 A15.00,15.00 0 0 1 85.12,156.51 Z">
+                <Path.Fill>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="0.6,1">
+                        <GradientStop Color="#FFFFFF" Offset="0" />
+                        <GradientStop Color="#E2FBFF" Offset="1" />
+                    </LinearGradientBrush>
+                </Path.Fill>
+            </Path>
+        </Canvas>
         </Grid>
     </Viewbox>
 </UserControl>

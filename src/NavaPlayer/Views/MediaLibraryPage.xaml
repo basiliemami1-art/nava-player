@@ -1,23 +1,32 @@
 <UserControl x:Class="NavaPlayer.Views.MediaLibraryPage"
  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:l="clr-namespace:NavaPlayer.Services"
+        xmlns:l="clr-namespace:NavaPlayer.Services" xmlns:c="clr-namespace:NavaPlayer.Controls"
  FlowDirection="{x:Static l:L.Flow}">
  <Grid x:Name="PageLayout" Margin="24" SizeChanged="OnPageSize">
   <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-  <StackPanel>
-   <TextBlock x:Name="PageTitle" Style="{StaticResource H1}" Text="{l:T 'کتابخانه', 'Library'}"/>
-   <TextBlock x:Name="PageHint" Style="{StaticResource Dim}" Text="{l:T 'پوشه‌های شما؛ فیلم، سریال و موسیقی در یک مجموعهٔ مرتب', 'Your folders; movies, series and music in one tidy collection'}" Margin="0,6,0,12" TextWrapping="Wrap"/>
-   <WrapPanel>
-    <Button Content="{l:T 'افزودن پوشه…', 'Add folder…'}" Style="{StaticResource PrimaryButton}" Click="OnAddFolder" Margin="0,0,8,8"/>
-    <Button Content="{l:T 'پوشه‌ها و کش', 'Folders and cache'}" Style="{StaticResource SecondaryButton}" Click="OnManage" Margin="0,0,8,8"/>
-    <Button x:Name="RefreshButton" Content="{l:T 'بررسی دوباره', 'Rescan'}" Style="{StaticResource SecondaryButton}" Click="OnRefresh" Margin="0,0,8,8"/>
-    <Button Content="{l:T 'پخش نتایج', 'Play results'}" Style="{StaticResource SecondaryButton}" Click="OnPlayAll" Margin="0,0,8,8"/>
-    <Button Content="{l:T 'افزودن نتایج به صف', 'Add results to the queue'}" Style="{StaticResource GhostButton}" Click="OnAppend" Margin="0,0,8,8"/>
-    <Button x:Name="MusicQueue" Content="{l:T 'صف پخش', 'Queue'}" Style="{StaticResource GhostButton}" Click="OnMusicQueue" Margin="0,0,8,8" Visibility="Collapsed"/>
-    <Button x:Name="DetailButton" Content="{l:T 'اطلاعات و قسمت‌ها', 'Info and episodes'}" Style="{StaticResource GhostButton}" Click="OnDetails" Margin="0,0,8,8" Visibility="Collapsed"/>
+  <DockPanel Margin="0,0,0,14">
+   <WrapPanel x:Name="PageActions" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="16,0,0,0">
+    <Button Style="{StaticResource PrimaryButton}" Click="OnAddFolder" AutomationProperties.Name="{l:T 'افزودن پوشه…', 'Add folder…'}">
+     <StackPanel Orientation="Horizontal">
+      <TextBlock Text="&#xE710;" FontFamily="{StaticResource IconFont}" FontSize="12" VerticalAlignment="Center" Margin="0,1,9,0"/>
+      <TextBlock Text="{l:T 'افزودن پوشه…', 'Add folder…'}"/>
+     </StackPanel>
+    </Button>
+    <StackPanel x:Name="ListActions" Orientation="Horizontal">
+     <Button Content="{l:T 'پخش نتایج', 'Play results'}" Style="{StaticResource SecondaryButton}" MinHeight="40" Click="OnPlayAll" Margin="8,0,0,0"/>
+     <Button Content="&#xE8F4;" Style="{StaticResource IconButton}" Background="{DynamicResource Glass}" Width="40" Height="40" Margin="8,0,0,0" Click="OnAppend" ToolTip="{l:T 'افزودن نتایج به صف', 'Add results to the queue'}"/>
+     <Button x:Name="MusicQueue" Content="&#xE8FD;" Style="{StaticResource IconButton}" Background="{DynamicResource Glass}" Width="40" Height="40" Click="OnMusicQueue" Margin="8,0,0,0" Visibility="Collapsed" ToolTip="{l:T 'صف پخش', 'Queue'}"/>
+     <Button x:Name="RefreshButton" Content="&#xE72C;" Style="{StaticResource IconButton}" Background="{DynamicResource Glass}" Width="40" Height="40" Click="OnRefresh" Margin="8,0,0,0" ToolTip="{l:T 'بررسی دوبارهٔ پوشه‌ها', 'Rescan the folders'}"/>
+     <Button Content="&#xE8B7;" Style="{StaticResource IconButton}" Background="{DynamicResource Glass}" Width="40" Height="40" Click="OnManage" Margin="8,0,0,0" ToolTip="{l:T 'پوشه‌ها و کش', 'Folders and cache'}"/>
+     <Button x:Name="DetailButton" Content="&#xE946;" Style="{StaticResource IconButton}" Background="{DynamicResource Glass}" Width="40" Height="40" Click="OnDetails" Margin="8,0,0,0" Visibility="Collapsed" ToolTip="{l:T 'اطلاعات و قسمت‌ها', 'Info and episodes'}"/>
+    </StackPanel>
    </WrapPanel>
-  </StackPanel>
-  <WrapPanel Grid.Row="1" Margin="0,4,0,12">
+   <StackPanel VerticalAlignment="Center">
+    <TextBlock x:Name="PageTitle" Style="{StaticResource H1}" Text="{l:T 'کتابخانه', 'Library'}" TextTrimming="CharacterEllipsis"/>
+    <TextBlock x:Name="PageHint" Style="{StaticResource Dim}" Text="{l:T 'پوشه‌های شما؛ فیلم، سریال و موسیقی در یک مجموعهٔ مرتب', 'Your folders; movies, series and music in one tidy collection'}" Margin="0,4,0,0" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
+   </StackPanel>
+  </DockPanel>
+  <WrapPanel x:Name="FilterBar" Grid.Row="1" Margin="0,0,0,10">
    <TextBox x:Name="Query" Width="230" MinHeight="36" Tag="{l:T 'نام، فایل، هنرمند یا آلبوم…', 'Name, file, artist or album…'}" TextChanged="OnFilter" Margin="0,0,8,8"/>
    <ComboBox x:Name="KindFilter" Width="110" SelectionChanged="OnFilter" Margin="0,0,8,8"><ComboBoxItem Content="{l:T 'همه', 'All'}"/><ComboBoxItem Content="{l:T 'فیلم', 'Movies'}"/><ComboBoxItem Content="{l:T 'سریال', 'Series'}"/></ComboBox>
    <ComboBox x:Name="WatchFilter" Width="145" SelectionChanged="OnFilter" Margin="0,0,8,8"><ComboBoxItem Content="{l:T 'همهٔ وضعیت‌ها', 'Every state'}"/><ComboBoxItem Content="{l:T 'دیده‌نشده', 'Unwatched'}"/><ComboBoxItem Content="{l:T 'در حال تماشا', 'Watching'}"/><ComboBoxItem Content="{l:T 'دیده‌شده', 'Watched'}"/><ComboBoxItem Content="{l:T 'در دسترس نیست', 'Unavailable'}"/></ComboBox>
@@ -40,21 +49,38 @@
    <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition x:Name="DetailRow" Height="0"/></Grid.RowDefinitions>
    <DataGrid x:Name="MediaList" AutoGenerateColumns="False" IsReadOnly="True" SelectionMode="Extended" SelectionUnit="FullRow"
      EnableRowVirtualization="True" EnableColumnVirtualization="True" VirtualizingPanel.VirtualizationMode="Recycling"
-     Background="{DynamicResource Bg1}" Foreground="{DynamicResource Text}" RowBackground="{DynamicResource Bg1}" AlternatingRowBackground="{DynamicResource Bg2}"
-     BorderBrush="{DynamicResource Stroke}" GridLinesVisibility="None" HeadersVisibility="Column" RowHeight="42"
+     Background="Transparent" Foreground="{DynamicResource Text}" RowBackground="Transparent" AlternationCount="0"
+     BorderThickness="0" GridLinesVisibility="None" HeadersVisibility="Column" RowHeight="48"
      SelectionChanged="OnSelection" MouseDoubleClick="OnPlaySelected">
     <DataGrid.Resources>
-     <Style TargetType="DataGridColumnHeader"><Setter Property="Background" Value="{DynamicResource Bg3}"/><Setter Property="Foreground" Value="{DynamicResource TextDim}"/><Setter Property="Padding" Value="10"/></Style>
-     <Style TargetType="DataGridCell"><Setter Property="BorderThickness" Value="0"/><Setter Property="Padding" Value="6"/><Setter Property="VerticalContentAlignment" Value="Center"/><Style.Triggers><Trigger Property="IsSelected" Value="True"><Setter Property="Background" Value="{DynamicResource AccentSoft}"/><Setter Property="Foreground" Value="{DynamicResource Text}"/></Trigger></Style.Triggers></Style>
-     <Style TargetType="DataGridRow"><Setter Property="Foreground" Value="{DynamicResource Text}"/><Style.Triggers><Trigger Property="IsSelected" Value="True"><Setter Property="Background" Value="{DynamicResource AccentSoft}"/></Trigger></Style.Triggers></Style>
+     <Style TargetType="DataGridColumnHeader"><Setter Property="Background" Value="Transparent"/><Setter Property="Foreground" Value="{DynamicResource TextFaint}"/><Setter Property="FontSize" Value="12.5"/><Setter Property="Padding" Value="10,6"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource Stroke}"/><Setter Property="BorderThickness" Value="0,0,0,1"/><Setter Property="HorizontalContentAlignment" Value="Left"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="DataGridColumnHeader">
+       <Grid><Border Background="Transparent" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" Padding="{TemplateBinding Padding}">
+         <StackPanel Orientation="Horizontal"><ContentPresenter VerticalAlignment="Center"/><TextBlock x:Name="Sort" FontFamily="{StaticResource IconFont}" FontSize="9" Margin="7,2,0,0" VerticalAlignment="Center" Visibility="Collapsed"/></StackPanel></Border>
+        <Thumb x:Name="PART_RightHeaderGripper" HorizontalAlignment="Right" Width="8" Cursor="SizeWE"><Thumb.Template><ControlTemplate TargetType="Thumb"><Border Background="Transparent"/></ControlTemplate></Thumb.Template></Thumb></Grid>
+       <ControlTemplate.Triggers>
+        <Trigger Property="SortDirection" Value="Ascending"><Setter TargetName="Sort" Property="Text" Value="&#xE70E;"/><Setter TargetName="Sort" Property="Visibility" Value="Visible"/></Trigger>
+        <Trigger Property="SortDirection" Value="Descending"><Setter TargetName="Sort" Property="Text" Value="&#xE70D;"/><Setter TargetName="Sort" Property="Visibility" Value="Visible"/></Trigger>
+        <Trigger Property="IsMouseOver" Value="True"><Setter Property="Foreground" Value="{DynamicResource Text}"/></Trigger>
+       </ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style>
+     <Style TargetType="DataGridCell"><Setter Property="BorderThickness" Value="0"/><Setter Property="Foreground" Value="{DynamicResource Text}"/><Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="DataGridCell"><Border Background="Transparent" Padding="10,0"><ContentPresenter VerticalAlignment="Center"/></Border></ControlTemplate></Setter.Value></Setter></Style>
+     <Style TargetType="DataGridRow"><Setter Property="Foreground" Value="{DynamicResource Text}"/><Setter Property="Background" Value="Transparent"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="DataGridRow">
+       <Border x:Name="Bd" Background="Transparent" CornerRadius="10" SnapsToDevicePixels="True"><DataGridCellsPresenter VerticalAlignment="Center"/></Border>
+       <ControlTemplate.Triggers>
+        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="Background" Value="{DynamicResource Glass}"/></Trigger>
+        <Trigger Property="IsSelected" Value="True"><Setter TargetName="Bd" Property="Background" Value="{DynamicResource AccentSoft}"/></Trigger>
+       </ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style>
     </DataGrid.Resources>
     <DataGrid.Columns>
-     <DataGridTemplateColumn x:Name="ThumbColumn" Width="46" CanUserResize="False" CanUserSort="False">
+     <DataGridTemplateColumn x:Name="ThumbColumn" Width="56" CanUserResize="False" CanUserSort="False">
       <!-- no visible title (46 px), but screen readers announce what the column shows -->
       <DataGridTemplateColumn.Header><TextBlock AutomationProperties.Name="{l:T 'تصویر', 'Picture'}" /></DataGridTemplateColumn.Header>
       <DataGridTemplateColumn.CellTemplate>
        <DataTemplate>
-        <Border Width="{Binding ThumbWidth}" Height="34" CornerRadius="3" Background="{DynamicResource Bg3}" ClipToBounds="True" HorizontalAlignment="Center">
+        <Border Width="{Binding ThumbWidth}" Height="38" Background="{DynamicResource Bg3}" c:RoundClip.Radius="5" HorizontalAlignment="Center">
          <Image Source="{Binding Thumb}" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality"/>
         </Border>
        </DataTemplate>
@@ -70,27 +96,46 @@
      <DataGridTextColumn Header="{l:T 'حجم', 'Size'}" Binding="{Binding Entry.SizeText}" Width="90"/>
     </DataGrid.Columns>
    </DataGrid>
-   <ListBox x:Name="Gallery" Visibility="Collapsed" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+   <ListBox x:Name="Gallery" Margin="-5,0,0,0" Visibility="Collapsed" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
             ScrollViewer.CanContentScroll="True" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.ScrollUnit="Pixel"
             VirtualizingPanel.VirtualizationMode="Recycling" Background="Transparent" BorderThickness="0" HorizontalContentAlignment="Stretch"
             SizeChanged="OnGallerySize" AutomationProperties.Name="{l:T 'رسانه‌ها', 'Media'}">
+    <!-- an item is a whole row of tiles: only the tiles answer the mouse -->
+    <ListBox.ItemContainerStyle><Style TargetType="ListBoxItem"><Setter Property="Focusable" Value="False"/><Setter Property="Template"><Setter.Value>
+     <ControlTemplate TargetType="ListBoxItem"><ContentPresenter Margin="5,0,0,0"/></ControlTemplate></Setter.Value></Setter></Style></ListBox.ItemContainerStyle>
     <ListBox.ItemTemplate><DataTemplate>
      <ItemsControl ItemsSource="{Binding}">
       <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
       <ItemsControl.ItemTemplate><DataTemplate>
-       <Button Style="{StaticResource ActionTile}" Width="{Binding Width}" Click="OnTile" MouseDoubleClick="OnTilePlay"
-               Padding="6" Margin="4" ToolTip="{Binding Item.Entry.Path}" AutomationProperties.Name="{Binding Label}">
-        <StackPanel Width="{Binding InnerWidth}">
-         <Border Background="{DynamicResource Bg3}" CornerRadius="8">
-          <Grid Height="{Binding Height}">
-           <TextBlock Text="{Binding Glyph}" FontFamily="{StaticResource IconFont}" FontSize="28" Foreground="{DynamicResource Accent}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-           <Image Loaded="LoadTile" DataContextChanged="ChangeTile" Unloaded="UnloadTile" Stretch="UniformToFill"/>
-           <ProgressBar Maximum="1" Value="{Binding Progress, Mode=OneWay}" VerticalAlignment="Bottom" Height="4" Foreground="{DynamicResource Accent}" Background="Transparent" FlowDirection="LeftToRight"/>
+       <Button Width="{Binding Width}" Click="OnTile" MouseDoubleClick="OnTilePlay" Style="{StaticResource ButtonBase}"
+               Margin="0,0,18,20" ToolTip="{Binding Item.Entry.Path}" AutomationProperties.Name="{Binding Label}">
+        <Button.Template><ControlTemplate TargetType="Button">
+        <StackPanel Background="Transparent">
+         <Grid Height="{Binding Height}">
+          <Border Background="{DynamicResource Bg3}" CornerRadius="14"/>
+          <TextBlock Text="{Binding Glyph}" FontFamily="{StaticResource IconFont}" FontSize="30" Foreground="{DynamicResource TextFaint}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+          <Grid c:RoundClip.Radius="14">
+           <Image Loaded="LoadTile" DataContextChanged="ChangeTile" Unloaded="UnloadTile" Stretch="UniformToFill" HorizontalAlignment="Center" VerticalAlignment="Center" FlowDirection="LeftToRight"/>
           </Grid>
-         </Border>
-         <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" FontWeight="SemiBold" Margin="0,6,0,0"/>
-         <TextBlock Text="{Binding Caption}" TextTrimming="CharacterEllipsis" Style="{StaticResource Dim}" TextWrapping="NoWrap" FontSize="12"/>
+          <Border VerticalAlignment="Top" HorizontalAlignment="Left" Margin="8" CornerRadius="8" Background="#D90B0D13" Padding="7,3,8,3" Visibility="{Binding Rating, Converter={StaticResource NullToVis}}">
+           <StackPanel Orientation="Horizontal">
+            <TextBlock Text="&#xE735;" FontFamily="{StaticResource IconFont}" Foreground="#FFFFC15A" FontSize="10" Margin="0,1,5,0" VerticalAlignment="Center"/>
+            <TextBlock Text="{Binding Rating}" Foreground="White" FontSize="11.5" FontWeight="Bold" VerticalAlignment="Center"/>
+           </StackPanel>
+          </Border>
+          <Border VerticalAlignment="Bottom" Height="4" CornerRadius="2" Margin="10" Background="#80000000" FlowDirection="LeftToRight" Visibility="{Binding Started, Converter={StaticResource BoolToVis}}">
+           <Border HorizontalAlignment="Left" CornerRadius="2" Width="{Binding ProgressWidth}" Background="{DynamicResource AccentGradientH}"/>
+          </Border>
+          <Border x:Name="Ring" CornerRadius="14" BorderBrush="{DynamicResource Accent}" BorderThickness="2" Opacity="0"/>
+         </Grid>
+         <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" FontWeight="SemiBold" Margin="2,10,2,0" c:Bidi.Auto="Right"/>
+         <TextBlock Text="{Binding Caption}" TextTrimming="CharacterEllipsis" Style="{StaticResource Faint}" TextWrapping="NoWrap" Margin="2,2,2,0"/>
         </StackPanel>
+        <ControlTemplate.Triggers>
+         <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Ring" Property="Opacity" Value="1"/></Trigger>
+         <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Ring" Property="Opacity" Value="1"/></Trigger>
+        </ControlTemplate.Triggers>
+        </ControlTemplate></Button.Template>
        </Button>
       </DataTemplate></ItemsControl.ItemTemplate>
      </ItemsControl>
@@ -98,8 +143,10 @@
    </ListBox>
    <ScrollViewer x:Name="DetailPanel" Grid.Column="1" Margin="16,0,0,0" VerticalScrollBarVisibility="Auto">
     <StackPanel>
-     <Image x:Name="Cover" Height="180" Stretch="Uniform" Margin="0,0,0,12" Visibility="Collapsed"/>
-     <TextBlock x:Name="DetailTitle" Style="{StaticResource H3}" Text="{l:T 'یک رسانه انتخاب کنید', 'Choose an item'}" TextWrapping="Wrap"/>
+     <Border x:Name="CoverFrame" Height="236" HorizontalAlignment="Left" Margin="0,0,0,16" c:RoundClip.Radius="14" Visibility="{Binding Visibility, ElementName=Cover}">
+      <Image x:Name="Cover" Stretch="Uniform" Visibility="Collapsed" FlowDirection="LeftToRight"/>
+     </Border>
+     <TextBlock x:Name="DetailTitle" Style="{StaticResource H2}" Text="{l:T 'یک رسانه انتخاب کنید', 'Choose an item'}" TextWrapping="Wrap"/>
      <TextBlock x:Name="DetailInfo" Style="{StaticResource Dim}" TextWrapping="Wrap" Margin="0,8,0,10"/>
      <WrapPanel>
       <Button Content="{l:T 'پخش', 'Play'}" Style="{StaticResource PrimaryButton}" Click="OnPlaySelected" Margin="0,0,6,6"/>
@@ -113,6 +160,15 @@
     </StackPanel>
    </ScrollViewer>
   </Grid>
+  <!-- nothing here yet, or nothing under these filters: say so, and give the way on -->
+  <StackPanel x:Name="EmptyState" Grid.Row="1" Grid.RowSpan="3" HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="460" Margin="0,0,0,40" Visibility="Collapsed">
+   <Border Width="96" Height="96" CornerRadius="30" Background="{DynamicResource AccentSoft}" HorizontalAlignment="Center">
+    <TextBlock x:Name="EmptyGlyph" Text="&#xE8B7;" FontFamily="{StaticResource IconFont}" FontSize="38" Foreground="{DynamicResource AccentInk}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+   </Border>
+   <TextBlock x:Name="EmptyTitle" Style="{StaticResource H2}" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" Margin="0,22,0,0"/>
+   <TextBlock x:Name="EmptyText" Style="{StaticResource Dim}" FontSize="14" LineHeight="24" TextAlignment="Center" TextWrapping="Wrap" Margin="0,8,0,20"/>
+   <Button x:Name="EmptyButton" Style="{StaticResource PrimaryButton}" MinHeight="46" Padding="24,0" HorizontalAlignment="Center" Click="OnEmptyAction"/>
+  </StackPanel>
   <TextBlock x:Name="StatusText" Grid.Row="3" Style="{StaticResource Dim}" TextWrapping="Wrap" Margin="0,12,0,0"/>
  </Grid>
 </UserControl>

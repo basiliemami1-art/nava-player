@@ -22,7 +22,14 @@ public sealed class LibraryStorageWindow : Window
         SetResourceReference(BackgroundProperty, "Bg1"); SetResourceReference(ForegroundProperty, "Text"); SetResourceReference(FontFamilyProperty, "UiFont");
         var panel = new StackPanel { Margin = new Thickness(24) }; Content = new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
         panel.Children.Add(new TextBlock { Text = L.T("پوشه‌های کتابخانه", "Library folders"), FontSize = 20, FontWeight = FontWeights.Bold });
-        panel.Children.Add(_folders); RefreshFolders();
+        _folders.SetResourceReference(StyleProperty, "PlainListBox"); _folders.SetResourceReference(ItemsControl.ItemContainerStyleProperty, "TextListItem");
+        // a long path wraps: cut short, it would lose the very folder that tells it apart
+        var path = new FrameworkElementFactory(typeof(TextBlock)); path.SetBinding(TextBlock.TextProperty, new System.Windows.Data.Binding());
+        path.SetValue(TextBlock.TextWrappingProperty, TextWrapping.Wrap); path.SetValue(FlowDirectionProperty, FlowDirection.LeftToRight);
+        _folders.ItemTemplate = new DataTemplate { VisualTree = path };
+        var frame = new Border { Child = _folders, Padding = new Thickness(6), Margin = new Thickness(0, 10, 0, 0), BorderThickness = new Thickness(1) };
+        frame.SetResourceReference(Border.BackgroundProperty, "CardFill"); frame.SetResourceReference(Border.BorderBrushProperty, "Edge"); frame.SetResourceReference(Border.CornerRadiusProperty, "Radius");
+        panel.Children.Add(frame); RefreshFolders();
         var folderButtons = new WrapPanel { Margin = new Thickness(0, 8, 0, 12) }; panel.Children.Add(folderButtons);
         Button Add(string label, Action action) { var button = new Button { Content = label, Margin = new Thickness(0, 0, 8, 8), Padding = new Thickness(10, 7, 10, 7) }; button.SetResourceReference(StyleProperty, "SecondaryButton"); button.Click += (_, _) => action(); return button; }
         folderButtons.Children.Add(Add(L.T("افزودن…", "Add…"), () => { var dlg = new OpenFolderDialog(); if (dlg.ShowDialog(this) == true) { MediaCatalog.AddFolder(dlg.FolderName); RefreshFolders(); } }));
@@ -33,7 +40,7 @@ public sealed class LibraryStorageWindow : Window
         Field(L.T("سقف کش تولیدشده (۱۲۸ تا ۳۲۷۶۸ مگابایت)", "Generated cache limit (128 to 32768 MB)"), _limit, s.CacheLimitMb);
         Field(L.T("پاک‌سازی کش قدیمی‌تر از چند روز (۱ تا ۳۶۵)", "Clear cache older than this many days (1 to 365)"), _days, s.CacheRetentionDays);
         Field(L.T("بافر حافظهٔ شبکه (۳۲ تا ۵۱۲ مگابایت)", "Network memory buffer (32 to 512 MB)"), _memory, s.StreamMemoryMb);
-        _disk.IsChecked = s.StreamDiskCache; _disk.Margin = new Thickness(0, 14, 0, 12); panel.Children.Add(_disk);
+        _disk.SetResourceReference(StyleProperty, "Switch"); _disk.IsChecked = s.StreamDiskCache; _disk.Margin = new Thickness(0, 14, 0, 12); panel.Children.Add(_disk);
         _newFolder = s.CacheFolder; _location.Text = AppPaths.CacheDir; panel.Children.Add(_location);
         panel.Children.Add(Add(L.T("انتخاب محل کش…", "Choose the cache location…"), () => { var dlg = new OpenFolderDialog(); if (dlg.ShowDialog(this) == true) { _newFolder = dlg.FolderName; _location.Text = Path.Combine(_newFolder, "NavaPlayer-cache") + L.T("\nپس از اجرای دوباره اعمال می‌شود.", "\nApplies after a restart."); } }));
         panel.Children.Add(Add(L.T("پاک‌سازی امن کش", "Safely clear the cache"), async () => { _status.Text = L.T("در حال پاک‌سازی…", "Clearing…"); long freed = await CacheManager.TrimAsync(true); _status.Text = Fa.Num(freed / 1048576) + L.T(" مگابایت آزاد شد. فایل‌های در حال استفاده و اطلاعات کتابخانه حفظ شدند.", " MB freed. Files in use and library data were kept."); }));

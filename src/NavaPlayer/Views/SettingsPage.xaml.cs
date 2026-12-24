@@ -33,6 +33,7 @@ public partial class SettingsPage : UserControl
         BuildChoicePanels();
         Load();
         ThemeService.SkinChanged += BuildSkinGallery;
+        SizeChanged += (_, e) => IndexColumn.Width = new GridLength(e.NewSize.Width < 760 ? 216 : 232);
         RemoteService.Changed += () => Dispatcher.BeginInvoke(RefreshRemote);
         IsVisibleChanged += (_, e) => { if (e.NewValue is true) Load(); };
     }
@@ -75,6 +76,9 @@ public partial class SettingsPage : UserControl
         AiBox.IsEnabled = _window.Vm.VsrSupported;
         if (!_window.Vm.VsrSupported) AiHint.Text = L.T("کارت گرافیک این سیستم پشتیبانی نمی‌کند — به NVIDIA RTX یا Intel Arc/Iris Xe نیاز است.", "This PC's graphics card doesn't support it — it needs an NVIDIA RTX or Intel Arc/Iris Xe GPU.");
         SmoothBox.IsChecked = s.SmoothMotion;
+        PicAuto.IsChecked = s.PictureQuality is not ("eco" or "high");
+        PicEco.IsChecked = s.PictureQuality == "eco";
+        PicHigh.IsChecked = s.PictureQuality == "high";
         DlgOff.IsChecked = s.DialogueBoost == "off";
         DlgMild.IsChecked = s.DialogueBoost == "mild";
         DlgStrong.IsChecked = s.DialogueBoost == "strong";
@@ -144,7 +148,7 @@ public partial class SettingsPage : UserControl
         catch { YtDlpVersion.Text = "—"; }
         var ff = YtDlpService.FindFfmpeg();
         FfmpegStatus.Text = ff != null
-            ? L.T("✓ پیدا شد: ", "✓ Found: ") + ff
+            ? L.T("✓ پیدا شد: ", "✓ Found: ") + Fa.Ltr(ff)
             : L.T("پیدا نشد — زیرنویس‌های داخلی فایل‌های کم‌یاب‌تر (غیر از MKV و MP4) در حین پخش، جمله‌به‌جمله با Gemini ترجمه می‌شوند. برای ترجمهٔ یک‌جای کل زیرنویس، ffmpeg.exe را در پوشهٔ tools نوا قرار دهید.", "Not found — embedded subtitles of less common files (other than MKV and MP4) are translated line by line with Gemini during playback. To translate a whole subtitle track at once, put ffmpeg.exe in Nava's tools folder.");
     }
 
@@ -165,7 +169,7 @@ public partial class SettingsPage : UserControl
         SkinGallery.Children.Clear();
         foreach (var skin in ThemeService.Skins)
         {
-            bool current = ThemeService.Current.Id == skin.Id;
+            bool current = (ThemeService.HighContrast ? SettingsService.Current.Skin : ThemeService.Current.Id) == skin.Id;
             var bg0 = new SolidColorBrush(skin.Bg0);
             var bg2 = new SolidColorBrush(skin.Bg2);
             var accent = new LinearGradientBrush(skin.Accent, skin.Accent2, 0);
@@ -196,29 +200,37 @@ public partial class SettingsPage : UserControl
 
             var label = new StackPanel { Margin = new Thickness(2, 8, 2, 0) };
             label.Children.Add(new TextBlock { Text = skin.Name, FontWeight = FontWeights.SemiBold, Foreground = (Brush)FindResource("Text") });
-            label.Children.Add(new TextBlock { Text = skin.Tagline, Style = (Style)FindResource("Faint"), TextTrimming = TextTrimming.CharacterEllipsis });
+            label.Children.Add(new TextBlock { Text = skin.Tagline, Style = (Style)FindResource("Faint"), TextWrapping = TextWrapping.Wrap });
 
             var stack = new StackPanel();
             stack.Children.Add(mock);
             stack.Children.Add(label);
 
-            var card = new Border
+            var card = new RadioButton
             {
-                Width = 188,
-                Padding = new Thickness(8),
+                Width = SkinCardWidth(SkinGallery.ActualWidth),
                 Margin = new Thickness(0, 0, 12, 12),
-                CornerRadius = new CornerRadius(14),
-                BorderThickness = new Thickness(current ? 2 : 1),
-                BorderBrush = current ? (Brush)FindResource("Accent") : (Brush)FindResource("Stroke"),
-                Background = current ? (Brush)FindResource("AccentSofter") : (Brush)FindResource("Bg3"),
-                Cursor = System.Windows.Input.Cursors.Hand,
-                Child = stack,
+                Style = (Style)FindResource("SkinCard"),
+                GroupName = "skin",
+                IsChecked = current,
+                Content = stack,
                 ToolTip = skin.IsLight ? L.T("پوستهٔ روشن", "Light skin") : L.T("پوستهٔ تیره", "Dark skin"),
             };
+            System.Windows.Automation.AutomationProperties.SetName(card, skin.Name);
             var id = skin.Id;
-            card.MouseLeftButtonUp += (_, _) => _window.ApplySkin(id);
+            card.Click += (_, _) => _window.ApplySkin(id);
             SkinGallery.Children.Add(card);
         }
+    }
+
+    /// <summary>Cards share the width evenly, with at least two beside each other.</summary>
+    private static double SkinCardWidth(double room) =>
+        room <= 0 ? 196 : Math.Floor(room / Math.Clamp(Math.Floor(room / 200), 2, 5)) - 12.5;
+
+    private void OnGallerySize(object sender, SizeChangedEventArgs e)
+    {
+        if (!e.WidthChanged) return;
+        foreach (var card in SkinGallery.Children.OfType<RadioButton>()) card.Width = SkinCardWidth(e.NewSize.Width);
     }
 
     private void BuildChoicePanels()
@@ -261,15 +273,43 @@ public partial class SettingsPage : UserControl
 
     // ------------------------------------------------------------------ handlers
 
-    internal void TestSection(string card) => OnSection(new RadioButton { Tag = card }, new RoutedEventArgs());
+    internal void TestSection(string card)
+    {
+        if (Sections.Children.OfType<RadioButton>().FirstOrDefault(r => r.Tag as string == card) is not { } tab) return;
+        tab.IsChecked = true;
+        OnSection(tab, new RoutedEventArgs());
+    }
+
+    // the section just chosen in the index: it keeps the mark while its card is as near the top as the page allows
+    private double _chosenOffset = double.NaN;
 
     private void OnSection(object sender, RoutedEventArgs e)
     {
-        if (sender is RadioButton { Tag: string name } && FindName(name) is FrameworkElement target)
-        {
-            var pos = target.TransformToAncestor((Visual)Scroller.Content).Transform(new Point(0, 0));
-            Scroller.ScrollToVerticalOffset(pos.Y - 10);
-        }
+        if (sender is not RadioButton { Tag: string name } || FindName(name) is not FrameworkElement target) return;
+        UpdateLayout();   // the page may have been opened just now
+        _chosenOffset = Math.Clamp(TopOf(target) - 10, 0, Scroller.ScrollableHeight);
+        Scroller.ScrollToVerticalOffset(_chosenOffset);
+    }
+
+    private double TopOf(FrameworkElement card) => card.TransformToAncestor((Visual)Scroller.Content).Transform(new Point(0, 0)).Y;
+
+    /// <summary>The index follows the page: the mark sits on the card under the upper part of the view.</summary>
+    private void OnScrolled(object sender, ScrollChangedEventArgs e)
+    {
+        if (e.VerticalChange == 0 || !IsLoaded) return;
+        if (Math.Abs(e.VerticalOffset - _chosenOffset) < 1) return;
+        _chosenOffset = double.NaN;
+        double line = e.VerticalOffset + Math.Min(140, Scroller.ViewportHeight * 0.3);
+        var tabs = Sections.Children.OfType<RadioButton>().ToList();
+        var here = e.VerticalOffset >= Scroller.ScrollableHeight - 1
+            ? tabs[^1]
+            : tabs.LastOrDefault(r => FindName((string)r.Tag) is FrameworkElement card && TopOf(card) <= line) ?? tabs[0];
+        if (here.IsChecked != true) here.IsChecked = true;
+    }
+
+    private void OnPictureQuality(object sender, RoutedEventArgs e)
+    {
+        if (!_loading && sender is RadioButton { Tag: string quality }) _window.Vm.SetPictureQuality(quality);
     }
 
     private void OnLookChanged(object sender, RoutedEventArgs e)

@@ -17,9 +17,9 @@
 Translated lines are read aloud in a natural voice (Microsoft’s neural voices — voice availability varies by language) while the film’s own sound steps back. You can also **sync a dub from another copy** of the same film — a file or a link — and Nava lines it up with the picture, even when that copy is censored or runs at another speed.
 
 ### Video upscaling and restoration
-[![Live upscaling off and on in Nava](../site/media/comparison/waterfall.webp)](https://basiliemami1-art.github.io/nava-player/media/comparison/yosemite.mp4)
+![One frame of an old film, picture tools off on the left and on on the right](images/before-after.jpg)
 
-[Footage](https://commons.wikimedia.org/wiki/File:Bridalveil_Falls_from_Valley_View_Yosemite_CA_2023-07-13_18-05-30_1.webm) by G. Edward Johnson · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) · [Crops and processing details](CAPTURE.md)
+[How it was captured](CAPTURE.md)
 
 - **AI upscaling** with NVIDIA RTX Video and Intel VSR, and film upscaling on compatible GPUs (FSRCNNX, RAVU, KrigBilateral).
 - **Anime upscaling** with Anime4K and ArtCNN helps preserve lines in cartoons and anime.
@@ -46,7 +46,7 @@ Search subtitles online (OpenSubtitles, SubDL, SubSource), **sync to the audio a
 - **Smart assistant** (Gemini): a recap designed to avoid spoilers up to this moment, “look at this scene”, characters, words and phrases.
 - **Quick search** for every command, file, setting and channel.
 - **Phone remote**: scan a QR code and control playback from your phone on the same network.
-- **Ten skins**, Windows 11 Mica, media keys, jump lists, sleep timer, screenshots.
+- **Eleven skins** (one follows your Windows colors), Windows 11 Mica, media keys, jump lists, sleep timer, screenshots.
 - **English or Persian (فارسی)** interface — switch in Settings.
 - **Updates from the app**: Settings → About → *Check for Nava updates*. The download is checked against the SHA-256 that GitHub publishes for the release before it is installed.
 - **Screen-reader friendly**: every button, icon-only ones included, has a name for Narrator and NVDA.

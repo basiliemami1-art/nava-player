@@ -39,6 +39,7 @@ public partial class PlayerPage : UserControl
         InitializeComponent();
         Surface.SizeChanged += (_, _) => UpdateSurfaceClip();
         EmptyState.SizeChanged += (_, _) => FitEmptyState();
+        ControlBar.SizeChanged += (_, _) => FitEmptyState();
         _hideTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2.6) };
         _hideTimer.Tick += (_, _) => { _hideTimer.Stop(); TryHideControls(); };
         _clickTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(240) };
@@ -336,6 +337,7 @@ public partial class PlayerPage : UserControl
         SetGroupVisible(TopBar, media || _vm.IsResolving);
         SetGroupVisible(BottomArea, media || _vm.IsResolving || _vm.Playlist.Count > 0);
         if (!media) ShowControls();
+        if (empty) Dispatcher.BeginInvoke(FitEmptyState, DispatcherPriority.Loaded); // the bar may have just come or gone
     }
 
     /// <summary>Visibility by state, without undoing the auto-hide of the controls.</summary>
@@ -928,12 +930,20 @@ public partial class PlayerPage : UserControl
     private void FitEmptyState()
     {
         double h = EmptyState.ActualHeight;
-        if (h <= 0) return;
+        if (h <= 0 || EmptyState.Visibility != Visibility.Visible) return;
+        // With a queue, the bar stays after Stop so that it can be played again: keep the content above it.
+        double bar = BottomArea.Visibility == Visibility.Visible ? Math.Max(0, ControlBar.DesiredSize.Height - 12) : 0;
+        EmptyContent.Margin = new Thickness(40, 24, 40, 24 + bar);
+        h -= bar;
         bool hasRecent = EmptyRecent.Items.Count > 0;
         EmptyRecentPanel.Visibility = hasRecent && h >= 600 ? Visibility.Visible : Visibility.Collapsed;
         EmptyChips.Visibility = h >= 520 ? Visibility.Visible : Visibility.Collapsed;
         EmptyHints.Visibility = h >= 470 ? Visibility.Visible : Visibility.Collapsed;
     }
+
+    /// <summary>Test hook: how far the empty page's content stays above the bar (negative: it runs under it).</summary>
+    internal double TestEmptyClearance() =>
+        ControlBar.TranslatePoint(new Point(), this).Y - EmptyContent.TranslatePoint(new Point(0, EmptyContent.ActualHeight), this).Y;
 
     private void OnRecentClick(object sender, RoutedEventArgs e)
     {
@@ -1042,7 +1052,7 @@ public partial class PlayerPage : UserControl
         }
 
         bool media = _vm.HasMedia;
-        menu.Items.Add(Item(_vm.IsPaused ? L.T("پخش", "Play") : L.T("مکث", "Pause"), _vm.IsPaused ? Glyphs.Play : Glyphs.Pause, () => _vm.PlayPause(), "Space"));
+        menu.Items.Add(Item(_vm.ShowsPlay ? L.T("پخش", "Play") : L.T("مکث", "Pause"), _vm.ShowsPlay ? Glyphs.Play : Glyphs.Pause, () => _vm.PlayPause(), "Space"));
         menu.Items.Add(Item(L.T("توقف", "Stop"), "", () => _vm.Stop(), null, null, media));
         menu.Items.Add(new Separator());
         menu.Items.Add(Item(L.T("باز کردن فایل…", "Open file…"), "", () => OpenFileDialog(), "Ctrl+O"));

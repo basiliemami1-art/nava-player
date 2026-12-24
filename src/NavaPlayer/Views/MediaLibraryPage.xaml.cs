@@ -33,8 +33,10 @@ public partial class MediaLibraryPage : UserControl
         public int? Year { get; }
         public string Genre { get; }
         public string State { get; }
+        /// <summary>The state worth a word under a poster: being watched or watched to the end.</summary>
+        public string? StartedText => History is { } h && (h.IsFinished || h.Position > 10) || Entry.Missing ? State : null;
         public string? PosterFile => Entry.Cover ?? Meta?.PosterFile;
-        public double ThumbWidth => Entry.Audio ? 34 : 24;
+        public double ThumbWidth => Entry.Audio ? 38 : 26;
         /// <summary>The text searched (title, file name, artist, album).</summary>
         internal string SearchText => Title + " " + Entry.FileName + " " + Entry.Artist + " " + Entry.Album;
         private System.Windows.Media.ImageSource? _thumb;
@@ -157,7 +159,7 @@ public partial class MediaLibraryPage : UserControl
     {
         if (row.Thumb != null || row.PosterFile is not { } file) return;
         double scale = System.Windows.Media.VisualTreeHelper.GetDpi(this).DpiScaleY;
-        int h = (int)Math.Round(34 * scale);
+        int h = (int)Math.Round(38 * scale);
         if (PosterCache.Peek(file, 0, h) is { } known) { row.Thumb = known; return; }
         row.ThumbWanted = true;
         _ = PosterCache.LoadAsync(file, 0, h, () => row.ThumbWanted).ContinueWith(t =>
@@ -202,6 +204,7 @@ public partial class MediaLibraryPage : UserControl
         int active = new[] { KindFilter, WatchFilter, GenreFilter, QualityFilter, ArtistFilter, AlbumFilter, YearFilter }
             .Count(box => box.SelectedIndex > 0);
         FiltersButton.Content = L.T("فیلترها", "Filters") + (active == 0 ? "" : L.Sep + Fa.Num(active));
+        ShowEmptyState();
         RefreshGallery();
         StatusText.Text = MediaCatalog.Status + L.Sep + Fa.Num(_visible.Count) + L.T(" نتیجه", " results");
     }
@@ -285,6 +288,7 @@ public partial class MediaLibraryPage : UserControl
     {
         if (MediaList.SelectedItem is not Row row) return;
         _selected = row;
+        ArrangeDetails();
         DetailTitle.Text = row.Title;
         DetailInfo.Text = string.Join(L.Sep, new[] { row.Entry.Artist, row.Entry.Album, row.Genre, row.State, row.Entry.SizeText }.Where(s => s.Length > 0));
         FilePath.Text = row.Entry.Path;
@@ -330,11 +334,12 @@ public partial class MediaLibraryPage : UserControl
     private void OnPageSize(object sender, SizeChangedEventArgs e)
     {
         if (DetailPanel == null || _detailsInWindow) return;
-        bool compact = e.NewSize.Width < 850;
+        bool compact = _compact = e.NewSize.Width < 850;
         bool shortWindow = e.NewSize.Height < 550;
         PageLayout.Margin = compact ? new Thickness(16) : new Thickness(24);
-        PageTitle.FontSize = compact ? 22 : 28;
-        PageHint.Visibility = compact && shortWindow ? Visibility.Collapsed : Visibility.Visible;
+        PageTitle.FontSize = compact ? 24 : 32;
+        if (!_music) PageTitle.Text = compact ? L.T("کتابخانه", "Library") : L.T("کتابخانهٔ فیلم و سریال", "Movie and series library");
+        PageHint.Visibility = compact || shortWindow ? Visibility.Collapsed : Visibility.Visible;
         Query.Width = compact ? 170 : 230;
         if (compact && WatchFilter.Parent != ExtraFilters)
         {
@@ -349,12 +354,20 @@ public partial class MediaLibraryPage : UserControl
         GenreFilter.Width = 150; YearFilter.Width = 135;
         QualityFilter.Width = 158; WatchFilter.Width = 158;
         ArtistFilter.Width = compact ? 140 : 150; AlbumFilter.Width = compact ? 145 : 175;
-        DetailColumn.Width = compact ? new GridLength(0) : new GridLength(300);
         DetailRow.Height = new GridLength(0);
         Grid.SetColumn(DetailPanel, 1); Grid.SetRow(DetailPanel, 0);
-        DetailPanel.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
         DetailButton.Visibility = compact ? Visibility.Visible : Visibility.Collapsed;
-        DetailPanel.Margin = new Thickness(16, 0, 0, 0);
+        ArrangeDetails();
+    }
+    private bool _compact;
+    /// <summary>The side panel takes its place only once there is something to tell.</summary>
+    private void ArrangeDetails()
+    {
+        if (_detailsInWindow) return;
+        bool shown = !_compact && _selected != null;
+        DetailColumn.Width = shown ? new GridLength(320) : new GridLength(0);
+        DetailPanel.Visibility = shown ? Visibility.Visible : Visibility.Collapsed;
+        DetailPanel.Margin = new Thickness(24, 0, 0, 0);
     }
     private void OnDetails(object sender, RoutedEventArgs e)
     {
@@ -364,6 +377,6 @@ public partial class MediaLibraryPage : UserControl
         dialog.SetResourceReference(BackgroundProperty, "Bg1"); dialog.SetResourceReference(ForegroundProperty, "Text"); dialog.SetResourceReference(FontFamilyProperty, "UiFont");
         DetailPanel.Margin = new Thickness(20); DetailPanel.Visibility = Visibility.Visible; dialog.Content = DetailPanel;
         try { dialog.ShowDialog(); }
-        finally { dialog.Content = null; ContentGrid.Children.Add(DetailPanel); _detailsInWindow = false; DetailPanel.Margin = new Thickness(16, 0, 0, 0); DetailPanel.Visibility = DetailButton.Visibility == Visibility.Visible ? Visibility.Collapsed : Visibility.Visible; }
+        finally { dialog.Content = null; ContentGrid.Children.Add(DetailPanel); _detailsInWindow = false; ArrangeDetails(); }
     }
 }

@@ -41,10 +41,14 @@ public static class ThemeService
 
     private static readonly Skin[] _skins =
     {
+        new("nava", L.T("نوا", "Nava"), L.T("فیروزه و لاجورد، رنگ کاشی", "Turquoise and lapis tiles"), false,
+            C("#050811"), C("#0A101E"), C("#121A2C"), C("#1B2540"), C("#283455"),
+            C("#202B46"), C("#F3F6FD"), C("#B0BBD3"), C("#8B97B4"),
+            C("#35D6C5"), C("#5B8CFF"), C("#12A594"), C("#2F56D9"), 16),
         new("midnight", L.T("نیمه‌شب", "Midnight"), L.T("بنفش و فیروزه‌ای روی سرمه‌ای عمیق", "Violet and teal on deep navy"), false,
             C("#08090E"), C("#0E1017"), C("#151822"), C("#1D2130"), C("#262B3D"),
             C("#232838"), C("#F3F5FA"), C("#A4AABC"), C("#6A7188"),
-            C("#7C5CFF"), C("#22D3EE"), C("#6D4DFF"), C("#0EA5C6")),
+            C("#8E72FF"), C("#22D3EE"), C("#6D4DFF"), C("#0EA5C6")),
         new("aurora", L.T("شفق قطبی", "Aurora"), L.T("سبز زمردی و آبی یخی", "Emerald green and icy blue"), false,
             C("#060D0C"), C("#0B1513"), C("#111E1B"), C("#182824"), C("#20342F"),
             C("#1C2C28"), C("#EEF7F4"), C("#9DB5AE"), C("#657D76"),
@@ -72,11 +76,11 @@ public static class ThemeService
         new("pearl", L.T("مروارید", "Pearl"), L.T("روشن، تمیز و آرام", "Light, clean and calm"), true,
             C("#F3F4F8"), C("#FFFFFF"), C("#FFFFFF"), C("#ECEEF4"), C("#E1E4EE"),
             C("#E2E5EE"), C("#12141C"), C("#565D70"), C("#8A90A2"),
-            C("#6D5DFC"), C("#EC4899"), C("#A5B4FC"), C("#F9A8D4")),
+            C("#5646EC"), C("#D3257A"), C("#A5B4FC"), C("#F9A8D4")),
         new("sakura", L.T("شکوفه", "Blossom"), L.T("روشن با صورتی ملایم", "Light with a soft pink"), true,
             C("#FBF5F7"), C("#FFFFFF"), C("#FFFFFF"), C("#F6E9EE"), C("#EFDCE4"),
             C("#EFDFE6"), C("#1F1519"), C("#6E5560"), C("#9C8490"),
-            C("#E11D74"), C("#F97316"), C("#FBCFE8"), C("#FED7AA")),
+            C("#D11A6B"), C("#C2470A"), C("#FBCFE8"), C("#FED7AA")),
     };
 
     private static Color C(string hex) => (Color)ColorConverter.ConvertFromString(hex);
@@ -87,8 +91,39 @@ public static class ThemeService
         (byte)(a.A + (b.A - a.A) * t), (byte)(a.R + (b.R - a.R) * t),
         (byte)(a.G + (b.G - a.G) * t), (byte)(a.B + (b.B - a.B) * t));
 
+    /// <summary>Windows' high-contrast mode is on (or a check pretends it is).</summary>
+    public static bool HighContrast => TestHighContrast ?? SystemParameters.HighContrast;
+    internal static bool? TestHighContrast { get; set; }
+
+    /// <summary>
+    /// The viewer's own Windows contrast theme: its window, text and highlight colours, visible borders and no
+    /// glow or gradient. It replaces the chosen skin for as long as the mode is on; the choice itself is kept.
+    /// </summary>
+    private static Skin BuildHighContrastSkin()
+    {
+        Color window = SystemColors.WindowColor, text = SystemColors.WindowTextColor, highlight = SystemColors.HighlightColor;
+        bool light = Luminance(window) > 0.5;
+        return new Skin("contrast", L.T("پرکنتراست ویندوز", "Windows high contrast"), "", light,
+            window, window, window, Mix(window, text, 0.12), Mix(window, text, 0.22),
+            text, text, text, text, highlight, highlight, Colors.Transparent, Colors.Transparent, 6, false);
+    }
+
+    private static bool _watchingContrast;
+
+    /// <summary>The contrast theme can be switched on or off (Alt+Shift+PrtScn) while Nava is open.</summary>
+    private static void WatchHighContrast()
+    {
+        if (_watchingContrast) return;
+        _watchingContrast = true;
+        SystemParameters.StaticPropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(SystemParameters.HighContrast))
+                Application.Current?.Dispatcher.BeginInvoke(() => Apply(SettingsService.Current.Skin, SettingsService.Current.Translucent));
+        };
+    }
+
     public static Skin Find(string? id) =>
-        id == SystemSkinId ? BuildSystemSkin() : _skins.FirstOrDefault(s => s.Id == id) ?? _skins[0];
+        HighContrast ? BuildHighContrastSkin() : id == SystemSkinId ? BuildSystemSkin() : _skins.FirstOrDefault(s => s.Id == id) ?? _skins[0];
 
     /// <summary>
     /// "Windows" skin: the midnight/pearl layout recoloured with the user's Windows accent, dark or
@@ -112,16 +147,24 @@ public static class ThemeService
         catch { /* older Windows: defaults */ }
         var baseSkin = _skins.First(x => x.Id == (light ? "pearl" : "midnight"));
         var accent2 = RotateHue(accent, light ? -38 : 42);
+        if (light) { accent = UnderWhite(accent); accent2 = UnderWhite(accent2); }
         return baseSkin with
         {
             Id = SystemSkinId,
             Name = L.T("ویندوز", "Windows"),
-            Tagline = L.T("هماهنگ با حالت روشن/تیره و رنگ ویندوز", "Follows Windows' light/dark mode and accent color"),
+            Tagline = L.T("هماهنگ با حالت و رنگ ویندوز", "Follows your Windows colors"),
             Accent = accent,
             Accent2 = accent2,
             GlowA = light ? Mix(accent, Colors.White, 0.45) : Mix(accent, Colors.Black, 0.15),
             GlowB = light ? Mix(accent2, Colors.White, 0.5) : Mix(accent2, Colors.Black, 0.25),
         };
+    }
+
+    /// <summary>A light skin has white text on its accent; an accent too pale for that is made darker.</summary>
+    private static Color UnderWhite(Color c)
+    {
+        for (int i = 0; i < 20 && Contrast(Colors.White, c) < TextContrast; i++) c = Mix(c, Colors.Black, 0.06);
+        return c;
     }
 
     private static Windows.UI.ViewManagement.UISettings? CreateUiSettings()
@@ -164,7 +207,9 @@ public static class ThemeService
 
     public static void Apply(string? skinId, bool translucent)
     {
+        WatchHighContrast();
         var s = Find(skinId);
+        if (HighContrast) translucent = false;
         Current = s;
         var d = BuildDictionary(s, translucent);
         var merged = Application.Current.Resources.MergedDictionaries;
@@ -175,7 +220,45 @@ public static class ThemeService
         SkinChanged?.Invoke();
     }
 
-    private static ResourceDictionary BuildDictionary(Skin s, bool translucent)
+    // ------------------------------------------------------------ contrast
+
+    /// <summary>Relative luminance (WCAG 2).</summary>
+    internal static double Luminance(Color c)
+    {
+        static double Lin(byte v) { double x = v / 255.0; return x <= 0.04045 ? x / 12.92 : Math.Pow((x + 0.055) / 1.055, 2.4); }
+        return 0.2126 * Lin(c.R) + 0.7152 * Lin(c.G) + 0.0722 * Lin(c.B);
+    }
+
+    internal static double Contrast(Color a, Color b)
+    {
+        double x = Luminance(a), y = Luminance(b);
+        return (Math.Max(x, y) + 0.05) / (Math.Min(x, y) + 0.05);
+    }
+
+    /// <summary>The smallest contrast body text may have on any surface it is drawn on (WCAG AA).</summary>
+    internal const double TextContrast = 4.5;
+
+    /// <summary>The colour itself, or the nearest step towards the skin's text colour that reads well on every one of the surfaces.</summary>
+    private static Color Readable(Color c, Skin s, params Color[] surfaces)
+    {
+        for (int i = 0; i <= 20; i++)
+        {
+            var step = Mix(c, s.Text, i / 20.0);
+            if (surfaces.All(b => Contrast(step, b) >= TextContrast + 0.05)) return step;
+        }
+        return s.Text;
+    }
+
+    /// <summary>Text on the accent gradient: white or near-black, whichever reads better at its weaker end.</summary>
+    private static Color OnAccent(Skin s)
+    {
+        if (s.Id == "contrast") return SystemColors.HighlightTextColor;
+        var ink = C("#070B16");
+        double white = Math.Min(Contrast(Colors.White, s.Accent), Contrast(Colors.White, s.Accent2));
+        return white >= Math.Min(Contrast(ink, s.Accent), Contrast(ink, s.Accent2)) ? Colors.White : ink;
+    }
+
+    internal static ResourceDictionary BuildDictionary(Skin s, bool translucent)
     {
         var d = new ResourceDictionary();
         void Col(string key, Color c)
@@ -186,32 +269,44 @@ public static class ThemeService
             d[key] = b;
         }
 
+        bool contrast = s.Id == "contrast";
         byte shellAlpha = translucent ? (byte)(s.IsLight ? 0xB8 : 0x9E) : (byte)0xFF;
         Col("Bg0", WithAlpha(s.Bg0, shellAlpha));
         Col("Bg1", WithAlpha(s.Bg1, translucent ? (byte)0xC8 : (byte)0xFF));
         Col("Bg2", s.Bg2);
         Col("Bg3", s.Bg3);
         Col("Bg4", s.Bg4);
+        // The page and the cards are panes of glass over the light behind them (see AmbientLight): enough of it comes
+        // through to colour the room, not enough to touch the text on it.
+        Col("Page", contrast ? s.Bg1 : WithAlpha(s.Bg1, translucent ? (byte)0xA8 : s.IsLight ? (byte)0xB4 : (byte)0xA6));
+        Col("CardFill", contrast ? s.Bg2 : WithAlpha(s.Bg2, s.IsLight ? (byte)0xD9 : (byte)0xC4));
+        Col("Glass", contrast ? s.Bg3 : s.IsLight ? C("#B8FFFFFF") : WithAlpha(Mix(s.Bg3, Colors.White, 0.06), 0xB0));
+        Col("GlassHover", contrast ? s.Bg4 : s.IsLight ? C("#F2FFFFFF") : WithAlpha(Mix(s.Bg4, Colors.White, 0.08), 0xD8));
         Col("Stroke", s.Stroke);
         Col("StrokeStrong", Mix(s.Stroke, s.Text, 0.14));
         Col("Text", s.Text);
-        Col("TextDim", s.TextDim);
-        Col("TextFaint", s.TextFaint);
+        Col("TextDim", Readable(s.TextDim, s, s.Bg1, s.Bg2, s.Bg3, s.Bg4));
+        Col("TextFaint", Readable(s.TextFaint, s, s.Bg1, s.Bg2, s.Bg3));
         Col("Accent", s.Accent);
         Col("Accent2", s.Accent2);
+        Col("Saffron", contrast ? s.Text : C(s.IsLight ? "#A35F00" : "#FFC15A"));   // ratings, and nothing else
+        // the accents as text and icons: the same colour, moved towards the text colour where it would be hard to read
+        Color[] inkOn = { s.Bg1, s.Bg2, s.Bg3, Mix(s.Bg2, s.Accent, 0x2A / 255.0) };
+        Col("AccentInk", contrast ? s.Text : Readable(s.Accent, s, inkOn));
+        Col("Accent2Ink", contrast ? s.Text : Readable(s.Accent2, s, inkOn));
         Col("AccentSoft", WithAlpha(s.Accent, 0x2A));
         Col("AccentSofter", WithAlpha(s.Accent, 0x16));
-        Col("AccentText", IsBright(s.Accent) ? C("#111317") : Colors.White);
+        Col("AccentText", OnAccent(s));
         Col("Danger", s.IsLight ? C("#E11D48") : C("#FF5C7A"));
         Col("Success", s.IsLight ? C("#059669") : C("#34D399"));
         Col("Warning", s.IsLight ? C("#D97706") : C("#FBBF24"));
         Col("CardHover", s.IsLight ? Mix(s.Bg2, s.Accent, 0.05) : Mix(s.Bg2, s.Text, 0.04));
         Col("Scrim", s.IsLight ? C("#66101218") : C("#99000000"));
-        Col("GlowA", WithAlpha(s.GlowA, s.IsLight ? (byte)0x55 : (byte)0x40));
-        Col("GlowB", WithAlpha(s.GlowB, s.IsLight ? (byte)0x44 : (byte)0x30));
+        Col("GlowA", contrast ? Colors.Transparent : WithAlpha(s.GlowA, s.IsLight ? (byte)0x55 : (byte)0x40));
+        Col("GlowB", contrast ? Colors.Transparent : WithAlpha(s.GlowB, s.IsLight ? (byte)0x44 : (byte)0x30));
 
         // Player overlays are always dark-on-video regardless of the skin.
-        Col("OverlayPanel", C("#B80B0D13"));
+        Col("OverlayPanel", C(contrast ? "#FF000000" : "#C20A0D15"));
         Col("OverlayPanelSolid", C("#F20B0D13"));
         Col("OverlayStroke", C("#24FFFFFF"));
         Col("OverlayText", C("#FFFFFFFF"));
@@ -222,6 +317,12 @@ public static class ThemeService
         d["AccentGradient"] = Frozen(new LinearGradientBrush(s.Accent, s.Accent2, new Point(0, 0), new Point(1, 1)));
         d["AccentGradientH"] = Frozen(new LinearGradientBrush(s.Accent, s.Accent2, new Point(0, 0.5), new Point(1, 0.5)));
         d["AccentGradientSoft"] = Frozen(new LinearGradientBrush(WithAlpha(s.Accent, 0x40), WithAlpha(s.Accent2, 0x30), new Point(0, 0), new Point(1, 1)));
+
+        // the light catches the upper edge of a pane: a border that is brighter at the top
+        LinearGradientBrush Edge(Color top, Color bottom) => new(top, bottom, new Point(0, 0), new Point(0, 1));
+        d["Edge"] = Frozen(Edge(contrast ? s.Text : s.IsLight ? s.Stroke : WithAlpha(Mix(s.Stroke, s.Text, 0.30), 0xC0), contrast ? s.Text : s.Stroke));
+        d["OverlayEdge"] = Frozen(Edge(C(contrast ? "#FFFFFFFF" : "#4DFFFFFF"), C(contrast ? "#FFFFFFFF" : "#17FFFFFF")));
+        d["OverlayGlass"] = Frozen(contrast ? new SolidColorBrush(Colors.Black) : Edge(C("#C71A2030"), C("#DB080A11")));
 
         var shade = new LinearGradientBrush { StartPoint = new Point(0.5, 0), EndPoint = new Point(0.5, 1) };
         shade.GradientStops.Add(new GradientStop(C("#00000000"), 0));
@@ -243,13 +344,12 @@ public static class ThemeService
 
     private static Brush Frozen(Brush b) { b.Freeze(); return b; }
 
-    private static bool IsBright(Color c) => (0.299 * c.R + 0.587 * c.G + 0.114 * c.B) > 170;
-
     /// <summary>Dark title bar / Mica backdrop (Windows 11) for a window.</summary>
     public static void ApplyWindowFrame(Window w, bool translucent)
     {
         var hwnd = new WindowInteropHelper(w).Handle;
         if (hwnd == IntPtr.Zero) return;
+        if (HighContrast) translucent = false;
         int dark = Current.IsLight ? 0 : 1;
         Win32.DwmSetWindowAttribute(hwnd, Win32.DWMWA_USE_IMMERSIVE_DARK_MODE, ref dark, sizeof(int));
         int corner = 2; // DWMWCP_ROUND

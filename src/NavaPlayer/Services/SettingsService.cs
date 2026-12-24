@@ -15,14 +15,14 @@ public sealed class AppSettings
     /// <summary>The language smart subtitles are translated into (<see cref="TargetLanguage"/>); empty = the interface language.</summary>
     public string TranslateTo { get; set; } = "";
     public int PictureControlsLevel { get; set; } = 1;
-    public int LibraryView { get; set; }
+    public int LibraryView { get; set; } = 2; // 0 list, 1 grid, 2 posters
     public int MusicView { get; set; }
     public bool MinimalControls { get; set; }
     public double ControlsOpacity { get; set; } = 1;
     public double ControlsScale { get; set; } = 1;
     public bool FocusPlayer { get; set; }
     public bool MirrorControls { get; set; }
-    public string Skin { get; set; } = "midnight";
+    public string Skin { get; set; } = "nava";
     public bool Translucent { get; set; }
     public bool PersianDigits { get; set; } = true;
     public bool ShowAmbientGlow { get; set; } = true;
@@ -230,6 +230,7 @@ public sealed class AppSettings
     /// <summary>Highest video height for YouTube and other sites; 0 = auto (the screen's own: 4K on a 4K screen).</summary>
     public int YouTubeMaxHeight { get; set; }
     /// <summary>The old fixed 1080 default became "auto" once (v1.3.12).</summary>
+    public bool NavaSkinMigrated { get; set; }
     public bool QualityAutoMigrated { get; set; }
     public bool YouTubeUseCookies { get; set; }
     public bool YouTubeAltSignIn { get; set; }
@@ -353,6 +354,13 @@ public static class SettingsService
         if (Current.HdrBoostNits is not (0 or 500 or 650 or 800)) Current.HdrBoostNits = 0;
         if (Current.NoiseReduction is not ("off" or "auto" or "light" or "medium" or "strong")) Current.NoiseReduction = "auto";
         if (Current.Deblock is not ("off" or "auto" or "strong")) Current.Deblock = "auto";
+        // The skin Nava had until 2.4 was never a choice for those who left it alone: they get the new default once.
+        if (!Current.NavaSkinMigrated)
+        {
+            if (Current.Skin == "midnight") Current.Skin = "nava";
+            if (Current.LibraryView == 0) Current.LibraryView = 2;   // the plain list was the default too
+            Current.NavaSkinMigrated = true;
+        }
         if (!Current.QualityAutoMigrated)
         {
             // 1080 was everyone's default: a 4K screen got 1080 video. From now on the screen decides.

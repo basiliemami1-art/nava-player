@@ -968,6 +968,7 @@ internal static class Program
         window.ShowPage("library");
         Wait(600);
         var library = (MediaLibraryPage)((ContentControl)window.FindName("LibraryHost")).Content;
+        library.ViewMode.SelectedIndex = 0;
         library.FiltersButton.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
         void Capture(FrameworkElement element, string name, int width)
         {
@@ -1081,8 +1082,12 @@ internal static class Program
         Check(settingsPage.HydrogenAssist.IsChecked == true && settingsPage.HydrogenOff.IsChecked != true && settingsPage.HydrogenMain.IsChecked != true,
             "Settings offer Hydrogen as a helper by default");
         settingsPage.HydrogenAssist.BringIntoView(new Rect(0, -200, 1, 400)); Wait(300); Shot(window, "settings-hydrogen");
+        TestSettingsIndex(settingsPage, window);
+        TestSkins(window);
         window.ShowPage("library"); Wait(200); Shot(window, "library-wide");
         var library = (MediaLibraryPage)((ContentControl)window.FindName("LibraryHost")).Content;
+        Check(library.Gallery.IsVisible && library.ViewMode.SelectedIndex == 2, "A new library opens with its posters");
+        library.ViewMode.SelectedIndex = 0; Wait(150);
         var mediaList = (DataGrid)library.FindName("MediaList");
         Check(mediaList.Items.Count == 2, "Library page displays indexed films");
         mediaList.SelectedIndex = 0; Wait(100);
@@ -1153,7 +1158,18 @@ internal static class Program
             wav.Write("RIFF"u8); wav.Write(bytes + 36); wav.Write("WAVEfmt "u8); wav.Write(16); wav.Write((short)1); wav.Write((short)1); wav.Write(8000); wav.Write(16000); wav.Write((short)2); wav.Write((short)16); wav.Write("data"u8); wav.Write(bytes); wav.Write(new byte[bytes]);
         }
         vm.PlayCatalog(new[] { wavePath }); Until(() => vm.HasMedia && !vm.IsResolving && vm.IsAudioOnly, "Dedicated audio playback mode starts");
-        vm.Stop(); vm.ClearPlaylist(); vm.ImportQueue(queue); window.Close(); Wait(300);
+        window.ShowPage("player"); Wait(200); vm.Stop(); Wait(400);
+        foreach (var (w, h) in new[] { (1280, 800), (740, 520) })
+        {
+            window.Width = w; window.Height = h; Wait(300);
+            Check(vm.Playlist.Count > 0 && window.Player.TestEmptyClearance() >= 0, $"After Stop the empty player page stays above the bar at {w}x{h}");
+        }
+        Check(vm.ShowsPlay && (window.Player.FindName("PlayButton") as Button)?.Content as string == NavaPlayer.Controls.Glyphs.Play, "After Stop the main button offers Play");
+        Until(() => vm.Position == 0 && vm.Duration == 0, "After Stop the clock is back at zero");
+        var guideStart = DateTime.Today;
+        Check(Math.Abs(NavaPlayer.Controls.GuideRowView.X(600, guideStart.AddMinutes(30), guideStart, 2) - (L.En ? 60 : 540)) < 0.01, "Time in the TV guide runs in the reading direction");
+        Check(NavaPlayer.Controls.Bidi.StartEdge(rtl: !L.En) == TextAlignment.Left && NavaPlayer.Controls.Bidi.StartEdge(rtl: L.En) == TextAlignment.Right, "Titles of either direction stay on the interface's start edge");
+        vm.ClearPlaylist(); vm.ImportQueue(queue); window.Close(); Wait(300);
         Check(File.Exists(AppPaths.PlaylistFile), "Queue saved on shutdown");
         foreach (var file in new[] { AppPaths.PlaylistFile, AppPaths.HistoryFile, AppPaths.SettingsFile,
             Path.Combine(AppPaths.DataDir, "media-catalog.json"), Path.Combine(AppPaths.DataDir, "media-progress.json") })
@@ -1568,6 +1584,53 @@ internal static class Program
         }
     }
 
+    /// <summary>The index beside the settings marks the section in view, and every row has its control.</summary>
+    private static void TestSettingsIndex(SettingsPage page, MainWindow window)
+    {
+        window.ShowPage("settings"); Wait(200);
+        var tabs = page.Sections.Children.OfType<RadioButton>().ToList();
+        string? Marked() => tabs.FirstOrDefault(t => t.IsChecked == true)?.Tag as string;
+        page.Scroller.ScrollToEnd(); Wait(150);
+        Check(Marked() == (string)tabs[^1].Tag, "Settings index follows the page to its end");
+        page.Scroller.ScrollToVerticalOffset(0); Wait(150);
+        Check(Marked() == (string)tabs[0].Tag, "Settings index returns to the first section");
+        string lost = "";
+        foreach (var tab in tabs)
+        {
+            page.TestSection((string)tab.Tag); Wait(60);
+            if (Marked() != (string)tab.Tag) lost += $" {tab.Tag}->{Marked()}";
+        }
+        Check(lost.Length == 0, "Settings index keeps the chosen section" + lost);
+        page.TestSection("PlaybackCard"); Wait(150);
+        var before = window.Vm.PictureQuality;
+        page.PicEco.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+        Check(window.Vm.PictureQuality == "eco" && page.PicAuto.IsVisible, "Picture quality can be chosen in the settings");
+        window.Vm.SetPictureQuality(before);
+        Shot(window, "settings-playback");
+        page.TestSection("LookCard"); Wait(100);
+        var cards = page.SkinGallery.Children.OfType<RadioButton>().ToList();
+        Check(cards.Count == ThemeService.Skins.Count && cards.All(c => c.Focusable && System.Windows.Automation.AutomationProperties.GetName(c).Length > 0)
+              && cards.Count(c => c.IsChecked == true) == 1, "Skins can be chosen from the keyboard and have names");
+        Shot(window, "settings-look");
+    }
+
+    /// <summary>One dark and one light skin, then Windows' high contrast in place of both.</summary>
+    private static void TestSkins(MainWindow window)
+    {
+        string skin = SettingsService.Current.Skin;
+        window.ShowPage("home"); Wait(150);
+        foreach (var id in new[] { "nava", "pearl" }) { window.ApplySkin(id); Wait(150); Shot(window, "home-" + id); }
+        try
+        {
+            ThemeService.TestHighContrast = true;
+            window.ApplySkin(SettingsService.Current.Skin); Wait(150); Shot(window, "home-contrast");
+            Check(ThemeService.Current.Id == "contrast" && SettingsService.Current.Skin == "pearl" &&
+                  window.TryFindResource("Text") is SolidColorBrush text && text.Color == SystemColors.WindowTextColor,
+                "High contrast uses the Windows colours and keeps the chosen skin for later");
+        }
+        finally { ThemeService.TestHighContrast = null; window.ApplySkin(skin); Wait(100); }
+    }
+
     private static void TestTv(MainWindow window, string sample)
     {
         using var server = new LocalMediaServer(sample);
@@ -1579,6 +1642,7 @@ internal static class Program
         var tv = (LiveTvPage)((ContentControl)window.FindName("LiveTvHost")).Content;
         var channels = (ListBox)tv.FindName("ChannelList");
         Until(() => channels.Items.Count == 2, "TV hides exact duplicate stream addresses");
+        Check(tv.SelRow.IsVisible == tv.SelName.Text.Length > 0 && tv.SelActions.IsVisible == tv.SelRow.IsVisible, "TV shows channel tools only beside a channel name");
         var first = ((LiveTvPage.ChannelRow)channels.Items[0]).Channel;
         var second = ((LiveTvPage.ChannelRow)channels.Items[1]).Channel;
         tv.TuneChannel(source.Key, first.Key, false);
@@ -1588,6 +1652,7 @@ internal static class Program
         Check(window.Vm.PreferHighestTv && SettingsService.Current.IptvHighestQuality, "Highest TV quality is saved as a preference");
         tv.TuneChannel(source.Key, second.Key, false);
         Until(() => window.Vm.Current?.Channel?.Key == second.Key && !window.Vm.IsResolving, "TV tunes another channel with highest selected");
+        Check(tv.SelActions.Visibility == Visibility.Visible && tv.SelName.Text.Length > 0, "TV names the chosen channel and offers its tools");
         Check(window.Vm.LockedTvTrack == PlayerViewModel.HighestTvQuality, "Highest quality follows channel changes");
         window.Vm.SetTvQuality(0);
         Check(!window.Vm.PreferHighestTv && window.Vm.LockedTvTrack == 0, "Auto TV quality clears the highest preference");

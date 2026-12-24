@@ -58,11 +58,12 @@ public static class Bidi
         tb.FlowDirection = rtl ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
         if (GetAuto(tb) == "Right")
         {
-            // Keep it on the interface's start edge (right in Persian, left in English).
-            // TextAlignment is relative to the flow: Left = leading edge.
-            bool startIsRight = !NavaPlayer.Services.L.En;
-            tb.TextAlignment = rtl == startIsRight ? TextAlignment.Left : TextAlignment.Right;
+            tb.TextAlignment = StartEdge(rtl);
         }
     }
+
+    /// <summary>Keeps a text of either direction on the interface's start edge (right in Persian, left in English).
+    /// TextAlignment is relative to the flow: Left = leading edge.</summary>
+    public static TextAlignment StartEdge(bool rtl) => rtl == !NavaPlayer.Services.L.En ? TextAlignment.Left : TextAlignment.Right;
 
 }

@@ -79,19 +79,30 @@ public static class Fa
 
     public static string Percent(double fraction) => Num(Math.Round(fraction * 100)) + (L.En ? "%" : "٪");
 
-    private const char Lre = (char)0x202A, Pdf = (char)0x202C;
+    private const char Lre = (char)0x202A, Pdf = (char)0x202C, Lrm = (char)0x200E;
 
     /// <summary>
     /// Keeps a Latin phrase in one piece inside Persian text: without it "...And the Bag's in the
-    /// River" after «قسمت ۳ — » shows its leading dots at the wrong end.
+    /// River" after «قسمت ۳ — » shows its leading dots at the wrong end, and "ffmpeg-8.1.2" its parts reversed.
     /// </summary>
     public static string Ltr(string s)
     {
         if (L.En) return s;
         var first = s.FirstOrDefault(char.IsLetter);
         bool rtl = first is >= (char)0x0590 and <= (char)0x08FF or >= (char)0xFB1D and <= (char)0xFEFC;
-        return string.IsNullOrEmpty(s) || rtl ? s : Lre + s + Pdf;
+        return string.IsNullOrEmpty(s) || rtl ? s : Run(s);
     }
+
+    // WPF does not follow the embedding marks alone: a sign beside a digit still takes the paragraph's direction,
+    // so "4K/8K" reads "8K/4K". Marks on both sides of such a sign hold it in place.
+    private static readonly System.Text.RegularExpressions.Regex SignAtDigit = new("(?<=[0-9])[^A-Za-z0-9]+|[^A-Za-z0-9]+(?=[0-9])");
+    private static string Run(string latin) => $"{Lre}{Lrm}{SignAtDigit.Replace(latin, m => Lrm + m.Value + Lrm)}{Lrm}{Pdf}";
+
+    private static readonly System.Text.RegularExpressions.Regex MixedToken = new(
+        "(?<![A-Za-z0-9])(?=[A-Za-z0-9/+.-]*[A-Za-z])(?=[A-Za-z0-9/+.-]*(?:[0-9][/+.-]|[/+.-][0-9]))[A-Za-z0-9]+(?:[/+.-][A-Za-z0-9]+)+");
+
+    /// <summary>A Persian interface text in which every "4K/8K", "SHA-256" or "Ctrl+0" keeps its order.</summary>
+    public static string KeepTokens(string persian) => MixedToken.Replace(persian, m => Run(m.Value));
 
     private static readonly string[] JalaliMonths =
         { "فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور", "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند" };

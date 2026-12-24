@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using NavaPlayer.Library;
 using NavaPlayer.Services;
 
 namespace NavaPlayer.Views;
@@ -7,11 +8,8 @@ namespace NavaPlayer.Views;
 public partial class HomePage
 {
     private readonly Dictionary<string, FrameworkElement> _homeBlocks = new();
-    private readonly TextBlock _continueTitle = new() { FontSize = 18, FontWeight = FontWeights.Bold, TextWrapping = TextWrapping.NoWrap, TextTrimming = TextTrimming.CharacterEllipsis };
-    private readonly TextBlock _continueTime = new() { FontSize = 12.5, Margin = new Thickness(0, 4, 0, 0), TextWrapping = TextWrapping.NoWrap, TextTrimming = TextTrimming.CharacterEllipsis };
-    // watched share of the item to continue: a thin bar under its title
-    private readonly ColumnDefinition _continueDone = new() { Width = new GridLength(0, GridUnitType.Star) }, _continueLeft = new() { Width = new GridLength(1, GridUnitType.Star) };
     private HistoryEntry? _continueEntry;
+
     private void InitializeHomeLayout()
     {
         FrameworkElement Group(params FrameworkElement[] elements)
@@ -23,109 +21,117 @@ public partial class HomePage
         _homeBlocks["history"] = Group(HistoryHeader, HistoryList, HistoryEmpty);
         _homeBlocks["shelf"] = Group(ShelfHeader, ShelfList);
         HomeSections.Children.Remove(ActionsGrid); _homeBlocks["actions"] = ActionsGrid;
-        // "Continue watching": what and how far on one side, the button on the other
-        var next = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-        var kicker = new TextBlock { Text = L.T("از همان‌جا ادامه بده", "Pick up where you left off"), FontSize = 12, Margin = new Thickness(0, 0, 0, 4) };
-        kicker.SetResourceReference(TextBlock.ForegroundProperty, "Accent");
-        _continueTime.SetResourceReference(TextBlock.ForegroundProperty, "TextDim");
-        var bar = new Grid { Height = 4, Margin = new Thickness(0, 12, 0, 2) };
-        bar.ColumnDefinitions.Add(_continueDone); bar.ColumnDefinitions.Add(_continueLeft);
-        var track = new Border { CornerRadius = new CornerRadius(2) }; Grid.SetColumnSpan(track, 2);
-        track.SetResourceReference(Border.BackgroundProperty, "Stroke");
-        var fill = new Border { CornerRadius = new CornerRadius(2) };
-        fill.SetResourceReference(Border.BackgroundProperty, "AccentGradient");
-        bar.Children.Add(track); bar.Children.Add(fill);
-        next.Children.Add(kicker); next.Children.Add(_continueTitle); next.Children.Add(_continueTime); next.Children.Add(bar);
-        var play = new Button { Content = L.T("ادامهٔ تماشا", "Continue watching"), VerticalAlignment = VerticalAlignment.Center, MinHeight = 42, Padding = new Thickness(22, 0, 22, 0), Margin = new Thickness(20, 0, 0, 0) };
-        play.SetResourceReference(StyleProperty, "PrimaryButton");
-        play.Click += (_, _) => { if (_continueEntry != null) Play(_continueEntry, _continueEntry.Position); };
-        var row = new Grid();
-        row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        Grid.SetColumn(play, 1);
-        row.Children.Add(next); row.Children.Add(play);
-        var card = new Border { Child = row, Padding = new Thickness(22, 18, 22, 18), Margin = new Thickness(0, 16, 0, 4), BorderThickness = new Thickness(1) };
-        card.SetResourceReference(Border.CornerRadiusProperty, "RadiusLarge");
-        card.SetResourceReference(Border.BorderBrushProperty, "Stroke");
-        card.SetResourceReference(Border.BackgroundProperty, "Bg2"); _homeBlocks["continue"] = card;
-        var customize = new Button { Content = L.T("چیدمان صفحهٔ اصلی", "Home page layout"), HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 0, 0, 10) };
-        customize.SetResourceReference(StyleProperty, "GhostButton"); customize.Click += OnCustomizeHome; HomeSections.Children.Insert(0, customize);
         ApplyHomeOrder();
-        SizeChanged += (_, e) =>
-        {
-            bool compact = e.NewSize.Width < 880;
-            HomeSections.Margin = compact ? new Thickness(16) : new Thickness(34, 28, 34, 34);
-            HeroLogo.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
-            bool tight = compact || e.NewSize.Height < 620;
-            HeroHint.Visibility = tight ? Visibility.Collapsed : Visibility.Visible;
-            Greeting.FontSize = tight ? 21 : 27;
-            Greeting.Margin = tight ? new Thickness(0,0,0,8) : new Thickness(0);
-            HeroContent.Margin = tight ? new Thickness(16,12,16,12) : new Thickness(28,18,28,18);
-            // four tiles in a row only while each one keeps its title whole; otherwise two rows of two
-            double rowWidth = Math.Min(e.NewSize.Width - HomeSections.Margin.Left - HomeSections.Margin.Right, 1240);
-            int columns = rowWidth / 4 >= 215 ? 4 : 2;
-            ActionsGrid.Columns = columns;
-            ActionsGrid.Margin = new Thickness(-5, tight ? 6 : 12, -5, 0);
-            // icon beside the text: the one-line description is left out only when the tile is too narrow for it
-            bool roomy = rowWidth / columns >= 250;
-            foreach (Button tile in ActionsGrid.Children)
-            {
-                tile.Padding = tight ? new Thickness(12, 10, 12, 10) : new Thickness(16, 14, 16, 14);
-                tile.Margin = new Thickness(5);
-                if (tile.Content is Grid g && g.Children.Count >= 2 && g.Children[0] is Border icon && g.Children[1] is StackPanel text && text.Children.Count >= 2)
-                {
-                    icon.Width = icon.Height = tight ? 40 : 46;
-                    icon.CornerRadius = new CornerRadius(tight ? 12 : 14);
-                    text.Margin = new Thickness(tight ? 10 : 14, 0, 0, 0);
-                    if (text.Children[0] is TextBlock label) label.FontSize = tight ? 14.5 : 15.5;
-                    text.Children[1].Visibility = roomy ? Visibility.Visible : Visibility.Collapsed;
-                }
-            }
-            card.Padding = tight ? new Thickness(16, 12, 16, 12) : new Thickness(22, 18, 22, 18);
-            kicker.Visibility = tight ? Visibility.Collapsed : Visibility.Visible;
-            _continueTitle.FontSize = tight ? 16 : 18;
-            play.MinHeight = tight ? 36 : 42;
-            customize.Margin = new Thickness(0,0,0,tight ? 4 : 10);
-        };
+        SizeChanged += (_, e) => ArrangeHome(e.NewSize);
         HistoryService.Items.CollectionChanged += (_, _) => UpdateContinueCard();
         UpdateContinueCard();
     }
+
+    /// <summary>The stage takes a cinema's share of a large window and leaves a small one to the lists.</summary>
+    private void ArrangeHome(Size size)
+    {
+        bool narrow = size.Width < 820, tight = narrow || size.Height < 600;
+        double side = narrow ? 20 : 40;
+        HomeSections.Margin = new Thickness(side, 0, side, 36);
+        double hero = tight ? 300 : Math.Clamp(size.Height * 0.60, 360, 620);
+        HeroCard.Height = hero;
+        Stage.Height = hero + (tight ? 90 : 150);
+        Stage.Wide = !narrow;
+        double row = Math.Min(size.Width - 2 * side, 1240);
+        HeroContent.Width = Math.Max(240, narrow ? row : Math.Min(row * 0.52, 660));
+        SizeHeroTitle(tight);
+        ActionsGrid.Columns = row / 4 >= 176 ? 4 : 2;
+        LinkBar.Margin = new Thickness(0, tight ? 20 : 30, 0, 0);
+    }
+
+    private bool _tightHero;
+    private void SizeHeroTitle(bool? tight = null)
+    {
+        _tightHero = tight ?? _tightHero;
+        // a long title steps down once instead of being cut off
+        int length = HeroTitle.Text.Length;
+        double size = _tightHero ? length > 28 ? 24 : 30 : length > 44 ? 32 : length > 24 ? 38 : 46;
+        HeroTitle.FontSize = size;
+        HeroTitle.LineHeight = Math.Round(size * 1.32);
+        HeroTitle.MaxHeight = HeroTitle.LineHeight * 2 + 1;
+    }
+
     private void ApplyHomeOrder()
     {
         foreach (var block in _homeBlocks.Values) HomeSections.Children.Remove(block);
         var order = SettingsService.Current.HomeSectionOrder.Concat(_homeBlocks.Keys).Distinct().Where(_homeBlocks.ContainsKey).ToList();
-        int index = 2;
+        int index = HomeSections.Children.IndexOf(WhatsNew) + 1;
         foreach (var key in order)
         {
             var block = _homeBlocks[key];
             block.Visibility = SettingsService.Current.HiddenHomeSections.Contains(key) ? Visibility.Collapsed : Visibility.Visible;
-            HomeSections.Children.Insert(Math.Min(index++, HomeSections.Children.Count), block);
+            HomeSections.Children.Insert(index++, block);
         }
-        if (_continueEntry == null) _homeBlocks["continue"].Visibility = Visibility.Collapsed;
+        UpdateContinueCard();
     }
+
+    /// <summary>The film to go on with, on the stage; or, with none, an invitation to choose one.</summary>
     private void UpdateContinueCard()
     {
         if (_homeBlocks.Count == 0) return;
-        _continueEntry = HistoryService.Items.Where(h => !h.IsFinished && h.Position > 10).OrderByDescending(h => h.LastPlayed).FirstOrDefault();
-        _continueTitle.Text = _continueEntry?.ShownTitle ?? "";
-        _continueTime.Text = _continueEntry?.Subtitle ?? "";
-        double done = _continueEntry is { Duration: > 0 } h ? Math.Clamp(h.Position / h.Duration, 0, 1) : 0;
-        _continueDone.Width = new GridLength(done, GridUnitType.Star);
-        _continueLeft.Width = new GridLength(1 - done, GridUnitType.Star);
-        _homeBlocks["continue"].Visibility = _continueEntry == null || SettingsService.Current.HiddenHomeSections.Contains("continue") ? Visibility.Collapsed : Visibility.Visible;
+        bool hidden = SettingsService.Current.HiddenHomeSections.Contains("continue");
+        var h = _continueEntry = hidden ? null : HistoryService.Items.Where(e => !e.IsFinished && e.Position > 10).OrderByDescending(e => e.LastPlayed).FirstOrDefault();
+        HeroFilm.Visibility = h != null ? Visibility.Visible : Visibility.Collapsed;
+        HeroHint.Visibility = h != null ? Visibility.Collapsed : Visibility.Visible;
+        if (h == null)
+        {
+            HeroTitle.Text = L.T("چه چیزی تماشا کنیم؟", "What shall we watch?");
+            HeroTitle.FlowDirection = L.Flow;
+            HeroTitle.TextAlignment = TextAlignment.Left;
+            SizeHeroTitle();
+            Stage.Show(null);
+            return;
+        }
+        var meta = h.MetaKey == null ? null : MetadataService.Peek(h.MetaKey);
+        HeroTitle.Text = h.ShownTitle;
+        // the title keeps its own direction and stays on the side of the text
+        HeroTitle.FlowDirection = MainWindow.StartsRtl(h.ShownTitle) ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
+        HeroTitle.TextAlignment = HeroTitle.FlowDirection == L.Flow ? TextAlignment.Left : TextAlignment.Right;
+        SizeHeroTitle();
+        HeroRatingText.Text = meta?.RatingText ?? "";
+        HeroRating.Visibility = HeroRatingText.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+        HeroFacts.Text = Fa.Join(new[] { h.EpisodeLabel, meta?.YearText, meta?.GenresFa.FirstOrDefault() });
+        double done = h.Progress;
+        HeroDone.Width = new GridLength(done, GridUnitType.Star);
+        HeroLeft.Width = new GridLength(1 - done, GridUnitType.Star);
+        HeroProgress.Visibility = h.Duration > 0 ? Visibility.Visible : Visibility.Collapsed;
+        HeroTime.Text = h.Duration > 0
+            ? L.T($"{Fa.Duration(h.Duration - h.Position)} مانده، {Fa.Ago(h.LastPlayed)}", $"{Fa.Duration(h.Duration - h.Position)} left, watched {Fa.Ago(h.LastPlayed)}")
+            : Fa.Ago(h.LastPlayed);
+        HeroDetails.Visibility = h.MetaKey != null && LibraryService.Shelf.Any(s => s.Key == h.MetaKey) ? Visibility.Visible : Visibility.Collapsed;
+        Stage.Show(meta?.BackdropFile ?? h.Thumbnail ?? h.Poster);
     }
+
+    private void OnHeroPlay(object sender, RoutedEventArgs e) { if (_continueEntry is { } h) Play(h, h.Position); }
+    private void OnHeroRestart(object sender, RoutedEventArgs e) { if (_continueEntry is { } h) Play(h, 0); }
+    private void OnHeroDetails(object sender, RoutedEventArgs e)
+    {
+        if (_continueEntry is { } h && LibraryService.Shelf.FirstOrDefault(s => s.Key == h.MetaKey) is { } item) ShowDetails(item);
+    }
+
     private void OnCustomizeHome(object sender, RoutedEventArgs e)
     {
         var menu = new ContextMenu { FlowDirection = L.Flow };
-        foreach (var (key, title) in new[] { ("continue", L.T("ادامهٔ تماشا", "Continue watching")), ("actions", L.T("دسترسی سریع", "Quick access")), ("history", L.T("تاریخچه", "History")), ("shelf", L.T("قفسهٔ فیلم و سریال", "Movie and series shelf")) })
+        var sections = new[] { ("continue", L.T("آخرین فیلم در بالای صفحه", "Last film at the top")), ("actions", L.T("دسترسی سریع", "Quick access")), ("history", L.T("تازه تماشا کرده‌اید", "Recently watched")), ("shelf", L.T("قفسهٔ فیلم و سریال", "Movie and series shelf")) };
+        foreach (var (key, title) in sections)
         {
-            var visible = new MenuItem { Header = L.T("نمایش ", "Show ") + title, IsCheckable = true, IsChecked = !SettingsService.Current.HiddenHomeSections.Contains(key) };
+            var visible = new MenuItem { Header = title, IsCheckable = true, IsChecked = !SettingsService.Current.HiddenHomeSections.Contains(key) };
             visible.Click += (_, _) => { SettingsService.Current.HiddenHomeSections.Remove(key); if (!visible.IsChecked) SettingsService.Current.HiddenHomeSections.Add(key); SettingsService.Save(false); ApplyHomeOrder(); };
             menu.Items.Add(visible);
-            var first = new MenuItem { Header = title + L.T(" در ابتدای صفحه", " at the top") };
+        }
+        menu.Items.Add(new Separator());
+        foreach (var (key, title) in sections.Skip(1))
+        {
+            var first = new MenuItem { Header = L.T("اول: ", "First: ") + title };
             first.Click += (_, _) => { SettingsService.Current.HomeSectionOrder.Remove(key); SettingsService.Current.HomeSectionOrder.Insert(0, key); SettingsService.Save(false); ApplyHomeOrder(); };
             menu.Items.Add(first);
         }
+        menu.Items.Add(new Separator());
         var reset = new MenuItem { Header = L.T("بازگرداندن چیدمان پیش‌فرض", "Restore the default layout") };
         reset.Click += (_, _) => { SettingsService.Current.HiddenHomeSections.Clear(); SettingsService.Current.HomeSectionOrder = new() { "continue", "actions", "history", "shelf" }; SettingsService.Save(false); ApplyHomeOrder(); };
         menu.Items.Add(reset); menu.PlacementTarget = sender as UIElement; menu.IsOpen = true;
