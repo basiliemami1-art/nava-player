@@ -286,6 +286,9 @@ public static class SettingsService
 
     public static void Load()
     {
+        // a save still waiting belongs to the settings being replaced: writing it now would put a file back
+        // where an unreadable one was just set aside, and saving would stay off for the session
+        _saveTimer?.Dispose();
         _preserveSettings = false;
         UnreadableCredentials.Clear();
         bool existed = File.Exists(AppPaths.SettingsFile);

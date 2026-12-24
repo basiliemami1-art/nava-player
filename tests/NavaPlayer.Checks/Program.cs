@@ -1285,6 +1285,14 @@ internal static class Program
         SettingsService.Load();
         Check(SettingsService.Current.GeminiApiKey == "new-key-1234" && UnreadableCredentials.Labels.Count == 0, "Entering the key again replaces the unreadable one");
 
+        // a save still waiting when the settings are loaded again must not put the old file back
+        SettingsService.Save();
+        File.WriteAllBytes(AppPaths.SettingsFile, garbage);
+        SettingsService.Load();
+        Thread.Sleep(700);
+        Check(!File.Exists(AppPaths.SettingsFile), "A save from before a reload does not bring the settings file back");
+        File.Delete(Aside("settings.json"));
+
         // a settings file this account cannot read at all
         File.WriteAllBytes(AppPaths.SettingsFile, garbage);
         SettingsService.Load();
