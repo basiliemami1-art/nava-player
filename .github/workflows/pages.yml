@@ -9,6 +9,7 @@ on:
       - "docs/images/**"
       - "docs/tour/**"
       - ".github/scripts/build-site.ps1"
+      - ".github/scripts/*.mjs"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
 

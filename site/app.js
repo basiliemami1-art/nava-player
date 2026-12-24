@@ -6,7 +6,7 @@ const root = document.documentElement;
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const store = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* private mode */ } } };
 
-let lang = root.lang === 'fa' ? 'fa' : 'en';
+const lang = root.lang === 'fa' ? 'fa' : 'en';
 const ui = () => UI[lang];
 const langInfo = (code) => LANGS.find((l) => l.code === code);
 const nf = () => new Intl.NumberFormat(lang === 'fa' ? 'fa-IR' : 'en-US');
@@ -21,6 +21,9 @@ const transition = (fn) => {
   return vt;
 };
 
+/** A file of the site, wherever the page is (the Persian page is one folder down). */
+const asset = (path) => new URL(path, import.meta.url).href;
+
 /* ============================================================== language of the page */
 const wipe = $('[data-wipe]');
 const divider = $('[data-compare]');
@@ -31,7 +34,7 @@ function compareFrame() {
 divider.addEventListener('input', compareFrame);
 function selectScreen(name) {
   const link = $('[data-tv-shot]');
-  const path = 'media/images/' + name + '-240.jpg';
+  const path = asset('media/images/' + name + '-240.jpg');
   link.href = path;
   $('img', link).src = path;
   for (const button of $$('[data-screen]')) button.setAttribute('aria-pressed', String(button.dataset.screen === name));
@@ -69,26 +72,21 @@ function applyLanguage() {
       el.setAttribute(attr, lang === 'fa' ? FA[key] ?? el.dataset[keep] : el.dataset[keep]);
     }
   }
-  document.title = lang === 'fa'
-    ? 'نوا پلیر: پخش‌کنندهٔ رایگان ویندوز که زیرنویس را هنگام تماشا ترجمه می‌کند'
-    : 'Nava Player: a free Windows media player that translates subtitles as you watch';
-  const button = $('#langButton');
-  button.textContent = lang === 'fa' ? 'EN' : 'فا';
-  button.lang = lang === 'fa' ? 'en' : 'fa';
-  button.setAttribute('aria-label', lang === 'fa' ? 'English' : 'فارسی');
   syncTour();
   renderRail(); renderTargets(); renderChapters(); renderSkins(); renderKeys(); renderPrivacy(); renderRelease(); renderPlayer(true);
   hero.show(hero.current, false);
 }
 
-$('#langButton').addEventListener('click', () => {
-  lang = lang === 'fa' ? 'en' : 'fa';
-  store.set('nava.lang', lang);
-  const url = new URL(location.href);
-  url.searchParams.set('lang', lang);
-  history.replaceState(null, '', url);
-  transition(applyLanguage);
-});
+// The other language is another page. Remember the choice, and open that page at the section in view.
+for (const link of $$('a[hreflang="en"], a[hreflang="fa"]')) {
+  link.addEventListener('click', () => {
+    store.set('nava.lang', link.hreflang);
+    const url = new URL(link.href);
+    if (!store.get('nava.lang')) url.searchParams.set('lang', link.hreflang); // private mode: say it in the address
+    url.hash = $('.bar-nav a[aria-current]')?.hash ?? '';
+    link.href = url.href;
+  });
+}
 
 /* Subtitle language sampler */
 const hero = {
@@ -361,9 +359,9 @@ function showChapter(i) {
   stage.setAttribute('aria-labelledby', `ch-${c.id}`);
   const motion = $('[data-motion]').getAttribute('aria-pressed') === 'true';
   const still = $('[data-chapter-still]');
-  still.srcset = `img/chapters/${lang}-${c.id}.avif`;
+  still.srcset = asset(`img/chapters/${lang}-${c.id}.avif`);
   still.media = motion ? 'not all' : 'all';
-  $('[data-chapter-img]').src = `media/tour/${c.id}.${motion ? 'webp' : 'jpg'}`;
+  $('[data-chapter-img]').src = asset(`media/tour/${c.id}.${motion ? 'webp' : 'jpg'}`);
   $('[data-chapter-img]').alt = `${title}: ${text}`;
   $('[data-chapter-title]').textContent = title;
   $('[data-chapter-text]').textContent = text;
@@ -390,8 +388,8 @@ $('[data-motion]').addEventListener('click', ({ currentTarget: button }) => {
 
 const video = $('[data-video-el]');
 function syncTour() {
-  const src = `media/video/nava-tour-${lang}.mp4`;
-  if (video.getAttribute('src') !== src) {
+  const src = asset(`media/video/nava-tour-${lang}.mp4`);
+  if (video.src !== src) {
     video.pause();
     video.src = src;
   }

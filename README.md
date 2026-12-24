@@ -2,7 +2,9 @@
 
 ![Nava Player — Watch without language barriers. A bilingual subtitle illustration.](docs/images/aurora.jpg)
 
-<p align="center"><strong>Nava Player is a free, open-source media player for Windows with real-time subtitle translation into 20 languages.</strong></p>
+<h1 align="center">Nava Player: a Windows media player that translates subtitles</h1>
+
+<p align="center"><strong>Free and open source. Watch films, YouTube and IPTV with real-time subtitle translation into 20 languages, dual subtitles and AI voice-over. Built on mpv.</strong></p>
 
 <p align="center">
 <a href="https://github.com/basiliemami1-art/nava-player/releases/download/v2.4.1/NavaPlayer-Setup-2.4.1.exe"><img width="242" src="docs/images/setup.svg" alt="Download Windows installer (.exe)"></a> &nbsp;
@@ -157,6 +159,8 @@ Translate YouTube subtitles as you watch, open supported links via yt-dlp or pla
 3. Open a film and choose a subtitle track. For live translation, enable a translation service and select your target language.
 
 **Updates** · Settings → About → Check for Nava updates. Nava compares the file with the SHA-256 published by GitHub. Portable users receive a ZIP. [Update demo](site/img/chapters/en-update.avif)
+
+**Guides** · [Translate subtitles while you watch](https://basiliemami1-art.github.io/nava-player/guides/translate-subtitles-while-watching/) · [Learn a language with dual subtitles](https://basiliemami1-art.github.io/nava-player/guides/dual-subtitles-language-learning/) · [Watch IPTV from an M3U playlist](https://basiliemami1-art.github.io/nava-player/guides/iptv-m3u-player-windows/)
 
 ## Privacy
 

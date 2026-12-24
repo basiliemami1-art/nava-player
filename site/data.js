@@ -3,6 +3,24 @@
 
 export const REPO = 'basiliemami1-art/nava-player';
 
+/** What search engines and link previews show for each language of the home page (en is in index.html as well). */
+export const META = {
+  en: {
+    title: 'Nava Player: a free Windows media player that translates subtitles as you watch',
+    description: 'Nava Player is a free, open-source media player for Windows 10 and 11. It translates subtitles into 20 languages while you watch, reads them aloud, restores old films and upscales video on your GPU.',
+    imageAlt: 'Nava Player: watch without language barriers. A bilingual subtitle over a night scene.',
+    ogTitle: 'Nava Player: watch without language barriers',
+    short: 'A free, open-source media player for Windows that translates subtitles into 20 languages as you watch.',
+  },
+  fa: {
+    title: 'دانلود نوا پلیر: پخش‌کنندهٔ رایگان ویندوز با ترجمهٔ هم‌زمان زیرنویس به فارسی',
+    description: 'نوا پلیر پخش‌کنندهٔ رایگان و متن‌باز ویندوز ۱۰ و ۱۱ است. زیرنویس فیلم را هنگام تماشا به فارسی و ۱۹ زبان دیگر ترجمه می‌کند، ترجمه را با صدا می‌خواند و کیفیت فیلم‌های قدیمی را بهتر می‌کند.',
+    imageAlt: 'نوا پلیر: بدون مرز زبان تماشا کنید. زیرنویس دوزبانه روی منظره‌ای از شب.',
+    ogTitle: 'نوا پلیر: بدون مرز زبان تماشا کنید',
+    short: 'پخش‌کنندهٔ رایگان و متن‌باز ویندوز که زیرنویس را هنگام تماشا به ۲۰ زبان ترجمه می‌کند.',
+  },
+};
+
 /** The 20 subtitle languages of the app, with their own names and a speech-synthesis locale. */
 export const LANGS = [
   { code: 'en', name: 'English', en: 'English', fa: 'انگلیسی', tts: 'en-US' },
@@ -307,6 +325,10 @@ export const FA = {
   allReleases: 'همهٔ نسخه‌ها',
   build: 'خودتان بسازید',
   faqTitle: 'پرسش‌ها',
+  guidesTitle: 'راهنمای قدم‌به‌قدم',
+  guide1: 'ترجمهٔ زیرنویس هنگام تماشا',
+  guide2: 'یادگیری زبان با زیرنویس دوزبانه',
+  guide3: 'تماشای IPTV با فهرست M3U',
   q1: 'نوا واقعاً رایگان است؟',
   a1: 'بله. نرم‌افزار آزاد با مجوز GNU GPL 3.0 است، بدون تبلیغ، بدون حساب کاربری و بدون ردیابی استفاده. کد منبع آن در گیت‌هاب است.',
   q2: 'به کلید API نیاز دارم؟',

@@ -585,3 +585,33 @@ html[dir=rtl] .subs {transform:translateX(10%)}
  .feature-copy p {max-width:none}
  .inspect {width:min(100%,510px);margin:auto}
 }
+
+/* Guides: a reading page. The links to them sit under the FAQ heading. */
+.faq-side {display:grid;gap:2rem;align-content:start}
+.guide-links {display:grid;gap:.7rem;justify-items:start}
+.guide-links h3 {font-size:1rem;color:var(--text2)}
+.guide-links a {color:var(--accent2);text-decoration:underline;text-underline-offset:.36em}
+.guide-page .bar {position:sticky;justify-content:space-between}
+.guide {inline-size:min(100% - 2.5rem,46rem);margin-inline:auto;padding-block:clamp(2.5rem,6vw,4.5rem)}
+.guide h1 {font-size:clamp(1.9rem,1.5rem + 2vw,3rem);font-weight:720;letter-spacing:-.03em;line-height:1.15}
+.guide h1:lang(fa) {letter-spacing:0;font-weight:800;line-height:1.5}
+.guide h2 {font-size:var(--step-2);letter-spacing:-.02em;margin-block:2.6rem .9rem}
+.guide h2:lang(fa) {letter-spacing:0}
+.guide-intro {font-size:var(--step-1);line-height:1.6;color:var(--text2);margin-block:1.2rem 2rem}
+.guide-intro:lang(fa) {line-height:1.95}
+.guide-shot {inline-size:100%;block-size:auto;border:1px solid var(--line);border-radius:var(--radius)}
+.guide article :is(ol,ul) {padding-inline-start:1.5rem;display:grid;gap:.75rem;margin-block:.9rem}
+.guide article ol {list-style:decimal}
+.guide article ol:lang(fa) {list-style:persian}
+.guide article ul {list-style:disc}
+.guide article li::marker {color:var(--accent2);font-weight:650}
+.guide article a {color:var(--accent2)}
+.guide-date {margin-block-start:2.5rem;color:var(--text2);font-size:.9rem}
+.guide-get {margin-block-start:2.5rem;padding:1.6rem;border-radius:var(--radius);border:1px solid var(--line);background:var(--bg1)}
+.guide-get h2 {margin:0}
+.guide-get p {color:var(--text2);margin-block:.5rem 1.2rem}
+.guide-more ul {display:grid;gap:.6rem}
+.guide-more a {color:var(--accent2)}
+.guide-foot {display:flex;flex-wrap:wrap;gap:.8rem 1.8rem}
+@media(max-width:460px){.guide-page .bar .tool--cta {display:inline-grid}}
+.guide-caption {color:var(--text2);font-size:.88rem;margin-block-start:.7rem}

@@ -1,5 +1,6 @@
 <#
   Assembles the GitHub Pages site: site/ plus the pictures it shares with the README (docs/images, docs/tour).
+  build-pages.mjs then adds the Persian page, the guides and the sitemap (needs Node).
   Used by .github/workflows/pages.yml and for a local preview:
     .github/scripts/build-site.ps1 -Out _site
     python -m http.server 8080 -d _site
@@ -16,5 +17,7 @@ foreach ($pair in @(@('docs\images', 'media\images'), @('docs\tour', 'media\tour
   New-Item -ItemType Directory -Force $to | Out-Null
   Copy-Item (Join-Path $root "$($pair[0])\*") $to -Recurse -Force
 }
+node (Join-Path $PSScriptRoot 'build-pages.mjs') $dest
+if ($LASTEXITCODE) { throw 'build-pages.mjs failed' }
 $files = (Get-ChildItem $dest -Recurse -File).Count
 Write-Host "site: $files files in $dest"

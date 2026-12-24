@@ -7,10 +7,12 @@
 
 <p align="center"><strong><a href="https://github.com/basiliemami1-art/nava-player/releases/download/v2.4.1/NavaPlayer-Setup-2.4.1.exe">نصب در ویندوز (.exe)</a> · <a href="https://github.com/basiliemami1-art/nava-player/releases/download/v2.4.1/NavaPlayer-Portable-2.4.1.zip">نسخهٔ قابل‌حمل (.zip)</a></strong><br>Windows 10 (1809+) / 11 · x64 · GPL-3.0</p>
 
-<p align="center"><a href="https://basiliemami1-art.github.io/nava-player/?lang=fa"><strong>وب‌سایت نوا</strong></a> · <a href="../../README.md#-see-it-in-two-minutes">تماشای معرفی</a> · <a href="../../README.md#code-signing-policy">بررسی اصالت فایل</a> · <a href="../FEATURES.md">راهنمای امکانات</a></p>
+<p align="center"><a href="https://basiliemami1-art.github.io/nava-player/fa/"><strong>وب‌سایت نوا</strong></a> · <a href="../../README.md#-see-it-in-two-minutes">تماشای معرفی</a> · <a href="../../README.md#code-signing-policy">بررسی اصالت فایل</a> · <a href="../FEATURES.md">راهنمای امکانات</a></p>
 
 <h2 dir="rtl">شروع کار</h2>
 <p dir="rtl">برای نصب شخصی، فایل نصبی را اجرا کنید. برای نسخهٔ قابل‌حمل، همهٔ فایل‌ها را از حالت فشرده خارج کنید و <code dir="ltr">NavaPlayer.exe</code> را اجرا کنید. در نخستین اجرا، رابط فارسی یا انگلیسی و خدمات آنلاین دلخواهتان را انتخاب کنید. به‌روزرسانی را در «تنظیمات ← درباره» بررسی کنید.</p>
+
+<p dir="rtl">راهنمای قدم‌به‌قدم: <a href="https://basiliemami1-art.github.io/nava-player/fa/guides/translate-subtitles-while-watching/">ترجمهٔ زیرنویس هنگام تماشا</a> · <a href="https://basiliemami1-art.github.io/nava-player/fa/guides/dual-subtitles-language-learning/">یادگیری زبان با زیرنویس دوزبانه</a> · <a href="https://basiliemami1-art.github.io/nava-player/fa/guides/iptv-m3u-player-windows/">تماشای IPTV با فهرست M3U</a></p>
 
 <h2 dir="rtl">زیرنویس و صدا</h2>
 <p dir="rtl">فیلم را باز کنید و زیرنویس را انتخاب کنید. برای دیدن متن اصلی کنار ترجمه، حالت دوزبانه را روشن کنید. می‌توانید روی واژه‌ای بزنید تا معنی آن را ببینید یا از دستیار بخواهید داستان را تا همین لحظه مرور کند.</p>
