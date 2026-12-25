@@ -117,6 +117,12 @@ public sealed partial class PlayerViewModel : ObservableObject, IDisposable
             // mpv does not always report an audio-params change between files, but the decoded
             // layout is settled whenever playback (re)starts.
             OnAudioLayout(Mpv.GetString("audio-params/channels"));
+            if (_awaitsColour) // nor the colour, when it is the last film's: an SDR film must not stay prepared as HDR
+            {
+                OnSourceGamma(Mpv.GetString("video-params/gamma") ?? "");
+                _awaitsColour = false;
+                SchedulePictureQuality();
+            }
         };
         Mpv.LogMessage += OnMpvLog;
 
@@ -517,6 +523,7 @@ public sealed partial class PlayerViewModel : ObservableObject, IDisposable
         OnFileLoadedDub();
         ResetSmartPicture();
         SeedPictureQualityFromTrack();
+        SeedRenderLevel();
         ResetRestore();
         CloseCompare();
         OnPropertyChanged(nameof(FilmRestoreChoice));
@@ -621,6 +628,7 @@ public sealed partial class PlayerViewModel : ObservableObject, IDisposable
                     Title = GetStr(t, "title"),
                     Lang = GetStr(t, "lang"),
                     Codec = GetStr(t, "codec"),
+                    Profile = GetStr(t, "codec-profile"),
                     IsExternal = GetBool(t, "external"),
                     ExternalFile = GetStr(t, "external-filename"),
                     FfIndex = (int?)GetLong(t, "ff-index"),

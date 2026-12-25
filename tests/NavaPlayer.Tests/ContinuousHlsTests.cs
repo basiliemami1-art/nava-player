@@ -59,6 +59,43 @@ public class ContinuousHlsTests
         Assert.False(ContinuousHls.Aligned(0, -1));
     }
 
+    private static List<ContinuousHls.Segment> Numbers(long first, params double[] lengths) =>
+        lengths.Select((d, i) => new ContinuousHls.Segment(first + i, d, new Uri($"https://example.org/{first + i}.ts"))).ToList();
+
+    [Theory]
+    [InlineData(1003, 0, 1003)]
+    [InlineData(1003, 4.02, 1005)]    // two segments on; EXTINF is rounded
+    [InlineData(1003, -5.96, 1000)]
+    [InlineData(1005, 2, 1006)]       // the next one, not published yet
+    [InlineData(1000, -2, 999)]       // already gone from the playlist
+    [InlineData(1003, 0.6, 1003)]     // segments that start elsewhere: nothing nearer
+    public void TimeSaysWhichSegmentGoesOn(long at, double seconds, long expected) =>
+        Assert.Equal(expected, ContinuousHls.Step(Numbers(1000, 2, 2, 2, 2, 2, 2), at, seconds));
+
+    [Theory]
+    [InlineData(3600)]
+    [InlineData(-61)]
+    public void ADistantTimelineIsNotJoined(double seconds) =>
+        Assert.Null(ContinuousHls.Step(Numbers(1000, 2, 2, 2), 1001, seconds));
+
+    [Fact]
+    public void TheFirstGuessKeepsTheDistanceToTheLiveEdge()
+    {
+        var old = Numbers(20, 2, 2, 2, 2);
+        Assert.Equal(22, ContinuousHls.Estimate(old, 22, Numbers(19, 2, 2, 2, 2, 2)));
+        Assert.Equal(1003, ContinuousHls.Estimate(old, 22, Numbers(1000, 2, 2, 2, 2, 2)));
+        Assert.Equal(1004, ContinuousHls.Estimate(old, 24, Numbers(1000, 2, 2, 2, 2, 2)));
+        Assert.Equal(3, ContinuousHls.Estimate(old, 20, Numbers(3, 2, 2)));
+    }
+
+    [Fact]
+    public void DistancesCrossTheWraparoundBothWays()
+    {
+        Assert.Equal(500, ContinuousHls.Ahead((1L << 33) - 200, 300));
+        Assert.Equal(-500, ContinuousHls.Ahead(300, (1L << 33) - 200));
+        Assert.Equal(-90000, ContinuousHls.Ahead(180000, 90000));
+    }
+
     [Fact]
     public void CounterOffsetsKeepRealGapsAndHandleWraparound()
     {

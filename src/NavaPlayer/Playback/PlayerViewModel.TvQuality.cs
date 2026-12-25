@@ -135,7 +135,7 @@ public sealed partial class PlayerViewModel
         if (id != 0 && HasTvVariants && IsChannelMode && HasMedia && !IsResolving &&
             !SwitchTvTrack(id == HighestTvQuality ? _tvVariants[^1] : _tvVariants.First(t => t.Id == id)))
         {
-            Osd?.Invoke(Controls.Glyphs.Warning, L.T("این کیفیت با صدای انتخابی سازگار نیست", "Quality unavailable with this track"));
+            Osd?.Invoke(Controls.Glyphs.Warning, _continuous != null ? QualityNotAnswering : L.T("این کیفیت با صدای انتخابی سازگار نیست", "Quality unavailable with this track"));
             return;
         }
         SettingsService.Current.IptvHighestQuality = id == HighestTvQuality;
@@ -147,12 +147,14 @@ public sealed partial class PlayerViewModel
         OnPropertyChanged(nameof(TvVariants));
     }
 
+    private static string QualityNotAnswering => L.T("این کیفیت الان در دسترس نیست", "This quality isn't available right now");
+
     private bool SwitchTvTrack(TrackItem next)
     {
         if (next.IsSelected) return true;
         if (_continuous is { } feed)
         {
-            feed.Select(next.Id);
+            if (!feed.Select(next.Id)) return false;
             RefreshContinuousChoice(feed);
             Osd?.Invoke(Controls.Glyphs.Quality, Fa.Num(next.Height!.Value) + "p");
             return true;
@@ -185,6 +187,12 @@ public sealed partial class PlayerViewModel
         double source = _continuous != null && VideoHeight > 0 ? VideoHeight : _tvVariants.FirstOrDefault(t => t.IsSelected)?.Height ?? VideoHeight;
         TvSignal = source > 0 ? Fa.Join([Fa.Num(source) + "p", fps > 0 ? Fa.Num(fps, "0.#") + " fps" : null]) : "";
         if (!HasTvVariants || IsTimeShifted) return;
+        if (_continuous is { } feed && _tvVariants.FirstOrDefault(t => t.IsSelected)?.Id != feed.TargetId)
+        {
+            // the chosen quality did not answer and the stream went on in the one before it
+            RefreshContinuousChoice(feed);
+            if (_tvLock != 0) Osd?.Invoke(Controls.Glyphs.Warning, QualityNotAnswering);
+        }
         if (_tvLock != 0)
         {
             var pinned = _tvLock == HighestTvQuality ? _tvVariants[^1] : _tvVariants.FirstOrDefault(t => t.Id == _tvLock);
@@ -198,7 +206,9 @@ public sealed partial class PlayerViewModel
         int selected = Array.FindIndex(_tvVariants, t => t.IsSelected);
         var rates = _tvVariants.Select(t => t.HlsRate > 0 ? t.HlsRate : (long)t.Height!.Value * t.Height.Value * 5).ToArray();
         int index = _tvRate.Choose(now, buffer, rate, IsBuffering || _continuous?.Late(now, buffer) == true, selected, rates);
-        if (index != selected && index >= 0) SwitchTvTrack(_tvVariants[index]);
+        if (index == selected || index < 0) return;
+        // on a starved line, a quality that does not answer must not hide the ones below it
+        while (!SwitchTvTrack(_tvVariants[index]) && _continuous != null && index < selected && index > 0) index--;
     }
 
     public void SetTvBuffer(int mode)

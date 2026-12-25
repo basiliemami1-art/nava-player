@@ -44,13 +44,11 @@ public sealed partial class PlayerViewModel
     private string PictureLevel()
     {
         if (Lightened(RenderBudget.Shed.Minimal)) return "min";
-        // Avoid an expensive first HDR upscale before the frame timer has any samples.
-        // Release the startup guard when the normal budget has measured headroom.
-        if (Adaptive && PictureQuality == "auto" && _budget.Starting && CurrentScene == Scene.Hdr &&
-            _gpuName.Contains("Intel(R) UHD", StringComparison.OrdinalIgnoreCase)) return "min";
+        // Too heavy for anything finer on this graphics card: known from an earlier video, or a careful start.
+        if (Adaptive && PictureQuality == "auto" && _renderHint == LightestLevel) return "min";
         // Keep automatic 50/60p on one inexpensive scaler. Switching to a cold polar
         // scaler during a pan can stall the driver even with ample steady-state headroom.
-        if (Adaptive && PictureQuality == "auto" && (_playbackFps >= 48 || CurrentScene == Scene.Sport || _rememberedEco)) return "eco";
+        if (Adaptive && PictureQuality == "auto" && (_playbackFps >= 48 || CurrentScene == Scene.Sport || _renderHint == 1)) return "eco";
         if (Lightened(RenderBudget.Shed.ScalerFast)) return "eco";
         return PictureQuality switch
         {
@@ -152,13 +150,13 @@ public sealed partial class PlayerViewModel
     {
         var level = PictureLevel();
         bool playing = HasMedia && !IsAudioOnly;
-        bool hdrSource = _sourceGamma is "pq" or "hlg";
+        bool hdrSource = _sourceGamma is "pq" or "hlg" || _awaitsColour;
         bool eightBit = playing && Math.Max(BitDepth(Mpv.GetString("video-params/hw-pixelformat")), BitDepth(Mpv.GetString("video-params/pixelformat"))) <= 8;
 
         // --- scalers (old-film restore keeps the best one whatever the level, except when frames drop)
         bool best = level == "high" || (!Adaptive && _restoreActive && level != "min");
         string scale = best ? "ewa_lanczossharp" : level == "eco" ? "lanczos" : "bilinear";
-        var scene = CurrentScene;
+        var scene = _awaitsColour ? Scene.Hdr : CurrentScene;
         if (best && scene is Scene.Natural or Scene.Cinema) scale = "ewa_lanczos";
         string antiring = ProfileProtectsDetail ? "0.85" : best ? "0.6" : "0";
         // --- debanding: a starved stream, a restored old film, or any 8-bit source at the high level
@@ -182,7 +180,9 @@ public sealed partial class PlayerViewModel
             ? WriteDetailShader(effectiveDetail == "strong", VsrActive || LiveUpscaleActive)
             : null;
 
-        var applied = string.Join("|", level, scale, antiring, hdrSource, _trueHdrActive, deband ? (strong ? "D2" : "D1") : "D0", cfl ? "cfl" : "", detail ?? "", _liveNet);
+        bool linear = best && !hdrSource && !_trueHdrActive;
+        // only what is written below: setting the same values again would rebuild the renderer in the first second of a film
+        var applied = string.Join("|", level, scale, antiring, linear, deband ? (strong ? "D2" : "D1") : "D0", cfl ? "cfl" : "", detail ?? "", _liveNet);
         if (applied != _pictureApplied)
         {
             _pictureApplied = applied;
@@ -193,7 +193,7 @@ public sealed partial class PlayerViewModel
             Mpv.SetString("dscale", best ? "lanczos" : level == "min" ? "bilinear" : "hermite");
             Mpv.SetString("dscale-antiring", best ? "0.45" : "0");
             Mpv.SetFlag("correct-downscaling", level != "min");
-            Mpv.SetFlag("linear-downscaling", best && !hdrSource && !_trueHdrActive);
+            Mpv.SetFlag("linear-downscaling", linear);
             Mpv.SetFlag("deband", deband);
             if (deband)
             {
@@ -203,6 +203,8 @@ public sealed partial class PlayerViewModel
                 Mpv.SetString("deband-range", strong ? "20" : "16");
                 Mpv.SetString("deband-grain", strong ? "24" : "12");
             }
+            // frames that drop while the renderer builds a new chain are the change, not the load
+            _budget.Settle();
             bool shadersChanged = cfl != _cflActive || detail != _detailShader || liveChanged;
             _cflActive = cfl;
             _detailShader = detail;
@@ -228,7 +230,9 @@ public sealed partial class PlayerViewModel
         {
             "high" => PictureQuality == "auto" ? L.T("خودکار: بالا", "Auto: high") : L.T("بالا", "High"),
             "eco" => _onBattery && PictureQuality == "auto" ? L.T("خودکار: سبک (روی باتری)", "Auto: light (on battery)") : L.T("مقیاس‌گذاری سبک", "Light scaling"),
-            _ => L.T("موقتاً سبک‌ترین حالت — کارت گرافیک به پخش روان نمی‌رسید", "Temporarily the lightest mode — the graphics card couldn't keep playback smooth"),
+            _ => _renderHint == LightestLevel && !Lightened(RenderBudget.Shed.Minimal)
+                ? L.T("خودکار: سبک‌ترین حالت، تا این ویدیو روی این کارت گرافیک روان پخش شود", "Auto: the lightest mode, so this video plays smoothly on this graphics card")
+                : L.T("موقتاً سبک‌ترین حالت — کارت گرافیک به پخش روان نمی‌رسید", "Temporarily the lightest mode — the graphics card couldn't keep playback smooth"),
         });
         if (playing && level == "high")
         {

@@ -81,7 +81,7 @@ public sealed partial class PlayerViewModel
     private bool DecideLiveUpscale(string level, bool playing, bool hdrSource, bool cfl)
     {
         double srcW = playing ? Mpv.GetDouble("video-params/w") ?? 0 : 0, srcH = playing ? Mpv.GetDouble("video-params/h") ?? 0 : 0;
-        double outW = Mpv.GetDouble("osd-dimensions/w") ?? 0, outH = Mpv.GetDouble("osd-dimensions/h") ?? 0;
+        var (outW, outH) = OutputSize();
         // Keep the lightweight chain on one continuous TV input. Attaching it when
         // the startup budget expires causes a cold shader compile in mid-playback.
         // A measured overload (explicit LiveOff or Minimal) always wins.

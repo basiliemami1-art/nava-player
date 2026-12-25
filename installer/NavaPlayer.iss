@@ -2,7 +2,7 @@
 ; Build:  ISCC.exe installer\NavaPlayer.iss   (after "dotnet publish" into dist\app)
 
 #define AppName "Nava Player"
-#define AppVersion "2.5.0"
+#define AppVersion "2.5.1"
 #define AppExe "NavaPlayer.exe"
 #define SourceDir "..\dist\app-" + AppVersion
 ; Windows remembers icons by file name: after an update the desktop kept showing the icon of the old version.
@@ -46,8 +46,29 @@ Name: "en"; MessagesFile: "compiler:Default.isl"
 Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription: "Shortcuts:"
 Name: "assoc"; Description: "Add Nava Player to ""Open with"" for video and audio files"; GroupDescription: "Windows integration:"
 
+[InstallDelete]
+; What earlier versions installed and this one no longer ships (removed before the new files are copied).
+; Only files that Nava's own setup put there, by name: whatever else is in the folder stays.
+; .NET names this one after its exact build, so every update left the previous one behind
+Type: files; Name: "{app}\mscordaccore_amd64_amd64_*.dll"
+; Windows Forms, until 1.9 (.NET 8)
+Type: files; Name: "{app}\Microsoft.VisualBasic.Forms.dll"
+Type: files; Name: "{app}\System.Design.dll"
+Type: files; Name: "{app}\System.Drawing.Design.dll"
+Type: files; Name: "{app}\System.Windows.Forms.dll"
+Type: files; Name: "{app}\System.Windows.Forms.Design.dll"
+Type: files; Name: "{app}\System.Windows.Forms.Design.Editors.dll"
+Type: files; Name: "{app}\System.Windows.Forms.Primitives.dll"
+Type: files; Name: "{app}\WindowsFormsIntegration.dll"
+; earlier ways of drawing the video, and debugging symbols
+Type: files; Name: "{app}\libEGL.dll"
+Type: files; Name: "{app}\libGLESv2.dll"
+Type: files; Name: "{app}\Vortice.Direct3D9.dll"
+Type: files; Name: "{app}\Vortice.Direct3D11.dll"
+Type: files; Name: "{app}\NavaPlayer.pdb"
+
 [Files]
-Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#SourceDir}\*"; DestDir: "{app}"; Excludes: "*.pdb"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "THIRD-PARTY-NOTICES.txt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\src\NavaPlayer\Assets\app.ico"; DestDir: "{app}"; DestName: "{#IconFile}"; Flags: ignoreversion
 

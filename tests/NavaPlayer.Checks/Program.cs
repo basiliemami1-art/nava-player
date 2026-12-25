@@ -402,7 +402,9 @@ internal static class Program
               && RenderBudget.Classify("Nava film tone (levels, white balance, contrast, colour)") == RenderBudget.Filter.Tone
               && RenderBudget.Classify("Nava film restore (crispness at screen size)") == RenderBudget.Filter.Restore
               && RenderBudget.Classify("KrigBilateral Downscaling Y") == RenderBudget.Filter.Chroma
-              && RenderBudget.Classify("FSRCNNX (feature map)") == RenderBudget.Filter.LiveNet
+              && new[] { "feature map 1", "mapping 1_1", "mapping 4_2", "sub-band residuals 2", "sub-pixel convolution 1", "aggregation", "RAVU-Lite-AR (step1, r3)" }
+                  .All(d => RenderBudget.Classify(d) == RenderBudget.Filter.LiveNet)
+              && RenderBudget.Classify("gamut map (perceptual), contrast recovery") == RenderBudget.Filter.Base
               && RenderBudget.Classify("Anime4K-v4.0-Restore-CNN-(M)") == RenderBudget.Filter.Cartoon
               && RenderBudget.Classify("Nava detail (contrast-adaptive sharpening)") == RenderBudget.Filter.Detail
               && RenderBudget.Classify("color decoding") == RenderBudget.Filter.Base,
@@ -451,6 +453,29 @@ internal static class Program
         Check(s2.Steps.Count == 0, "One slow frame in a sample does not lighten anything");
         s2.Sample(8, 60, 0, 25, costs);
         Check(s2.Steps.Count > 0, "Slow frames in two samples in a row lighten even when the mean fits");
+        // a level only the lightest scaler fits in is not tried again while it still would not fit
+        var only = new Dictionary<RenderBudget.Filter, double> { [RenderBudget.Filter.Scaler] = 0.1, [RenderBudget.Filter.Base] = 20 };
+        RenderBudget Weighed()
+        {
+            var w = new RenderBudget();
+            for (int i = 0; i < 4; i++) w.Sample(4, 60, 0);
+            for (int i = 0; i < 3; i++) w.Sample(20, 60, 0, 21, only, _ => false);
+            return w;
+        }
+        var w1 = Weighed();
+        Check(w1.Level == RenderBudget.Quality.Minimal && w1.MinimalNeeded, "A frame only the lowest level fits in is known as such");
+        for (int i = 0; i < 200; i++) w1.Sample(7, 60, 0, 8, only, _ => false);
+        Check(w1.Level == RenderBudget.Quality.Minimal, "A level measured as too heavy is not tried again every few seconds");
+        for (int i = 0; i < 40; i++) w1.Sample(3, 60, 0, 4, only, _ => false);
+        Check(w1.Level != RenderBudget.Quality.Minimal, "It is tried again once a frame takes much less (a smaller window)");
+        var w2 = Weighed();
+        w2.Reset();
+        Check(!w2.MinimalNeeded, "The next file is measured afresh");
+        // one long first frame (shaders being built) is not the load
+        var built = RenderBudget.Summarise([("color decoding", new long[] { 430_000_000, 5_000_000, 5_000_000, 5_000_000, 5_000_000 })]);
+        Check(built.Frames == 5 && Math.Abs(built.MedianMs - 5) < 1e-9 && built.MeanMs > 80, "The usual frame counts as the load, not the average with one that built its shaders");
+        Check(NavaPlayer.Playback.PlayerViewModel.HeavyForIntegrated(3840, 2160, 50) && !NavaPlayer.Playback.PlayerViewModel.HeavyForIntegrated(3840, 2160, 30)
+              && !NavaPlayer.Playback.PlayerViewModel.HeavyForIntegrated(1920, 1080, 60), "4K at 50 frames and up starts light on graphics built into the processor");
         // recovery gives back the last step first
         var r = new RenderBudget();
         for (int i = 0; i < 4; i++) r.Sample(4, 60, 0);

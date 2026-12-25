@@ -59,6 +59,9 @@ internal sealed class RenderBudget
     private int _slow, _stable, _recoverySamples = 2;
     /// <summary>Samples left in which dropped frames and single slow frames are the last change settling, not load.</summary>
     private int _settle;
+    /// <summary>What a frame took (ms) before a step that was taken alone, and once it was in force.</summary>
+    private readonly Dictionary<Shed, (double Before, double After)> _weighed = new();
+    private double _overload;
 
     public RenderBudget() => Reset();
 
@@ -70,8 +73,21 @@ internal sealed class RenderBudget
         Starting = true;
         _recoverySamples = 2;
         _settle = 0;
+        _weighed.Clear();
+        MinimalNeeded = false;
         Interrupt();
     }
+
+    /// <summary>Nothing held back at the start of this file. An overload is still measured and lightened, from the first second on.</summary>
+    public void StartFull()
+    {
+        _steps.Clear();
+        Starting = false;
+        Settle();
+    }
+
+    /// <summary>Measured in this file: with every optional filter off already, only the lowest level fitted.</summary>
+    public bool MinimalNeeded { get; private set; }
 
     public void Interrupt() => _slow = _stable = 0;
 
@@ -83,8 +99,8 @@ internal sealed class RenderBudget
         _steps.Contains(step) || (!exact && _steps.Contains(Shed.Balanced) && BalancedSteps.Contains(step));
 
     /// <summary>
-    /// Samples are taken at 500 ms intervals. <paramref name="renderMs"/> is the mean GPU time of the recent
-    /// frames, <paramref name="p99Ms"/> their slowest one in a hundred, <paramref name="costs"/> what each
+    /// Samples are taken at 500 ms intervals. <paramref name="renderMs"/> is the usual (median) GPU time of the
+    /// recent frames, <paramref name="p99Ms"/> their slowest one in a hundred, <paramref name="costs"/> what each
     /// filter took (null when mpv's GPU timers are unavailable: output drops are the fallback).
     /// <paramref name="active"/> says whether a step would change anything now. True when the steps changed.
     /// </summary>
@@ -98,6 +114,7 @@ internal sealed class RenderBudget
         if (_settle > 0) { _settle--; outputDrops = 0; spike = 0; }
         bool slow = load >= 0.82 || spike >= 0.80 || outputDrops >= 2;
         _slow = slow ? _slow + 1 : 0;
+        if (slow) _overload = _slow == 1 ? renderMs ?? 0 : Math.Min(_overload, renderMs ?? 0);
         _stable = !slow && load < 0.62 && spike < 0.72 && outputDrops == 0 ? _stable + 1 : 0;
         if (_slow >= 2 && (Level != Quality.Minimal || Starting))
         {
@@ -108,18 +125,64 @@ internal sealed class RenderBudget
             {
                 double need = renderMs is double r && frame > 0 ? r - TargetLoad * frame : 0;
                 // without word from the player, a step the start-of-file set stands for is taken to be in force
-                foreach (var step in Lighten(need, costs, active ?? (st => !Has(st)))) _steps.Add(step);
+                var taken = Lighten(need, costs, active ?? (st => !Has(st)));
+                _steps.AddRange(taken);
+                _weighed.Clear();
+                if (taken.Count == 1 && _overload > 0)
+                {
+                    _weighed[taken[0]] = (_overload, 0);
+                    MinimalNeeded |= taken[0] == Shed.Minimal && _overload >= 0.82 * frame;
+                }
             }
             _recoverySamples = Math.Clamp(_recoverySamples * 2, 32, 240);
         }
         else if (_stable >= _recoverySamples && _steps.Count > 0)
+        {
+            if (TooHeavyAgain(_steps[^1], renderMs, frame)) { _stable = 0; return false; }
+            var given = _steps[^1];
             _steps.RemoveAt(_steps.Count - 1);
-        else return false;
+            if (given == Shed.Balanced && renderMs is > 0 && costs != null && costs.TryGetValue(Filter.Scaler, out double scaler) && active?.Invoke(Shed.LiveOff) != true)
+                KeepWhatCannotFit(renderMs.Value, scaler, frame);
+        }
+        else
+        {
+            if (_stable == 3 && _steps.Count > 0 && renderMs is > 0 && _weighed.TryGetValue(_steps[^1], out var w) && w.After == 0)
+                _weighed[_steps[^1]] = (w.Before, renderMs.Value);
+            return false;
+        }
         Starting = false;
         Interrupt();
         _settle = 2;
         return true;
     }
+
+    /// <summary>
+    /// The start-of-file set is given back, but not the filters that cannot fit: trying them cost a 1080p film on
+    /// graphics built into the processor three seconds of dropped frames each time it was opened. Measured on Intel UHD
+    /// and an RTX 4070, from 720p and 1080p to 3540×2038: against the light scaler alone, the light network takes
+    /// 3.0-4.3 times as long, the polar scaler 2.6-5.8 times. The lowest figures count, so nothing that may fit is held back.
+    /// </summary>
+    private void KeepWhatCannotFit(double renderMs, double scalerMs, double frame)
+    {
+        const double network = 3.0, polar = 2.5;
+        void Keep(Shed step, double times)
+        {
+            double forecast = renderMs + scalerMs * (times - 1);
+            if (forecast < frame) return;
+            _steps.Add(step);
+            _weighed[step] = (forecast, renderMs); // tried once a frame takes less (a smaller window)
+        }
+        Keep(Shed.LiveOff, network);
+        Keep(Shed.ScalerFast, polar);
+    }
+
+    /// <summary>
+    /// Giving a step back is a trial that costs a second of dropped frames when it fails. What it took before is
+    /// known: scaled to what a frame takes now (a smaller window, a graphics card that is free again), it has to fit.
+    /// </summary>
+    private bool TooHeavyAgain(Shed step, double? renderMs, double frame) =>
+        frame > 0 && renderMs is > 0 && _weighed.TryGetValue(step, out var w) && w.After > 0 &&
+        renderMs.Value * Math.Clamp(w.Before / w.After, 1, 4) >= 0.82 * frame;
 
     /// <summary>
     /// The steps to take for an overload of <paramref name="needMs"/>: in order, those that would change
@@ -176,6 +239,10 @@ internal sealed class RenderBudget
         };
     }
 
+    /// <summary>What FSRCNNX calls its passes: they do not carry its name.</summary>
+    private static readonly string[] NetworkPasses =
+        ["feature map ", "mapping 1_", "mapping 2_", "mapping 3_", "mapping 4_", "sub-band residuals", "sub-pixel convolution", "aggregation"];
+
     /// <summary>Which filter a render pass belongs to, from the description mpv gives it.</summary>
     internal static Filter Classify(string desc)
     {
@@ -188,7 +255,7 @@ internal sealed class RenderBudget
         if (Has("Nava film tone")) return Filter.Tone;
         if (Has("Nava film restore")) return Filter.Restore;
         if (Has("Krig")) return Filter.Chroma;
-        if (Has("FSRCNNX") || Has("RAVU")) return Filter.LiveNet;
+        if (Has("FSRCNNX") || Has("RAVU") || NetworkPasses.Any(Has)) return Filter.LiveNet;
         if (Has("CfL")) return Filter.Cfl;
         if (Has("deband")) return Filter.Deband;
         if (Has("scal") || Has("ewa_") || Has("lanczos") || Has("polar") || Has("sampl")) return Filter.Scaler;
@@ -201,12 +268,12 @@ internal sealed class RenderBudget
     /// <paramref name="recent"/> (the frames since the previous sample: a slow frame counts once, not in
     /// every sample its history is still kept for) or as many as every pass has.
     /// </summary>
-    internal static (double MeanMs, double P99Ms, Dictionary<Filter, double> Costs) Summarise(
+    internal static (double MeanMs, double P99Ms, Dictionary<Filter, double> Costs, double MedianMs, int Frames) Summarise(
         IReadOnlyList<(string Desc, IReadOnlyList<long> Samples)> passes, int recent = int.MaxValue)
     {
         var costs = new Dictionary<Filter, double>();
         int n = passes.Count == 0 ? 0 : Math.Min(Math.Max(1, recent), passes.Min(p => p.Samples.Count));
-        if (n == 0) return (0, 0, costs);
+        if (n == 0) return (0, 0, costs, 0, 0);
         var frames = new double[n];
         foreach (var (desc, samples) in passes)
         {
@@ -222,6 +289,6 @@ internal sealed class RenderBudget
         }
         Array.Sort(frames);
         double p99 = frames[Math.Min(n - 1, (int)Math.Ceiling(0.99 * n) - 1)];
-        return (frames.Average(), p99, costs);
+        return (frames.Average(), p99, costs, frames[n / 2], n);
     }
 }

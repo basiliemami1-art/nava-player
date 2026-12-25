@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.5.1
+
+- **Smoother start.** On graphics built into the processor, an ordinary 720p or 1080p film in a large window lost dozens of frames in its first seconds while Nava tried picture filters that could not fit. It now works that out from the time the light scaler takes and leaves them off. 4K at 50 frames and up, and HDR, start at the lightest level there. A few frames can still drop in the first moment of 4K60 and HDR.
+- **No pause two seconds in.** On fast graphics cards (RTX, Radeon RX, Arc) the first film of each kind gets its final picture before the first frame. That film opens up to a second later; before, it froze for 0.6 to 1 second shortly after the start.
+- What a video size needs on your graphics card is remembered, and a step already measured as too heavy is not tried again every few seconds.
+- **Live TV.** Changing quality no longer stalls when a channel numbers the segments of its qualities differently. The new quality is lined up by its time stamps while the old one keeps playing.
+- **Home.** In small windows *Open file* and the other actions come before the *What's new* card, so they are visible without scrolling.
+- **Setup.** An update removes up to 15 files (about 33 MB) that earlier versions of Nava had left in the program folder. Your own files there are not touched.
+- New tests for live quality changes and for the first seconds of a film.
+
 ## 2.5.0
 
 - **A new look.** The new *Nava* skin in turquoise and lapis; Home opens with the film you watched last, and its picture lights the window. Glass panes, one clear main button per page, calmer player bar. All the other skins are still there.

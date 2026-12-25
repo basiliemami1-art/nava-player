@@ -111,6 +111,8 @@ public sealed class TrackItem
     public string? Title { get; init; }
     public string? Lang { get; init; }
     public string? Codec { get; init; }
+    /// <summary>"Main 10", "High"…</summary>
+    public string? Profile { get; init; }
     public bool IsExternal { get; init; }
     public string? ExternalFile { get; init; }
     public int? FfIndex { get; init; }

@@ -26,8 +26,13 @@ internal static class TestHook
             var claimed = CmdFile + "." + Guid.NewGuid().ToString("N") + ".run";
             try { File.Move(CmdFile, claimed); } // atomic claim: each command file runs once
             catch { return; }
-            try { lines = File.ReadAllLines(claimed); File.Delete(claimed); }
-            catch { return; }
+            for (int attempt = 0; ; attempt++) // a virus scanner may still hold the new file
+            {
+                try { lines = File.ReadAllLines(claimed); break; }
+                catch when (attempt < 20) { Thread.Sleep(10); }
+                catch { return; }
+            }
+            try { File.Delete(claimed); } catch { }
             foreach (var line in lines) Run(w, line.Trim());
         };
         t.Start();
@@ -396,6 +401,10 @@ internal static class TestHook
                 case "mpvlog": var pl = arg.Split(' ', 2); w.Vm.TestMpvLog(pl[0], pl[1]); break;
                 case "aitest": _ = AiTest(arg); break;
                 case "passthrough": w.Vm.SetAudioPassthrough(arg == "on"); break;
+                case "frames": // GPU time of the latest frames, oldest first
+                    if (w.Vm.Mpv.FreshRenderPasses() is { Count: > 0 } passes)
+                        foreach (var (desc, samples) in passes) Log.Info($"frames {samples.Count}: {desc} = {string.Join(" ", samples.TakeLast(80).Select(v => (v / 1e6).ToString("0.0", CultureInfo.InvariantCulture)))}");
+                    break;
                 case "mpvget":Log.Info($"mpvget {arg} = {w.Vm.Mpv.GetString(arg)}"); break;
                 case "homescroll": w.Home.TestScroll(double.Parse(arg, CultureInfo.InvariantCulture)); break;
                 case "details": w.Home.TestDetails(int.Parse(arg, CultureInfo.InvariantCulture), correct: false); break;

@@ -16,6 +16,7 @@ parser = argparse.ArgumentParser()
 parser.add_argument("player", type=Path)
 parser.add_argument("--output", type=Path, default=Path("artifacts/live-check"))
 parser.add_argument("--highest", action="store_true", help="Pin highest even during congestion")
+parser.add_argument("--shift", type=int, default=0, help="Add this to the sequence numbers of the high quality only")
 args = parser.parse_args()
 exe = args.player.resolve(strict=True)
 root = args.output.absolute()
@@ -59,7 +60,7 @@ class Live(http.server.BaseHTTPRequestHandler):
             lines = (root / name).read_text().splitlines()
             end = min(55, 7 + int(elapsed() / 2))
             first = max(0, end - 9)
-            data = ("\n".join([*lines[:3], f"#EXT-X-MEDIA-SEQUENCE:{first}",
+            data = ("\n".join([*lines[:3], f"#EXT-X-MEDIA-SEQUENCE:{first + (args.shift if name == 'high.m3u8' else 0)}",
                                *lines[4 + 2 * first:4 + 2 * end]]) + "\n").encode()
         elif re.fullmatch(r"(high|low)\d+\.ts", name) and (root / name).is_file():
             data = (root / name).read_bytes()

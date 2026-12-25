@@ -27,21 +27,29 @@ public partial class HomePage
         UpdateContinueCard();
     }
 
-    /// <summary>The stage takes a cinema's share of a large window and leaves a small one to the lists.</summary>
+    /// <summary>The stage takes a cinema's share of a large window; in a small one it leaves room for the link bar and "Open file".</summary>
     private void ArrangeHome(Size size)
     {
         bool narrow = size.Width < 820, tight = narrow || size.Height < 600;
         double side = narrow ? 20 : 40;
         HomeSections.Margin = new Thickness(side, 0, side, 36);
-        double hero = tight ? 300 : Math.Clamp(size.Height * 0.60, 360, 620);
+        double row = Math.Min(size.Width - 2 * side, 1240);
+        ActionsGrid.Columns = row / 4 >= 176 ? 4 : 2;
+        // below the stage: the link bar, then the rows of quick actions
+        double below = 20 + 70 + (ActionsGrid.Visibility == Visibility.Visible ? 10 + 72 * 4 / ActionsGrid.Columns : 0) + 12;
+        double hero = tight ? Math.Clamp(size.Height - below, _continueEntry != null ? 250 : 204, 300) : Math.Clamp(size.Height * 0.60, 360, 620);
         HeroCard.Height = hero;
         Stage.Height = hero + (tight ? 90 : 150);
         Stage.Wide = !narrow;
-        double row = Math.Min(size.Width - 2 * side, 1240);
         HeroContent.Width = Math.Max(240, narrow ? row : Math.Min(row * 0.52, 660));
         SizeHeroTitle(tight);
-        ActionsGrid.Columns = row / 4 >= 176 ? 4 : 2;
         LinkBar.Margin = new Thickness(0, tight ? 20 : 30, 0, 0);
+    }
+
+    private void FitHero()
+    {
+        if (ActualWidth > 0) ArrangeHome(new Size(ActualWidth, ActualHeight)); // a film to go on with needs more height than the invitation
+        else SizeHeroTitle();
     }
 
     private bool _tightHero;
@@ -59,13 +67,18 @@ public partial class HomePage
     private void ApplyHomeOrder()
     {
         foreach (var block in _homeBlocks.Values) HomeSections.Children.Remove(block);
+        HomeSections.Children.Remove(WhatsNew);
         var order = SettingsService.Current.HomeSectionOrder.Concat(_homeBlocks.Keys).Distinct().Where(_homeBlocks.ContainsKey).ToList();
-        int index = HomeSections.Children.IndexOf(WhatsNew) + 1;
+        int index = HomeSections.Children.IndexOf(LinkBar) + 1;
+        // opening a file comes before the news of a version; lists the viewer put first come after it
+        bool actionsFirst = order[0] == "actions" && !SettingsService.Current.HiddenHomeSections.Contains("actions");
+        if (!actionsFirst) HomeSections.Children.Insert(index++, WhatsNew);
         foreach (var key in order)
         {
             var block = _homeBlocks[key];
             block.Visibility = SettingsService.Current.HiddenHomeSections.Contains(key) ? Visibility.Collapsed : Visibility.Visible;
             HomeSections.Children.Insert(index++, block);
+            if (actionsFirst && key == "actions") HomeSections.Children.Insert(index++, WhatsNew);
         }
         UpdateContinueCard();
     }
@@ -83,7 +96,7 @@ public partial class HomePage
             HeroTitle.Text = L.T("چه چیزی تماشا کنیم؟", "What shall we watch?");
             HeroTitle.FlowDirection = L.Flow;
             HeroTitle.TextAlignment = TextAlignment.Left;
-            SizeHeroTitle();
+            FitHero();
             Stage.Show(null);
             return;
         }
@@ -92,7 +105,7 @@ public partial class HomePage
         // the title keeps its own direction and stays on the side of the text
         HeroTitle.FlowDirection = MainWindow.StartsRtl(h.ShownTitle) ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
         HeroTitle.TextAlignment = HeroTitle.FlowDirection == L.Flow ? TextAlignment.Left : TextAlignment.Right;
-        SizeHeroTitle();
+        FitHero();
         HeroRatingText.Text = meta?.RatingText ?? "";
         HeroRating.Visibility = HeroRatingText.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
         HeroFacts.Text = Fa.Join(new[] { h.EpisodeLabel, meta?.YearText, meta?.GenresFa.FirstOrDefault() });

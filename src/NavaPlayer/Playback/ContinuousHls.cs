@@ -18,13 +18,15 @@ internal sealed class ContinuousHls
     private readonly HttpClient _http;
     private readonly CancellationToken _stop;
     private readonly object _gate = new();
-    private CancellationTokenSource? _transfer;
-    private volatile int _revision;
+    private TaskCompletionSource _changed = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private volatile Rendition _target;
     private readonly Rendition[] _choices;
+    private readonly Dictionary<long, (long Until, int Times)> _refused = [];
     public TrackItem[] Tracks { get; }
     public string Address { get; private set; } = "";
     private long _transferStarted;
+    /// <summary>Where the stream goes on: the time stamp of the next segment (90 kHz), -1 before the first one.</summary>
+    private long _expected = -1;
     public bool Late(long now, double buffer)
     {
         long start = Interlocked.Read(ref _transferStarted);
@@ -41,16 +43,32 @@ internal sealed class ContinuousHls
         _target = choices.FirstOrDefault(c => c.Track.Id == track) ?? choices[^1];
     }
 
-    public void Select(long id)
+    /// <summary>False while this rendition is known not to answer: the stream stays on the one that plays.</summary>
+    public bool Select(long id)
     {
         lock (_gate)
         {
-            if (_target.Track.Id == id) return;
+            if (_target.Track.Id == id) return true;
+            if (_refused.TryGetValue(id, out var refusal) && Environment.TickCount64 < refusal.Until) return false;
             _target = _choices.First(c => c.Track.Id == id);
-            _revision++;
-            // The segment hasn't been committed yet. Retry the same number at the new rate.
-            _transfer?.Cancel();
+            // how slow the old rendition was says nothing about the new one
+            Interlocked.Exchange(ref _transferStarted, 0);
+            _changed.TrySetResult();
+            _changed = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            return true;
         }
+    }
+
+    /// <summary>The chosen rendition did not answer several times: go on with the one that plays and leave the other alone for a while.</summary>
+    private void Refuse(Rendition choice, Rendition playing)
+    {
+        lock (_gate)
+        {
+            int times = _refused.TryGetValue(choice.Track.Id, out var before) ? before.Times + 1 : 1;
+            _refused[choice.Track.Id] = (Environment.TickCount64 + 60_000L * Math.Min(10, times * times), times);
+            if (_target == choice) _target = playing;
+        }
+        Log.Warn($"tv: {choice.Track.Height}p does not answer, staying on {playing.Track.Height}p");
     }
 
     private static Uri Resolve(Uri origin, string path)
@@ -124,6 +142,34 @@ internal sealed class ContinuousHls
         return await response.Content.ReadAsByteArrayAsync(ct).ConfigureAwait(false);
     }
 
+    /// <summary>
+    /// One media segment and its first video time stamp. The time stamp is in the first packets: when it does
+    /// not fit, the transfer stops there and no data is returned.
+    /// </summary>
+    private async Task<(byte[]? Bytes, long Pts)> FetchSegment(Uri url, Func<long, bool>? fits, CancellationToken ct)
+    {
+        const int limit = 16 * 1024 * 1024;
+        using var response = await _http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
+        if (response.StatusCode != HttpStatusCode.OK || response.Content.Headers.ContentLength > limit) throw new InvalidDataException();
+        await using var body = await response.Content.ReadAsStreamAsync(ct).ConfigureAwait(false);
+        using var data = new MemoryStream((int)(response.Content.Headers.ContentLength ?? 0));
+        var chunk = new byte[32 * 1024];
+        long pts = -1;
+        int seen = 0, n;
+        while ((n = await body.ReadAsync(chunk, ct).ConfigureAwait(false)) > 0)
+        {
+            if (data.Length + n > limit) throw new InvalidDataException();
+            data.Write(chunk, 0, n);
+            if (pts >= 0) continue;
+            int whole = (int)data.Length / 188 * 188;
+            pts = VideoPts(data.GetBuffer().AsSpan(seen, whole - seen));
+            seen = whole;
+            if (pts >= 0 && fits?.Invoke(pts) == false) return (null, pts);
+        }
+        if (pts < 0 || data.Length % 188 != 0) throw new InvalidDataException();
+        return (data.ToArray(), pts);
+    }
+
     private static async Task<string> Manifest(HttpClient http, Uri url, CancellationToken ct) =>
         Encoding.UTF8.GetString(await Fetch(http, url, 256 * 1024, ct).ConfigureAwait(false)).TrimStart('\uFEFF');
 
@@ -132,7 +178,8 @@ internal sealed class ContinuousHls
         if (address.Scheme is not ("http" or "https") || address.UserInfo.Length != 0 ||
             !address.AbsolutePath.EndsWith(".m3u8", StringComparison.OrdinalIgnoreCase)) return null;
         var handler = new SocketsHttpHandler { AllowAutoRedirect = false, UseCookies = false,
-            AutomaticDecompression = DecompressionMethods.All, UseProxy = SettingsService.Current.ProxyMode != "none" };
+            AutomaticDecompression = DecompressionMethods.All, UseProxy = SettingsService.Current.ProxyMode != "none",
+            MaxResponseDrainSize = 64 * 1024 }; // a transfer that was given up must not go on in the background
         if (SettingsService.Current.ProxyMode == "custom" && Net.ProxyUrl is { } proxy) handler.Proxy = new WebProxy(proxy);
         var http = new HttpClient(handler);
         http.DefaultRequestHeaders.UserAgent.ParseAdd(Net.ChromeUserAgent);
@@ -151,7 +198,7 @@ internal sealed class ContinuousHls
             server.Start(1);
             string path = "/" + Guid.NewGuid().ToString("N") + ".ts";
             feed.Address = "http://" + server.LocalEndpoint + path;
-            _ = feed.Serve(server, path, first.Number, list);
+            _ = feed.Serve(server, path, feed._target, first.Number, list);
             return feed;
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
@@ -167,9 +214,9 @@ internal sealed class ContinuousHls
         return list.Count > 0 ? list : throw new InvalidDataException();
     }
 
-    // MPEG-TS PES video timestamps are 33-bit, at 90 kHz. Refuse a switch to an
-    // unrelated timeline even if two providers reuse the same sequence numbers.
-    internal static long VideoPts(byte[] data)
+    // MPEG-TS PES video timestamps are 33-bit, at 90 kHz. They, not the sequence numbers, say which segment
+    // of another rendition goes on where this one stops: RFC 8216 (6.3.2) lets every playlist count on its own.
+    internal static long VideoPts(ReadOnlySpan<byte> data)
     {
         if (data.Length % 188 != 0) return -1;
         for (int i = 0; i < data.Length; i += 188)
@@ -185,11 +232,39 @@ internal sealed class ContinuousHls
         return -1;
     }
 
-    internal static bool Aligned(long expected, long actual)
+    internal static bool Aligned(long expected, long actual) =>
+        expected >= 0 && actual >= 0 && Math.Abs(Ahead(actual, expected)) <= 9000;
+
+    /// <summary>How far the time stamp <paramref name="to"/> lies after <paramref name="from"/> (90 kHz), across the 33-bit wraparound.</summary>
+    internal static long Ahead(long from, long to)
     {
-        if (actual < 0) return false;
-        long delta = Math.Abs(expected - actual);
-        return Math.Min(delta, Math.Abs((1L << 33) - delta)) <= 9000;
+        long delta = (to - from) % (1L << 33);
+        return delta > 1L << 32 ? delta - (1L << 33) : delta < -(1L << 32) ? delta + (1L << 33) : delta;
+    }
+
+    /// <summary>
+    /// A first guess at the segment of another playlist that goes on at <paramref name="next"/>: the same number
+    /// when that playlist has it, otherwise the same distance from the live edge. Its time stamp decides.
+    /// </summary>
+    internal static long Estimate(List<Segment> from, long next, List<Segment> to)
+    {
+        if (next >= to[0].Number && next <= to[^1].Number) return next;
+        long waiting = from.Count == 0 ? 0 : from[^1].Number + 1 - next;
+        return Math.Clamp(to[^1].Number + 1 - waiting, to[0].Number, to[^1].Number);
+    }
+
+    /// <summary>
+    /// The number of the segment that starts <paramref name="seconds"/> after segment <paramref name="number"/>;
+    /// it may still have to be published. Null when that is too far away for the same live timeline.
+    /// </summary>
+    internal static long? Step(List<Segment> list, long number, double seconds)
+    {
+        if (Math.Abs(seconds) > 60) return null;
+        long i = number - list[0].Number;
+        double Length(long k) => list[(int)Math.Clamp(k, 0, list.Count - 1)].Duration;
+        for (; seconds > Length(i) / 2; i++) seconds -= Length(i);
+        for (; -seconds > Length(i - 1) / 2; i--) seconds += Length(i - 1);
+        return list[0].Number + i;
     }
 
     // Each encoder maintains its own 4-bit packet continuity counter for each PID.
@@ -215,7 +290,100 @@ internal sealed class ContinuousHls
         }
     }
 
-    private async Task Serve(TcpListener server, string path, long number, List<Segment> list)
+    /// <summary>A rendition as the feed knows it. Only the feed's own loop changes it.</summary>
+    private sealed class Source(Rendition choice)
+    {
+        public readonly Rendition Choice = choice;
+        public List<Segment> List = [];
+        /// <summary>The segment that goes on where the stream is now, in this playlist's own numbers. Null until a time stamp has shown it.</summary>
+        public long? Next;
+        public int Failures, Misses;
+        public long RetryAt;
+    }
+
+    private sealed record Part(List<Segment> List, Segment Segment, byte[]? Bytes, long Pts);
+
+    /// <summary>One segment on its way.</summary>
+    private sealed class Transfer(Source from, bool joins, CancellationToken stop)
+    {
+        public readonly Source From = from;
+        /// <summary>From another rendition than the one that plays: only good when its time stamp fits.</summary>
+        public readonly bool Joins = joins;
+        public readonly bool Sure = from.Next != null;
+        public readonly long Started = Environment.TickCount64;
+        public readonly CancellationTokenSource Cancel = CancellationTokenSource.CreateLinkedTokenSource(stop);
+        /// <summary>Set with the segment's number as soon as its first packets show that it fits.</summary>
+        public readonly TaskCompletionSource<long> Proven = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public Task<Part> Work = null!;
+        public bool IsProven => Proven.Task.IsCompleted;
+
+        public async Task Drop()
+        {
+            Cancel.Cancel();
+            try { await Work.ConfigureAwait(false); }
+            catch (Exception ex) when (ex is not OutOfMemoryException) { }
+            Cancel.Dispose();
+        }
+    }
+
+    private async Task<Part> Take(Transfer t, Source playing)
+    {
+        var (from, ct) = (t.From, t.Cancel.Token);
+        var list = from.List;
+        long number;
+        if (from.Next is { } known)
+        {
+            number = known;
+            // the list of a rendition that has not played for a while says nothing about now
+            if (list.Count == 0 || (t.Joins && number > list[^1].Number)) list = await Load(from.Choice, ct).ConfigureAwait(false);
+            while (number > list[^1].Number)
+            {
+                // A live playlist only moves forward. Far behind means that its numbers started again.
+                if (number - list[^1].Number > list.Count + 1) throw new InvalidDataException();
+                await Task.Delay(TimeSpan.FromSeconds(Math.Clamp(list[^1].Duration / 4, .25, 2)), ct).ConfigureAwait(false);
+                list = await Load(from.Choice, ct).ConfigureAwait(false);
+            }
+        }
+        else
+        {
+            var (old, next) = (playing.List, playing.Next!.Value);
+            list = await Load(from.Choice, ct).ConfigureAwait(false);
+            number = Estimate(old, next, list);
+        }
+        var segment = list.FirstOrDefault(s => s.Number == number) ?? throw new InvalidDataException();
+        long started = 0;
+        void Watch()
+        {
+            // only the chosen rendition's own speed says whether it is too heavy for the line
+            if (from.Choice != _target) return;
+            started = Environment.TickCount64;
+            Interlocked.Exchange(ref _transferStarted, started);
+        }
+        if (!t.Joins) Watch();
+        try
+        {
+            var (bytes, pts) = await FetchSegment(segment.Url, !t.Joins ? null : first =>
+            {
+                if (!Aligned(Interlocked.Read(ref _expected), first)) return false;
+                t.Cancel.CancelAfter(TimeSpan.FromSeconds(25));
+                Watch();
+                t.Proven.TrySetResult(number);
+                return true;
+            }, ct).ConfigureAwait(false);
+            return new(list, segment, bytes, pts);
+        }
+        finally { if (started != 0) Interlocked.CompareExchange(ref _transferStarted, 0, started); }
+    }
+
+    private Transfer Begin(Source from, Source playing)
+    {
+        var t = new Transfer(from, from != playing, _stop);
+        t.Cancel.CancelAfter(TimeSpan.FromSeconds(t.Joins ? 15 + playing.List[^1].Duration : 25));
+        t.Work = Take(t, playing);
+        return t;
+    }
+
+    private async Task Serve(TcpListener server, string path, Rendition start, long number, List<Segment> list)
     {
         try
         {
@@ -228,58 +396,18 @@ internal sealed class ContinuousHls
             int used = 0;
             while (used < header.Length)
             {
-                int n = await stream.ReadAsync(header.AsMemory(used), timeout.Token);
+                int n = await stream.ReadAsync(header.AsMemory(used), timeout.Token).ConfigureAwait(false);
                 if (n <= 0) throw new IOException();
                 used += n;
                 if (header.AsSpan(0, used).IndexOf("\r\n\r\n"u8) >= 0) break;
             }
             if (!Encoding.ASCII.GetString(header, 0, used).StartsWith("GET " + path + " HTTP/1.", StringComparison.Ordinal))
                 throw new InvalidDataException();
-            await stream.WriteAsync("HTTP/1.1 200 OK\r\nContent-Type: video/mp2t\r\nConnection: close\r\n\r\n"u8.ToArray(), timeout.Token);
-            var loaded = _target;
-            var previous = loaded;
-            var counters = new Continuity();
-            long expected = -1;
-            while (!_stop.IsCancellationRequested)
-            {
-                using var transfer = CancellationTokenSource.CreateLinkedTokenSource(_stop);
-                transfer.CancelAfter(TimeSpan.FromSeconds(25));
-                Rendition target;
-                int revision;
-                lock (_gate) { target = _target; revision = _revision; _transfer = transfer; }
-                Segment segment;
-                byte[] bytes;
-                try
-                {
-                    if (target != loaded)
-                    {
-                        list = await Load(target, transfer.Token);
-                        loaded = target;
-                    }
-                    while (number > list[^1].Number)
-                    {
-                        await Task.Delay(TimeSpan.FromSeconds(Math.Clamp(list[^1].Duration / 4, .25, 2)), transfer.Token);
-                        list = await Load(target, transfer.Token);
-                    }
-                    segment = list.FirstOrDefault(s => s.Number == number) ?? throw new InvalidDataException();
-                    Interlocked.Exchange(ref _transferStarted, Environment.TickCount64);
-                    bytes = await Fetch(_http, segment.Url, 16 * 1024 * 1024, transfer.Token);
-                }
-                catch (OperationCanceledException) when (!_stop.IsCancellationRequested && revision != _revision) { continue; }
-                finally
-                {
-                    Interlocked.Exchange(ref _transferStarted, 0);
-                    lock (_gate) _transfer = null;
-                }
-                long pts = VideoPts(bytes);
-                if (pts < 0 || (target != previous && !Aligned(expected, pts))) throw new InvalidDataException();
-                counters.Join(bytes, target != previous);
-                await stream.WriteAsync(bytes, _stop);
-                if (previous != target) Log.Info($"tv: continuous switch at segment {number}, PTS delta {(pts - expected) / 90} ms, {target.Track.Height}p");
-                expected = pts + (long)Math.Round(segment.Duration * 90000);
-                previous = target;
-                number++;
-            }
+            await stream.WriteAsync("HTTP/1.1 200 OK\r\nContent-Type: video/mp2t\r\nConnection: close\r\n\r\n"u8.ToArray(), timeout.Token).ConfigureAwait(false);
+            var sources = _choices.Select(c => new Source(c)).ToArray();
+            var playing = sources.First(c => c.Choice == start);
+            (playing.List, playing.Next) = (list, number);
+            await Feed(stream, sources, playing).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
@@ -289,5 +417,133 @@ internal sealed class ContinuousHls
             }
         }
         finally { server.Stop(); _http.Dispose(); }
+    }
+
+    /// <summary>
+    /// Sends one segment after another. A newly chosen rendition is looked up beside the one that plays, which
+    /// goes on until the first packets of the new one prove to continue the same timeline.
+    /// </summary>
+    private async Task Feed(Stream stream, Source[] sources, Source playing)
+    {
+        var counters = new Continuity();
+        Transfer? keep = null, join = null;
+        Exception? lost = null;
+        int beaten = 0;
+
+        async Task Send(Source from, Part part)
+        {
+            bool switched = from != playing;
+            counters.Join(part.Bytes!, switched);
+            await stream.WriteAsync(part.Bytes, _stop).ConfigureAwait(false);
+            if (switched) Log.Info($"tv: continuous switch at segment {part.Segment.Number}, PTS delta {Ahead(_expected, part.Pts) / 90} ms, {from.Choice.Track.Height}p");
+            Interlocked.Exchange(ref _expected, (part.Pts + (long)Math.Round(part.Segment.Duration * 90000)) % (1L << 33));
+            (from.List, from.Next, from.Failures, from.Misses) = (part.List, part.Segment.Number, 0, 0);
+            foreach (var s in sources) s.Next++; // stays null where the place is not known yet
+            playing = from;
+        }
+
+        try
+        {
+            while (true)
+            {
+                _stop.ThrowIfCancellationRequested();
+                Rendition target;
+                Task changed;
+                lock (_gate) { target = _target; changed = _changed.Task; }
+                long now = Environment.TickCount64;
+                var chosen = sources.First(c => c.Choice == target);
+                if (join != null && join.From != chosen)
+                {
+                    await join.Drop().ConfigureAwait(false);
+                    join = null;
+                    lost = null;
+                }
+                if (chosen == playing) beaten = 0;
+                else if (join == null && _expected >= 0 && now >= chosen.RetryAt) join = Begin(chosen, playing);
+                if (join == null && lost != null) throw lost;
+
+                // Two servers can publish at a slightly different pace: when the old rendition was ready first
+                // twice in a row, wait for the new one, but not for ever.
+                long patience = join is { Sure: true } && beaten >= 2 ? join.Started + 2000 + (long)(1000 * playing.List[^1].Duration) - now : 0;
+                if (keep == null && lost == null && patience <= 0 && join?.IsProven != true) keep = Begin(playing, playing);
+
+                var waits = new List<Task> { changed };
+                if (keep != null) waits.Add(keep.Work);
+                if (join != null) waits.Add(join.Work);
+                if (join is { IsProven: false }) waits.Add(join.Proven.Task);
+                if (keep == null && patience > 0) waits.Add(Task.Delay((int)patience, _stop));
+                if (join == null && chosen != playing && _expected >= 0) waits.Add(Task.Delay((int)Math.Max(1, chosen.RetryAt - now), _stop));
+                await Task.WhenAny(waits).ConfigureAwait(false);
+
+                if (join is { Work.IsCompleted: true })
+                {
+                    var (done, to) = (join, join.From);
+                    join = null;
+                    Part part;
+                    try { part = await done.Work.ConfigureAwait(false); }
+                    catch (Exception ex) when (ex is not OutOfMemoryException && !_stop.IsCancellationRequested)
+                    {
+                        (to.List, to.Next) = ([], null);
+                        to.RetryAt = Environment.TickCount64 + 1000 * ++to.Failures;
+                        Log.Info($"tv: {to.Choice.Track.Height}p not ready ({ex.GetType().Name}), {playing.Choice.Track.Height}p goes on");
+                        if (to.Failures >= 3)
+                        {
+                            to.Failures = 0;
+                            Refuse(to.Choice, playing.Choice);
+                        }
+                        continue;
+                    }
+                    finally { done.Cancel.Dispose(); }
+                    if (part.Bytes != null && Aligned(_expected, part.Pts))
+                    {
+                        if (keep != null) await keep.Drop().ConfigureAwait(false);
+                        (keep, lost, beaten) = (null, null, 0);
+                        await Send(to, part).ConfigureAwait(false);
+                        continue;
+                    }
+                    // Another place of the same timeline: its time stamp tells how far to go. Segments that start
+                    // elsewhere, or another timeline altogether, are libavformat's to join.
+                    to.Next = Step(part.List, part.Segment.Number, Ahead(part.Pts, _expected) / 90000.0);
+                    to.List = part.List;
+                    if (to.Next == null || to.Next == part.Segment.Number || ++to.Misses > 4) throw new InvalidDataException();
+                    continue;
+                }
+                if (join is { IsProven: true })
+                {
+                    if (keep is { Work.IsCompletedSuccessfully: false })
+                    {
+                        await keep.Drop().ConfigureAwait(false);
+                        keep = null;
+                    }
+                    if (keep == null) continue;
+                    join.From.Next = join.Proven.Task.Result;
+                }
+                if (keep is { Work.IsCompleted: true })
+                {
+                    var done = keep;
+                    keep = null;
+                    try { await Send(playing, await done.Work.ConfigureAwait(false)).ConfigureAwait(false); }
+                    catch (Exception ex) when (join != null && !done.Work.IsCompletedSuccessfully && !_stop.IsCancellationRequested)
+                    {
+                        lost = ex; // the old rendition is gone: the new one is the way on
+                        continue;
+                    }
+                    finally { done.Cancel.Dispose(); }
+                    // The place it was fetched for has passed. One that is still being looked up can go on:
+                    // it is compared with the place the stream has reached.
+                    if (join != null && (join.Sure || join.IsProven))
+                    {
+                        await join.Drop().ConfigureAwait(false);
+                        join = null;
+                        beaten++;
+                    }
+                }
+            }
+        }
+        finally
+        {
+            if (keep != null) await keep.Drop().ConfigureAwait(false);
+            if (join != null) await join.Drop().ConfigureAwait(false);
+        }
     }
 }

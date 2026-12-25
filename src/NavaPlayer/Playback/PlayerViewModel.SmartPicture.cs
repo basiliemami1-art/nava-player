@@ -150,7 +150,10 @@ public sealed partial class PlayerViewModel
         bool wasHdr = CurrentScene == Scene.Hdr;
         _sourceGamma = gamma;
         UpdateToneMapped();
-        if (wasHdr != (CurrentScene == Scene.Hdr)) SchedulePictureQuality();
+        if (gamma.Length > 0) _awaitsColour = false;
+        if (gamma.Length > 0) ReviewGuess(gamma is "pq" or "hlg"); // empty: only the size is known so far
+        if (gamma.Length > 0 && Adaptive && _loadRequestedAt > 0) ApplyPictureQuality(); // the first frame is still waiting: build its shaders once
+        else if (wasHdr != (CurrentScene == Scene.Hdr)) SchedulePictureQuality();
     }
 
     private void OnTargetGamma(string? gamma) { _targetGamma = gamma ?? ""; UpdateToneMapped(); SchedulePictureQuality(); }

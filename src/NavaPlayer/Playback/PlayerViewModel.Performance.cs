@@ -110,7 +110,7 @@ public sealed partial class PlayerViewModel
         _healthTimer.Start();
     }
 
-    private sealed record HealthSample(long Drops, double? RenderMs, double? P99Ms, IReadOnlyDictionary<RenderBudget.Filter, double>? Costs,
+    private sealed record HealthSample(long Drops, double? RenderMs, double? MedianMs, double? P99Ms, IReadOnlyDictionary<RenderBudget.Filter, double>? Costs,
         double Fps, double Buffer, double Rate, double? Av, bool Disk, double? Gpu);
 
     private HealthSample? ReadHealth(bool video)
@@ -119,16 +119,17 @@ public sealed partial class PlayerViewModel
         {
             if (_healthClosed) return null;
             double fps = (Mpv.GetDouble("container-fps") ?? 0) * (Mpv.GetDouble("speed") ?? 1);
-            double? mean = null, p99 = null;
+            double? mean = null, median = null, p99 = null;
             IReadOnlyDictionary<RenderBudget.Filter, double>? costs = null;
             if (video && Mpv.FreshRenderPasses() is { } passes)
             {
                 // the frames rendered since the previous sample (500 ms): a slow frame is counted once
                 int recent = fps > 0 && double.IsFinite(fps) ? Math.Max(8, (int)Math.Round(fps * 0.5)) : 30;
                 var sum = RenderBudget.Summarise(passes, recent);
-                if (sum.MeanMs > 0) { mean = sum.MeanMs; p99 = sum.P99Ms; costs = sum.Costs; }
+                // the first frame or two of a new filter chain are its shaders being built, not its cost
+                if (sum.MeanMs > 0 && sum.Frames >= 3) { mean = sum.MeanMs; median = sum.MedianMs; p99 = sum.P99Ms; costs = sum.Costs; }
             }
-            return new(Mpv.GetLong("frame-drop-count") ?? 0, mean, p99, costs, fps,
+            return new(Mpv.GetLong("frame-drop-count") ?? 0, mean, median, p99, costs, fps,
                 Mpv.GetDouble("demuxer-cache-duration") ?? 0, Mpv.GetDouble("demuxer-cache-state/raw-input-rate") ?? Mpv.GetDouble("cache-speed") ?? 0,
                 Mpv.GetDouble("avsync"), Mpv.GetFlag("cache-on-disk") == true, video ? _gpuMeter.Read() : null);
         }
@@ -203,9 +204,10 @@ public sealed partial class PlayerViewModel
                 WatchSync(s.Av, now);
                 if (video) ObserveProfile(s, delta);
                 var before = _budget.Steps.ToArray();
-                if (SoftwareRenderedTest) { s = s with { RenderMs = 1, P99Ms = 1 }; delta = 0; }
-                if (Adaptive && !IsAudioOnly && _budget.Sample(s.RenderMs, s.Fps, delta, s.P99Ms, s.Costs, ShedWouldChange))
+                if (SoftwareRenderedTest) { s = s with { RenderMs = 1, MedianMs = 1, P99Ms = 1 }; delta = 0; }
+                if (Adaptive && !IsAudioOnly && _budget.Sample(s.MedianMs, s.Fps, delta, s.P99Ms, s.Costs, ShedWouldChange))
                 {
+                    if (_budget.MinimalNeeded && _pictureLevel == "eco") RememberRenderLevel(LightestLevel);
                     var added = _budget.Steps.Except(before).ToArray();
                     var removed = before.Except(_budget.Steps).ToArray();
                     ApplyAnime4K();

@@ -87,6 +87,10 @@ internal sealed class NativeVideoHost : IDisposable
         return DefWindowProc(hwnd, msg, wParam, lParam);
     }
 
+    /// <summary>A window's inside, in screen pixels.</summary>
+    internal static (double W, double H) ClientSize(IntPtr hwnd) =>
+        hwnd != IntPtr.Zero && GetClientRect(hwnd, out var rc) ? (rc.Right - rc.Left, rc.Bottom - rc.Top) : (0, 0);
+
     public void Dispose()
     {
         if (Handle != IntPtr.Zero) DestroyWindow(Handle);
