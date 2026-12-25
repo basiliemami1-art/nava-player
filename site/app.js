@@ -487,9 +487,9 @@ function renderLeaves() {
 
 /* ============================================================== release, live from GitHub */
 let release = {
-  version: '2.4.1', date: '2026-12-22T10:08:08Z', downloads: null,
-  setup: { name: 'NavaPlayer-Setup-2.4.1.exe', size: 110809298, sha: '1e356a3c3867cfa88451eec3c882c7f1fb09022b6f921386559cd32f428c722b', url: `https://github.com/${REPO}/releases/download/v2.4.1/NavaPlayer-Setup-2.4.1.exe` },
-  zip: { name: 'NavaPlayer-Portable-2.4.1.zip', size: 150074741, sha: '844ee01b2ca6841a3c3c0b2c9e46befe8569ef232624bc37695003a014dc4bbe', url: `https://github.com/${REPO}/releases/download/v2.4.1/NavaPlayer-Portable-2.4.1.zip` },
+  version: '2.5.0', date: '2026-12-25T00:08:39Z', downloads: null,
+  setup: { name: 'NavaPlayer-Setup-2.5.0.exe', size: 111058376, sha: 'd0d918992453d4815c8ed7c186e7a72f4880bea2d82c32babb10d3947d7d1cf1', url: `https://github.com/${REPO}/releases/download/v2.5.0/NavaPlayer-Setup-2.5.0.exe` },
+  zip: { name: 'NavaPlayer-Portable-2.5.0.zip', size: 150244096, sha: '3af0dcaddc2c0da4f1b3c8327136137640345a80bd42faadc2c32b3c1fa1952a', url: `https://github.com/${REPO}/releases/download/v2.5.0/NavaPlayer-Portable-2.5.0.zip` },
 };
 async function loadRelease() {
   const KEY = 'nava.release.v2';
