@@ -39,7 +39,7 @@
 
 ## Nava in 77 seconds
 
-https://github.com/user-attachments/assets/f1d4e340-8cb5-4957-aaf8-fe158746dbdb
+https://github.com/user-attachments/assets/ab4d8bf1-c2db-4f1a-b236-c7750a6263fc
 
 <p align="center"><sub>Every screen is the real app, version 2.5.0. The films in it are our own renders and the score is original.<br><a href="https://basiliemami1-art.github.io/nava-player/#tour">Watch in full quality, with chapters</a> · <a href="https://basiliemami1-art.github.io/nava-player/fa/#tour">نسخهٔ فارسی</a></sub></p>
 
