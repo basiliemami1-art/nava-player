@@ -15,7 +15,8 @@ const { FA, META } = await import('data:text/javascript;base64,' + readFileSync(
 const home = readFileSync(join(out, 'index.html'), 'utf8');
 
 const esc = (s) => s.replace(/&(?!\w+;)/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-const plain = (html) => html.replace(/<[^>]+>/g, '');
+// The text of a small piece of HTML: whatever stands between "<" and the next ">" goes, and no "<" is left over.
+const plain = (html) => html.split('<').map((part, i) => (i ? part.slice(part.indexOf('>') + 1) : part)).join('');
 const save = (path, text) => { mkdirSync(join(out, path), { recursive: true }); writeFileSync(join(out, path, 'index.html'), text); };
 /** Replaces exactly one place, so a change in index.html can't silently leave English on the Persian page. */
 const once = (text, from, to) => {
@@ -55,8 +56,11 @@ page = page.replace(/<[^>]*\sdata-i18n-attr="([^"]+)"[^>]*>/g, (tag, pairs) => {
 });
 if (missing.length) throw new Error(`No Persian text for: ${missing.join(', ')}`);
 
+// the app's own screens, the film and its chapters exist in both languages
+page = page.replaceAll('img/app/en/', 'img/app/fa/').replaceAll('nava-tour-en.', 'nava-tour-fa.').replace('nava-tour-fa.vtt" srclang="en" label="Description"', 'nava-tour-fa.vtt" srclang="fa" label="توضیح فیلم"').replaceAll('poster-en.jpg', 'poster-fa.jpg');
+
 // files are one folder up; links to other sites, anchors and data stay as they are
-page = page.replace(/\s(href|src|srcset|data-poster)="(?!https?:|#|data:|mailto:|\/)([^"]*)"/g, ' $1="../$2"');
+page = page.replace(/\s(href|src|srcset|poster|data-poster)="(?!https?:|#|data:|mailto:|\/)([^"]*)"/g, ' $1="../$2"');
 
 // head
 page = page.replaceAll(esc(META.en.title), esc(META.fa.title));
@@ -115,14 +119,14 @@ for (const g of GUIDES) {
         offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' } },
     };
     save(path(lang, g.slug), `<!doctype html>
-<html lang="${lang}" dir="${lang === 'fa' ? 'rtl' : 'ltr'}" data-skin="midnight">
+<html lang="${lang}" dir="${lang === 'fa' ? 'rtl' : 'ltr'}" data-skin="nava">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>${esc(c.title)}</title>
 <meta name="description" content="${esc(c.description)}">
 <meta name="color-scheme" content="dark light">
-<meta name="theme-color" content="#0E1017">
+<meta name="theme-color" content="#070B16">
 <link rel="canonical" href="${SITE}${path(lang, g.slug)}">
 <link rel="alternate" hreflang="en" href="${SITE}${path('en', g.slug)}">
 <link rel="alternate" hreflang="fa" href="${SITE}${path('fa', g.slug)}">

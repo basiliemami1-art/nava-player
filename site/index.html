@@ -1,12 +1,12 @@
 <!doctype html>
-<html lang="en" dir="ltr" data-skin="midnight">
+<html lang="en" dir="ltr" data-skin="nava">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Nava Player: a free Windows media player that translates subtitles as you watch</title>
 <meta name="description" content="Nava Player is a free, open-source media player for Windows 10 and 11. It translates subtitles into 20 languages while you watch, reads them aloud, restores old films and upscales video on your GPU.">
 <meta name="color-scheme" content="dark light">
-<meta name="theme-color" content="#0E1017">
+<meta name="theme-color" content="#070B16">
 <link rel="canonical" href="https://basiliemami1-art.github.io/nava-player/">
 <link rel="alternate" hreflang="en" href="https://basiliemami1-art.github.io/nava-player/">
 <link rel="alternate" hreflang="fa" href="https://basiliemami1-art.github.io/nava-player/fa/">
@@ -25,9 +25,9 @@
 <meta property="og:image" content="https://basiliemami1-art.github.io/nava-player/media/images/social.jpg">
 <meta property="og:image:width" content="1280">
 <meta property="og:image:height" content="640">
-<meta property="og:image:alt" content="Nava Player: watch without language barriers. A bilingual subtitle over a night scene.">
+<meta property="og:image:alt" content="Watch any film in your language. Nava’s mark, a play sign in rings of light, with a subtitle below it.">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="preload" href="fonts/vazirmatn-bold.woff" as="font" type="font/woff" crossorigin media="not all and (prefers-reduced-data: reduce)">
+<link rel="preload" href="fonts/vazirmatn-latin-black.woff" as="font" type="font/woff" crossorigin media="not all and (prefers-reduced-data: reduce)">
 <link rel="stylesheet" href="style.css">
 <script>
   // before the first paint: the visitor's skin, and the Persian page (fa/, made by build-pages.mjs) for Persian readers
@@ -39,6 +39,8 @@
     }
     var skin = get('nava.skin'); if (skin) d.dataset.skin = skin;
     d.classList.add('js');
+    // the 3D scenes need WebGL 2 and a visitor who likes motion; everyone else gets the same content as a plain page
+    if (window.WebGL2RenderingContext && !matchMedia('(prefers-reduced-motion: reduce)').matches) d.classList.add('has-stage');
   })();
 </script>
 <script type="application/ld+json">
@@ -93,6 +95,14 @@
         "@type": "Answer",
         "text": "Yes. Nava watches how long each frame takes and turns picture filters down step by step before playback would stutter. Hardware decoding covers H.264, HEVC and AV1 up to 8K where your GPU supports it."
       }
+    },
+    {
+      "@type": "Question",
+      "name": "How do I keep live TV at its highest quality?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Press Q and choose Highest quality. Nava remembers it across channels and restarts. If your connection slows down, playback may pause; choose Auto to let Nava lower the resolution again. A change shows after the buffered video has played, so a shorter buffer reacts faster and a longer one is steadier."
+      }
     }
   ]
 }
@@ -120,6 +130,7 @@
 <script type="module" src="app.js"></script>
 </head>
 <body>
+<canvas id="stage" aria-hidden="true"></canvas>
 <a class="skip" href="#main" data-i18n="skip">Skip to content</a>
 
 <header class="bar" id="top">
@@ -128,10 +139,10 @@
     <span>Nava Player</span>
   </a>
   <nav class="bar-nav" aria-label="Sections" data-i18n-attr="aria-label:navLabel">
-    <a href="#try" data-i18n="navTry">Try it</a>
-    <a href="#picture" data-i18n="navPicture">Picture</a>
+    <a href="#try" data-i18n="navTry">Subtitles</a>
     <a href="#iptv">IPTV</a>
-    <a href="#tour" data-i18n="navTour">Tour</a>
+    <a href="#picture" data-i18n="navPicture">Picture</a>
+    <a href="#tour" data-i18n="navTour">Film</a>
     <a href="#privacy" data-i18n="navPrivacy">Privacy</a>
     <a href="#download" data-i18n="navDownload">Install options</a>
     <a href="#faq" data-i18n="navFaq">FAQ</a>
@@ -154,38 +165,31 @@
 
 <main id="main">
 
-<!-- Cinema cover and live language sampler -->
-<section class="hero" aria-labelledby="heroTitle">
-  <picture class="scene" aria-hidden="true">
-    <source media="(max-width:760px)" type="image/avif" srcset="img/crossing-mobile.avif">
-    <source media="(max-width:760px)" type="image/webp" srcset="img/crossing-mobile.webp">
-    <source type="image/avif" srcset="img/crossing.avif">
-    <img src="img/crossing.webp" width="1920" height="820" fetchpriority="high" alt="">
-  </picture>
+<!-- The mark in 3D. js/stage.js draws it on the canvas; the button is where it stands, and what you press or drag. -->
+<section class="hero" data-scene="hero" aria-labelledby="heroTitle">
   <div class="hero-inner">
     <div class="pitch">
-      <h1 id="heroTitle"><span class="sr-only" data-i18n="heroSr">Nava Player: </span><span data-i18n="films">Your films.</span><br><span class="shine" data-i18n="language">Your language.</span></h1>
-      <p class="lede" data-i18n="lede">A free, open-source Windows player with live subtitle translation in 20 languages, AI voice-over and video upscaling.</p>
-    <div class="hero-actions">
-      <a class="btn btn--primary" href="https://github.com/basiliemami1-art/nava-player/releases/download/v2.4.1/NavaPlayer-Setup-2.4.1.exe" data-dl-primary data-setup-link>
-        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M3 4.5 10.5 3.4v8H3zM11.5 3.3 21 2v9.4h-9.5zM3 12.6h7.5v8L3 19.5zM11.5 12.6H21V22l-9.5-1.3z"/></svg>
-        <span data-i18n="heroDownload">Download for Windows</span>
-      </a>
-      <button class="btn btn--ghost" type="button" data-open-tour="0">
-        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 5.5v13l11-6.5z"/></svg>
-        <span data-i18n="heroTour">Watch tour · 2 min</span>
-      </button>
-    </div>
-      <div class="quick-views">
-        <a href="#picture" data-i18n="seeDetail">Before and after</a>
-        <a href="#iptv" data-i18n="seeLive">Live TV</a>
-        <button type="button" data-copy-download data-i18n="copyWindows">Copy Windows link</button>
+      <h1 id="heroTitle"><span class="sr-only" data-i18n="heroSr">Nava Player: </span><span data-i18n="heroTitle">Watch any film in your language</span></h1>
+      <p class="lede" data-i18n="lede">Nava is a free, open-source player for Windows. It translates subtitles while you watch, reads them aloud and sharpens the picture on your graphics card.</p>
+      <div class="hero-actions">
+        <a class="btn btn--primary" href="https://github.com/basiliemami1-art/nava-player/releases/download/v2.4.1/NavaPlayer-Setup-2.4.1.exe" data-dl-primary data-setup-link>
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M3 4.5 10.5 3.4v8H3zM11.5 3.3 21 2v9.4h-9.5zM3 12.6h7.5v8L3 19.5zM11.5 12.6H21V22l-9.5-1.3z"/></svg>
+          <span data-i18n="heroDownload">Download for Windows</span>
+        </a>
+        <button class="btn btn--ghost" type="button" data-open-tour="0">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 5.5v13l11-6.5z"/></svg>
+          <span data-i18n="heroTour">Watch the film</span>
+        </button>
       </div>
-      <p class="fine"><span data-version></span> &nbsp;·&nbsp; <span data-i18n="heroFine">Windows 10 / 11 · 64-bit</span></p>
+      <p class="fine"><span data-version></span> <span data-i18n="heroFine">For Windows 10 and 11, 64-bit.</span></p>
+      <button class="copy-link" type="button" data-copy-download data-i18n="copyWindows">Copy the Windows link</button>
     </div>
-    <div class="subs">
-      <span class="sub sub--orig" data-orig aria-hidden="true"></span>
-      <span class="sub sub--main" data-main>Watch without language barriers.</span>
+    <div class="lamp">
+      <button class="mark-spot" type="button" data-mark aria-label="Nava's mark. Press it to hear a note, or drag to turn it." data-i18n-attr="aria-label:markLabel"><img src="img/mark.avif" width="720" height="720" alt=""></button>
+      <div class="subs">
+        <span class="sub sub--orig" data-orig aria-hidden="true"></span>
+        <span class="sub sub--main" data-main>Watch without language barriers.</span>
+      </div>
     </div>
     <div class="rail" role="group" aria-labelledby="railLabel">
       <span id="railLabel" class="rail-label" data-i18n="railLabel">Subtitle language</span>
@@ -194,86 +198,78 @@
         <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path class="ico-pause" d="M4 3h3v10H4zM9 3h3v10H9z"/><path class="ico-play" d="M5 3l8 5-8 5z"/></svg>
       </button>
     </div>
-
   </div>
 </section>
 
-<section class="section feature-section" id="picture" aria-labelledby="picture-title">
-  <div class="wrap feature-grid">
-    <div class="feature-copy">
-      <span class="feature-kicker" dir="ltr">NAVA &nbsp; / &nbsp; 01</span>
-      <h2 id="picture-title" data-i18n="sharpTitle">Look closer at the rock face</h2>
-      <p data-i18n="sharpText">Move the divider to compare the same frame with live upscaling off and on. Both sides start with the same 480p video.</p>
-      <div class="feature-links">
-        <button class="btn btn--primary" data-open-tour="54.4" type="button" data-i18n="upChapter">Picture tour · 0:54</button>
-        <a href="media/comparison/yosemite.mp4" data-i18n="motionSample">Watch in motion ↗</a>
+<!-- Four real screens of the app, one behind each ring -->
+<section class="stop" id="room" data-scene="room" aria-labelledby="roomTitle">
+  <div class="panel">
+    <div class="stop-copy">
+      <h2 id="roomTitle" data-i18n="roomTitle">The film you watch lights the room</h2>
+      <p data-i18n="roomText">Nava’s home takes its colors from the film you left off, and remembers the minute. Choose another one.</p>
+      <div class="films" role="group" aria-label="Films" data-i18n-attr="aria-label:filmsLabel" data-films>
+        <button type="button" data-film="moon" aria-pressed="true" aria-label="Moon Harbor" data-i18n-attr="aria-label:film_moon"><img src="img/app/poster-moon.avif" width="240" height="360" alt=""></button>
+        <button type="button" data-film="lanterns" aria-pressed="false" aria-label="A Thousand Lanterns" data-i18n-attr="aria-label:film_lanterns"><img src="img/app/poster-lanterns.avif" width="240" height="360" alt=""></button>
+        <button type="button" data-film="aurora" aria-pressed="false" aria-label="Northern Light" data-i18n-attr="aria-label:film_aurora"><img src="img/app/poster-aurora.avif" width="240" height="360" alt=""></button>
+        <button type="button" data-film="orbit" aria-pressed="false" aria-label="Orbit Nine" data-i18n-attr="aria-label:film_orbit"><img src="img/app/poster-orbit.avif" width="240" height="360" alt=""></button>
+        <button type="button" data-film="city" aria-pressed="false" aria-label="City of Glass" data-i18n-attr="aria-label:film_city"><img src="img/app/poster-city.avif" width="240" height="360" alt=""></button>
+        <button type="button" data-film="desert" aria-pressed="false" aria-label="Salt Road" data-i18n-attr="aria-label:film_desert"><img src="img/app/poster-desert.avif" width="240" height="360" alt=""></button>
+        <button type="button" data-film="forest" aria-pressed="false" aria-label="Cedar Fog" data-i18n-attr="aria-label:film_forest"><img src="img/app/poster-forest.avif" width="240" height="360" alt=""></button>
       </div>
-      <details class="compat">
-        <summary data-i18n="gpuTable">Which settings suit my GPU?</summary>
-        <table><thead><tr><th data-i18n="cardType">Hardware</th><th data-i18n="suggest">Suggested starting point</th></tr></thead>
-        <tbody><tr><td>NVIDIA RTX</td><td data-i18n="gpuNv">RTX Video with compatible drivers</td></tr>
-        <tr><td>Intel</td><td data-i18n="gpuI">Intel VSR on supported models</td></tr>
-        <tr><td>AMD / Intel / NVIDIA</td><td data-i18n="gpuAll">FSRCNNX with Krig, or lighter RAVU for higher frame rates</td></tr>
-        <tr><td data-i18n="battery">Battery power</td><td data-i18n="gpuLow">Auto or Light, without temporal denoise</td></tr></tbody></table>
-        <p data-i18n="gpuHint">Availability depends on decoding, the driver and the source. Check the active mode in the Picture panel.</p>
-      </details>
+      <p class="film-name" data-film-name aria-live="polite"></p>
     </div>
-    <figure class="inspect">
-      <div class="wipe" dir="ltr" data-wipe>
-        <div class="compare-half enhanced"><img src="media/comparison/waterfall.webp" loading="lazy" alt=""></div>
-        <div class="compare-half original"><img src="media/comparison/waterfall.webp" loading="lazy" alt=""></div>
-        <span class="side-tag before" data-i18n="before">Original</span>
-        <span class="side-tag after" data-i18n="after">Enhanced</span>
-        <div class="splitter" aria-hidden="true"><span>↔</span></div>
-        <input type="range" min="0" max="100" value="49" data-i18n-attr="aria-label:wipeLabel" aria-label="Original frame coverage" data-compare>
-      </div>
-      <figcaption><a href="https://commons.wikimedia.org/wiki/File:Bridalveil_Falls_from_Valley_View_Yosemite_CA_2023-07-13_18-05-30_1.webm">Bridalveil Fall · G. Edward Johnson</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>
-        <span data-i18n="sampleNote">Matched crops from Nava 2.2.0 for a visual comparison. Processing speed depends on your device.</span></figcaption>
-    </figure>
+    <div class="view"><img src="img/app/en/home-moon.avif" loading="lazy" width="1600" height="907" alt="Nava’s home page, lit by the film Moon Harbor" data-i18n-attr="alt:roomAlt"></div>
   </div>
 </section>
-<section class="section feature-section live-feature" id="iptv" aria-labelledby="tv-title">
-  <div class="wrap feature-grid">
-    <figure class="channel-preview">
-      <a href="media/images/live-240.jpg" data-tv-shot><img loading="lazy" width="1350" height="900" src="media/images/live-240.jpg" alt="Nava TV preview" data-i18n-attr="alt:tvAlt"></a>
-      <figcaption data-i18n="tvSample">Nava 2.4 preview with a sample playlist and guide. Bring your own authorized streams.</figcaption>
-    </figure>
-    <div class="feature-copy">
-      <span class="feature-kicker" dir="ltr">NAVA &nbsp; / &nbsp; 02 &nbsp; · &nbsp; IPTV</span>
-      <h2 id="tv-title" data-i18n="liveTitle">Your channels, one guide</h2>
-      <p data-i18n="liveText">Choose a channel, check what comes next, or set a reminder. Add an M3U playlist or an Xtream account to get started.</p>
-      <div class="tv-tabs" role="group" aria-label="TV preview" data-i18n-attr="aria-label:tvAlt">
-        <button type="button" aria-pressed="true" data-screen="live" data-i18n="liveTab">Channels</button>
-        <button type="button" aria-pressed="false" data-screen="guide" data-i18n="guideTab">Guide</button>
-      </div>
-      <p data-i18n="tvQuality">Press Q to choose Auto, Highest quality or a fixed resolution. On compatible live HLS feeds, Nava switches at the next segment and plays the frames already buffered.</p>
-      <details class="compat" data-tv-help>
-        <summary data-i18n="tvHelpTitle">How do I keep the highest quality?</summary>
-        <p data-i18n="tvHelp">Choose Highest quality in Nava 2.4.1. Nava remembers it across channels and restarts. If your connection slows down, playback may pause. Choose Auto to let Nava lower the resolution again.</p>
-        <p data-i18n="tvDelay">For channels with multiple resolutions, a change appears after buffered video plays. Choose 3 seconds for lower delay, 8 for balance or 20 for a less stable connection.</p>
-      </details>
-      <div class="feature-links"><button data-open-tour="78.4" class="btn btn--ghost" type="button" data-i18n="tvChapter">Live TV tour · 1:18</button></div>
+
+<section class="stop" id="subtitles" data-scene="subtitles" aria-labelledby="subtitlesTitle">
+  <div class="panel">
+    <div class="stop-copy">
+      <h2 id="subtitlesTitle" data-i18n="subsTitle">Subtitles, translated while you watch</h2>
+      <p data-i18n="subsText">From a subtitle file, from the film itself or from the speech, into 20 languages. Keep the original line above the translation when you are learning.</p>
+      <a class="more" href="#try" data-i18n="subsTry">Try it on this page</a>
     </div>
+    <div class="view"><img src="img/app/en/subtitles-1.avif" loading="lazy" width="1600" height="907" alt="The player with a Spanish line and its translation below it" data-i18n-attr="alt:subsAlt"></div>
   </div>
 </section>
+
+<section class="stop" id="iptv" data-scene="tv" aria-labelledby="iptvTitle">
+  <div class="panel">
+    <div class="stop-copy">
+      <h2 id="iptvTitle" data-i18n="tvTitle">Live TV, with its guide</h2>
+      <p data-i18n="tvText">Add an M3U playlist or an Xtream account. See what is on now and what comes next, and get a reminder before a show starts.</p>
+      <button class="more" type="button" data-open-tour="48" data-i18n="tvChapter">See it in the film</button>
+    </div>
+    <div class="view"><img src="img/app/en/tv.avif" loading="lazy" width="1600" height="907" alt="Live TV in Nava with a channel list and the current program" data-i18n-attr="alt:tvAlt"></div>
+  </div>
+</section>
+
+<section class="stop" id="phone" data-scene="phone" aria-labelledby="phoneTitle">
+  <div class="panel">
+    <div class="stop-copy">
+      <h2 id="phoneTitle" data-i18n="phoneTitle">Your phone is the remote</h2>
+      <p data-i18n="phoneText">Scan the code in Nava and your phone’s browser becomes the remote. There is nothing to install, and it stays on your own network.</p>
+    </div>
+    <div class="view"><img src="img/app/en/remote.avif" loading="lazy" width="1600" height="907" alt="The remote page on a phone, with play controls and subtitle language" data-i18n-attr="alt:phoneAlt"></div>
+  </div>
+</section>
+
+<div class="ground">
 <!-- ============================================================ try it -->
 <section class="section try" id="try" aria-labelledby="tryTitle">
   <div class="wrap">
     <header class="section-head">
       <h2 id="tryTitle" data-i18n="tryTitle">Try live subtitles</h2>
-      <p data-i18n="tryIntro">Choose a translation for this Spanish scene. In learning mode, select a word to see what it means.</p>
+      <p data-i18n="tryIntro">This scene is in Spanish. Choose the language you want to read, or turn on learning mode and select a word to see what it means.</p>
     </header>
-
     <div class="try-grid">
       <figure class="player" data-player tabindex="0" aria-label="Subtitle demo player. Space plays or pauses, C switches translation, W turns on learning mode." data-i18n-attr="aria-label:playerLabel">
         <div class="player-title">
           <span class="player-dot"></span><span class="player-dot"></span><span class="player-dot"></span>
-          <span class="player-file">The Quiet Valley.mp4</span>
+          <span class="player-file">Moon.Harbor.2025.1080p.mkv</span>
         </div>
         <div class="player-stage">
-          <picture><source type="image/avif" srcset="img/valley.avif">
-            <img class="dusk" src="img/valley.webp" alt="" loading="lazy" width="1568" height="882">
-          </picture>
+          <video class="player-video" data-clip muted loop playsinline preload="none" poster="img/app/moon-harbor.avif" src="media/video/moon-harbor.mp4" aria-hidden="true" tabindex="-1"></video>
           <div class="player-subs" aria-live="polite">
             <p class="psub psub--orig" data-psub-orig lang="es"></p>
             <p class="psub psub--main" data-psub-main></p>
@@ -327,57 +323,68 @@
   </div>
 </section>
 
-<!-- ============================================================ tour: chapters of the real video -->
+<!-- ============================================================ picture -->
+<section class="section picture" id="picture" aria-labelledby="pictureTitle">
+  <div class="wrap">
+    <header class="section-head">
+      <h2 id="pictureTitle" data-i18n="pictureTitle">Move the light across the picture</h2>
+      <p data-i18n="pictureText">Both sides are the same frame of the same file, as Nava 2.5 draws it: on the left with its picture tools off, on the right with them on.</p>
+    </header>
+    <figure class="inspect">
+      <div class="wipe" dir="ltr" data-wipe>
+        <img class="after" src="img/app/old-after.avif" width="1520" height="855" loading="lazy" alt="" data-wipe-after>
+        <img class="before" src="img/app/old-before.avif" width="1520" height="855" loading="lazy" alt="" data-wipe-before>
+        <span class="side-tag side-tag--before" data-i18n="before">Off</span>
+        <span class="side-tag side-tag--after" data-i18n="after">On</span>
+        <div class="splitter" aria-hidden="true"></div>
+        <input type="range" min="0" max="100" value="50" aria-label="How much of the untouched picture to show" data-i18n-attr="aria-label:wipeLabel" data-compare>
+      </div>
+      <figcaption>
+        <div class="tabs" role="group" aria-label="Which video to compare" data-i18n-attr="aria-label:wipeTabs">
+          <button type="button" aria-pressed="true" data-sample="old" data-i18n="sampleOld">Old, noisy 360p</button>
+          <button type="button" aria-pressed="false" data-sample="soft" data-i18n="sampleSoft">Sharp 480p</button>
+        </div>
+        <p data-i18n="sampleNote">The scenes are our own renders, made small and worn on purpose. What you gain depends on the video and on your graphics card.</p>
+      </figcaption>
+    </figure>
+    <details class="compat">
+        <summary data-i18n="gpuTable">Which settings suit my GPU?</summary>
+        <table><thead><tr><th data-i18n="cardType">Hardware</th><th data-i18n="suggest">Suggested starting point</th></tr></thead>
+        <tbody><tr><td>NVIDIA RTX</td><td data-i18n="gpuNv">RTX Video with compatible drivers</td></tr>
+        <tr><td>Intel</td><td data-i18n="gpuI">Intel VSR on supported models</td></tr>
+        <tr><td>AMD / Intel / NVIDIA</td><td data-i18n="gpuAll">FSRCNNX with Krig, or lighter RAVU for higher frame rates</td></tr>
+        <tr><td data-i18n="battery">Battery power</td><td data-i18n="gpuLow">Auto or Light, without temporal denoise</td></tr></tbody></table>
+        <p data-i18n="gpuHint">Availability depends on decoding, the driver and the source. Check the active mode in the Picture panel.</p>
+      </details>
+  </div>
+</section>
+
+<!-- ============================================================ the film and its chapters -->
 <section class="section tour" id="tour" aria-labelledby="tourTitle">
   <div class="wrap">
     <header class="section-head">
-      <h2 id="tourTitle" data-i18n="videoTitle">Nava Player in two minutes</h2>
+      <h2 id="tourTitle" data-i18n="videoTitle">Nava in 77 seconds</h2>
+      <p data-i18n="tourIntro">Every screen in it is the real app. Choose a chapter to start there.</p>
     </header>
     <video class="tour-film" data-video-el controls playsinline preload="none" aria-labelledby="tourTitle"
-           src="media/video/nava-tour-en.mp4" data-poster="media/video/poster.jpg">
-      <track kind="captions" srclang="en" label="English" src="media/video/nava-tour-en.vtt">
-      <track kind="captions" srclang="fa" label="فارسی" src="media/video/nava-tour-fa.vtt">
-      <a href="media/video/nava-tour-en.mp4">Watch the tour (MP4)</a>
+           src="media/video/nava-tour-en.mp4" data-poster="media/video/poster-en.jpg">
+      <track kind="descriptions" src="media/video/nava-tour-en.vtt" srclang="en" label="Description">
+      <a href="media/video/nava-tour-en.mp4">Watch the film (MP4)</a>
     </video>
-    <div class="app-shots">
-      <a href="media/images/home.jpg"><img src="media/images/home.jpg" loading="lazy" alt=""><span data-i18n="screenHome">Home</span></a>
-      <a href="media/images/smart-subtitles.jpg"><img src="media/images/smart-subtitles.jpg" loading="lazy" alt=""><span data-i18n="screenPlayer">Bilingual playback</span></a>
-      <a href="media/images/library.jpg"><img src="media/images/library.jpg" loading="lazy" alt=""><span data-i18n="screenLibrary">Library</span></a>
-    </div>
-    <header class="section-head">
-      <h3 data-i18n="tourTitle">Twelve chapters of the tour</h3>
-      <p data-i18n="tourIntro">Each chapter is a scene from the two-minute video. Choose one to see it, then play the video from there.</p>
-    </header>
-    <div class="tour-grid">
-      <ol class="chapters" data-chapters role="tablist" aria-orientation="vertical" aria-labelledby="tourTitle"></ol>
-      <div class="chapter-stage" data-chapter-stage role="tabpanel" tabindex="0">
-        <picture class="chapter-pic">
-          <source data-chapter-still type="image/avif">
-          <img data-chapter-img alt="" width="1440" height="810" decoding="async">
-        </picture>
-        <button class="preview-switch" type="button" data-motion aria-pressed="false" data-i18n="motion">Animated preview (EN)</button>
-        <div class="chapter-copy">
-          <h3 data-chapter-title></h3>
-          <p data-chapter-text></p>
-          <p class="chapter-more" data-chapter-more></p>
-          <button class="btn btn--ghost btn--small" type="button" data-chapter-play>
-            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M8 5.5v13l11-6.5z"/></svg>
-            <span data-chapter-play-label></span>
-          </button>
-        </div>
-      </div>
-    </div>
+    <ol class="chapters" data-chapters></ol>
+    <p class="chapter-now" data-chapter-now aria-live="polite"></p>
   </div>
 </section>
 
 <!-- ============================================================ skins -->
 <section class="section skins" id="skins" aria-labelledby="skinsTitle">
   <div class="wrap skins-wrap">
-    <div>
-      <h2 id="skinsTitle" data-i18n="skinsTitle">Ten skins, in the app and on this page</h2>
-      <p data-i18n="skinsIntro">These are Nava's own colors. Pick one and this page wears it. The tenth skin follows your Windows accent color and light or dark mode.</p>
+    <div class="skins-copy">
+      <h2 id="skinsTitle" data-i18n="skinsTitle">Eleven skins, in the app and on this page</h2>
+      <p data-i18n="skinsIntro">Choose one and this page wears it too. The eleventh follows the accent color and the light or dark mode of your Windows.</p>
+      <div class="skin-row" data-skins role="radiogroup" aria-labelledby="skinsTitle"></div>
     </div>
-    <div class="skin-row" data-skins role="radiogroup" aria-labelledby="skinsTitle"></div>
+    <div class="skin-stage" data-tilt><img data-skin-shot src="img/app/en/home-moon.avif" width="1600" height="907" loading="lazy" alt="Nava’s home page in the chosen skin" data-i18n-attr="alt:skinAlt"></div>
   </div>
 </section>
 
@@ -416,10 +423,13 @@
   </div>
 </section>
 
+</div>
+
 <!-- ============================================================ download -->
-<section class="section download" id="download" aria-labelledby="downloadTitle">
+<section class="section download" id="download" data-scene="end" aria-labelledby="downloadTitle">
   <div class="wrap">
-    <header class="section-head">
+    <div class="mark-spot mark-spot--end" aria-hidden="true"><img src="img/mark.avif" width="720" height="720" loading="lazy" alt=""></div>
+    <header class="section-head section-head--middle">
       <h2 id="downloadTitle" data-i18n="downloadTitle">Get Nava Player</h2>
       <p data-release-line data-i18n="releaseFallback">Version 2.4.1 for Windows 10 and 11, 64-bit.</p>
     </header>
@@ -469,6 +479,7 @@
 </section>
 
 <!-- ============================================================ faq -->
+<div class="ground">
 <section class="section faq" id="faq" aria-labelledby="faqTitle">
   <div class="wrap faq-wrap">
     <div class="faq-side">
@@ -487,9 +498,11 @@
       <details name="faq"><summary data-i18n="q4">Will my settings survive an update?</summary><p data-i18n="a4">Yes. Updates keep your settings, history and library. Since 2.2.0, if a saved file can't be read, Nava keeps a backup copy, tells you once, and goes on saving your changes.</p></details>
       <details name="faq"><summary data-i18n="q5">How do I update?</summary><p data-i18n="a5">Open Settings, then About, and choose Check for Nava updates. Install update downloads the new version, checks it against the SHA-256 published on GitHub, then updates and reopens Nava.</p></details>
       <details name="faq"><summary data-i18n="q6">Does it work on older PCs?</summary><p data-i18n="a6">Yes. Nava watches how long each frame takes and turns picture filters down step by step before playback would stutter. Hardware decoding covers H.264, HEVC and AV1 up to 8K where your GPU supports it.</p></details>
+      <details name="faq"><summary data-i18n="q7">How do I keep live TV at its highest quality?</summary><p data-i18n="a7">Press Q and choose Highest quality. Nava remembers it across channels and restarts. If your connection slows down, playback may pause; choose Auto to let Nava lower the resolution again. A change shows after the buffered video has played, so a shorter buffer reacts faster and a longer one is steadier.</p></details>
     </div>
   </div>
 </section>
+</div>
 </main>
 
 <footer class="foot">

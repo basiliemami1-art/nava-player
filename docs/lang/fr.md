@@ -5,9 +5,9 @@
 <h1 dir="ltr">Nava Player — Regardez vos films dans votre langue</h1>
 <p dir="ltr">Traduisez les sous-titres en direct dans l’une des 20 langues proposées, écoutez la traduction et restaurez l’image de vos anciens films.</p>
 
-<p align="center"><strong><a href="https://github.com/basiliemami1-art/nava-player/releases/download/v2.4.1/NavaPlayer-Setup-2.4.1.exe">Installer sous Windows (.exe)</a> · <a href="https://github.com/basiliemami1-art/nava-player/releases/download/v2.4.1/NavaPlayer-Portable-2.4.1.zip">Version portable (.zip)</a></strong><br>Windows 10 (1809+) / 11 · x64 · GPL-3.0</p>
+<p align="center"><strong><a href="https://github.com/basiliemami1-art/nava-player/releases/download/v2.5.0/NavaPlayer-Setup-2.5.0.exe">Installer sous Windows (.exe)</a> · <a href="https://github.com/basiliemami1-art/nava-player/releases/download/v2.5.0/NavaPlayer-Portable-2.5.0.zip">Version portable (.zip)</a></strong><br>Windows 10 (1809+) / 11 · x64 · GPL-3.0</p>
 
-<p align="center"><a href="../../README.md#-see-it-in-two-minutes">Voir la vidéo</a> · <a href="../../README.md#code-signing-policy">Vérifier le fichier</a> · <a href="../FEATURES.md">Guide des fonctions</a></p>
+<p align="center"><a href="../../README.md#nava-in-77-seconds">Voir la vidéo</a> · <a href="../../README.md#code-signing-policy">Vérifier le fichier</a> · <a href="../FEATURES.md">Guide des fonctions</a></p>
 
 <h2 dir="ltr">Premiers pas</h2>
 <p dir="ltr">Lancez le programme d’installation ou décompressez toute l’archive ZIP et ouvrez <code dir="ltr">NavaPlayer.exe</code>. Au premier démarrage, choisissez l’interface en anglais ou en persan et les services en ligne à activer. Recherchez les mises à jour dans Settings → About.</p>

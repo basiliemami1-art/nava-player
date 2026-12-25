@@ -5,9 +5,9 @@
 <h1 dir="rtl">نافا بلاير — شاهد الأفلام بلغتك</h1>
 <p dir="rtl">ترجم الترجمة النصية أثناء المشاهدة إلى واحدة من ٢٠ لغة، واستمع إلى الحوار المترجم وحسّن صورة الأفلام القديمة.</p>
 
-<p align="center"><strong><a href="https://github.com/basiliemami1-art/nava-player/releases/download/v2.4.1/NavaPlayer-Setup-2.4.1.exe">تثبيت على ويندوز (.exe)</a> · <a href="https://github.com/basiliemami1-art/nava-player/releases/download/v2.4.1/NavaPlayer-Portable-2.4.1.zip">نسخة محمولة (.zip)</a></strong><br>Windows 10 (1809+) / 11 · x64 · GPL-3.0</p>
+<p align="center"><strong><a href="https://github.com/basiliemami1-art/nava-player/releases/download/v2.5.0/NavaPlayer-Setup-2.5.0.exe">تثبيت على ويندوز (.exe)</a> · <a href="https://github.com/basiliemami1-art/nava-player/releases/download/v2.5.0/NavaPlayer-Portable-2.5.0.zip">نسخة محمولة (.zip)</a></strong><br>Windows 10 (1809+) / 11 · x64 · GPL-3.0</p>
 
-<p align="center"><a href="../../README.md#-see-it-in-two-minutes">شاهد العرض</a> · <a href="../../README.md#code-signing-policy">التحقق من التنزيل</a> · <a href="../FEATURES.md">دليل الميزات</a></p>
+<p align="center"><a href="../../README.md#nava-in-77-seconds">شاهد العرض</a> · <a href="../../README.md#code-signing-policy">التحقق من التنزيل</a> · <a href="../FEATURES.md">دليل الميزات</a></p>
 
 <h2 dir="rtl">البدء</h2>
 <p dir="rtl">شغّل برنامج التثبيت أو فكّ ضغط الأرشيف بالكامل وشغّل <code dir="ltr">NavaPlayer.exe</code>. عند التشغيل الأول، اختر واجهة إنجليزية أو فارسية وحدّد الخدمات التي تريد تفعيلها عبر الإنترنت. تحقّق من التحديثات في قسم «حول» ضمن الإعدادات.</p>

@@ -1,27 +1,33 @@
 <p align="center"><strong>English</strong> · <a href="docs/lang/fa.md">فارسی</a> · <a href="docs/lang/ar.md">العربية</a> · <a href="docs/lang/es.md">Español</a> · <a href="docs/lang/fr.md">Français</a> · <a href="docs/lang/de.md">Deutsch</a> · <a href="docs/lang/zh.md">简体中文</a> · <a href="docs/lang/ja.md">日本語</a></p>
 
-![Nava Player — Watch without language barriers. A bilingual subtitle illustration.](docs/images/aurora.jpg)
+<p align="center">
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/aurora.jpg">
+  <source type="image/avif" srcset="docs/images/header.avif">
+  <img src="docs/images/aurora.jpg" alt="Watch any film in your language: Nava's mark sends rings of light, with a subtitle that changes language" width="100%">
+</picture>
+</p>
 
 <h1 align="center">Nava Player: a Windows media player that translates subtitles</h1>
 
 <p align="center"><strong>Free and open source. Watch films, YouTube and IPTV with real-time subtitle translation into 20 languages, dual subtitles and AI voice-over. Built on mpv.</strong></p>
 
 <p align="center">
-<a href="https://github.com/basiliemami1-art/nava-player/releases/download/v2.4.1/NavaPlayer-Setup-2.4.1.exe"><img width="242" src="docs/images/setup.svg" alt="Download Windows installer (.exe)"></a> &nbsp;
-<a href="https://github.com/basiliemami1-art/nava-player/releases/download/v2.4.1/NavaPlayer-Portable-2.4.1.zip"><img width="242" src="docs/images/portable.svg" alt="Download portable archive (.zip)"></a>
+<a href="https://github.com/basiliemami1-art/nava-player/releases/download/v2.5.0/NavaPlayer-Setup-2.5.0.exe"><img width="242" src="docs/images/setup.svg" alt="Download Windows installer (.exe)"></a> &nbsp;
+<a href="https://github.com/basiliemami1-art/nava-player/releases/download/v2.5.0/NavaPlayer-Portable-2.5.0.zip"><img width="242" src="docs/images/portable.svg" alt="Download portable archive (.zip)"></a>
 </p>
 
 <p align="center">Windows 10 (1809+) or 11 · x64 · .NET included · Free · No ads · No account required<br><sub><a href="#code-signing-policy">Verify your download</a> · <a href="https://github.com/basiliemami1-art/nava-player/releases/latest">Latest release</a></sub></p>
 
 <p align="center">
-<a href="https://github.com/basiliemami1-art/nava-player/releases/latest"><img src="https://img.shields.io/github/v/release/basiliemami1-art/nava-player?label=release&amp;color=5344bd" alt="Latest release"></a>
+<a href="https://github.com/basiliemami1-art/nava-player/releases/latest"><img src="https://img.shields.io/github/v/release/basiliemami1-art/nava-player?label=release&amp;color=2F5BD0" alt="Latest release"></a>
 <a href="https://github.com/basiliemami1-art/nava-player/actions/workflows/build.yml"><img src="https://img.shields.io/github/actions/workflow/status/basiliemami1-art/nava-player/build.yml?branch=main&amp;label=build" alt="Build status"></a>
 <a href="#code-signing-policy"><img src="https://img.shields.io/badge/Unsigned-895000" alt="Unsigned"></a>
-<a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-5344bd" alt="GPL version 3"></a>
-<a href="https://github.com/basiliemami1-art/nava-player/releases"><img src="https://img.shields.io/github/downloads/basiliemami1-art/nava-player/total?label=downloads&amp;color=146885" alt="Total release asset downloads"></a>
+<a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-2F5BD0" alt="GPL version 3"></a>
+<a href="https://github.com/basiliemami1-art/nava-player/releases"><img src="https://img.shields.io/github/downloads/basiliemami1-art/nava-player/total?label=downloads&amp;color=12806F" alt="Total release asset downloads"></a>
 </p>
 
-<p align="center"><a href="https://basiliemami1-art.github.io/nava-player/"><strong>Website</strong></a> · <a href="#-see-it-in-two-minutes">Watch the tour</a> · <a href="#picture-enhancement">Real footage</a> · <a href="#highlights">Highlights</a> · <a href="#install">Get started</a> · <a href="#privacy">Privacy</a> · <a href="#faq">FAQ</a> · <a href="#build-from-source">Developers</a></p>
+<p align="center"><a href="https://basiliemami1-art.github.io/nava-player/"><strong>Website</strong></a> · <a href="#nava-in-77-seconds">Watch the film</a> · <a href="#picture-enhancement">Before and after</a> · <a href="#highlights">Highlights</a> · <a href="#install">Get started</a> · <a href="#privacy">Privacy</a> · <a href="#faq">FAQ</a> · <a href="#build-from-source">Developers</a></p>
 
 <table>
 <tr>
@@ -31,13 +37,13 @@
 </tr>
 </table>
 
-## ▶ See it in two minutes
+## Nava in 77 seconds
 
-https://github.com/user-attachments/assets/db6174d2-5510-4ae2-b582-d0cd3b7097f1
+https://github.com/user-attachments/assets/9964fe32-7560-4915-9c73-0bdd7e9b0454
 
-<p align="center"><sub>Nava Player 2.2.0 · English captions · Original instrumental score<br>App screenshots, illustrated demos and a generated short film</sub></p>
+<p align="center"><sub>Every screen is the real app, version 2.5.0. The films in it are our own renders and the score is original.<br><a href="https://basiliemami1-art.github.io/nava-player/#tour">Watch in full quality, with chapters</a> · <a href="https://basiliemami1-art.github.io/nava-player/fa/#tour">نسخهٔ فارسی</a></sub></p>
 
-**New in [2.4.1](https://github.com/basiliemami1-art/nava-player/releases/tag/v2.4.1)** · Online films keep playing on sites that limit each connection, live TV has automatic, highest or fixed quality and recovers after an outage, and picture profiles come with a live monitor. [Changelog](CHANGELOG.md)
+**New in [2.5.0](https://github.com/basiliemami1-art/nava-player/releases/tag/v2.5.0)** · A new look that takes its light from the film you watched last, a new icon, a library that opens with posters, and text that stays easy to read in all eleven skins. [Changelog](CHANGELOG.md)
 
 <a id="-highlights"></a>
 
@@ -47,7 +53,7 @@ https://github.com/user-attachments/assets/db6174d2-5510-4ae2-b582-d0cd3b7097f1
 | --- | --- |
 | [Subtitles](#smart-subtitles) | Use bilingual subtitles for language learning. Click a word to see its meaning. |
 | [Voice and AI](#voice-and-assistant) | Hear translated dialogue or catch up on a scene. |
-| [Picture](#picture-enhancement) | Compare live upscaling on a real waterfall and a NASA photograph. |
+| [Picture](#picture-enhancement) | See an old, noisy film with the picture tools off and on. |
 | [Audio](#audio-and-music) | Bring out dialogue and soften loud scenes at night. |
 | [Library](#library-and-remote) | Spot missing episodes and resume after renaming a file. |
 | [Streaming](#streaming-and-live-tv) | Open a link, watch YouTube or set a live TV reminder. |
@@ -56,7 +62,7 @@ https://github.com/user-attachments/assets/db6174d2-5510-4ae2-b582-d0cd3b7097f1
 
 ### Smart subtitles
 
-<picture><source type="image/avif" srcset="site/img/chapters/en-captions.avif"><img src="docs/tour/captions.jpg" alt="Example of original and translated subtitles below a moonlit scene" width="100%"></picture>
+<picture><source type="image/avif" srcset="site/img/chapters/en-captions.avif"><img src="docs/tour/captions.jpg" alt="A Spanish line and its translation over a moonlit harbor" width="100%"></picture>
 
 Load a subtitle file, use an embedded track or search online. With translation enabled, choose **Instant**, **Gemini** or **Google Translate**. No captions? Enable automatic subtitle generation with Groq Whisper or Gemini.
 
@@ -66,7 +72,7 @@ English, Persian, Arabic, Spanish, French, German, Italian, Portuguese, Russian,
 
 Sync to speech, correct two timing points, fix text, export both languages or burn captions into a copy. The **interface** is available in English and Persian.
 
-<picture><source type="image/avif" srcset="site/img/chapters/en-languages.avif"><img src="docs/tour/languages.jpg" alt="Translation targets and a Persian example" width="100%"></picture>
+<picture><source type="image/avif" srcset="site/img/chapters/en-languages.avif"><img src="docs/tour/languages.jpg" alt="The same line in twenty languages around the mark" width="100%"></picture>
 
 </details>
 
@@ -76,31 +82,21 @@ AI voice-over uses Microsoft neural voices to read translated subtitles while th
 
 <details><summary>See voice-over and scene questions</summary>
 
-<picture><source type="image/avif" srcset="site/img/chapters/en-voice.avif"><img src="docs/tour/voice.jpg" alt="Original sound and translated voice levels" width="100%"></picture>
+<picture><source type="image/avif" srcset="site/img/chapters/en-voice.avif"><img src="docs/tour/voice.jpg" alt="Voice-over: sound waves beside the film" width="100%"></picture>
 
-<picture><source type="image/avif" srcset="site/img/chapters/en-assistant.avif"><img src="docs/tour/assistant.jpg" alt="Recap using the current playback position" width="100%"></picture>
+<picture><source type="image/avif" srcset="site/img/chapters/en-assistant.avif"><img src="docs/tour/assistant.jpg" alt="The assistant beside the film, answering up to the current minute" width="100%"></picture>
 
 </details>
 
 ### Picture enhancement
 
-**Bridalveil Fall, Yosemite** · The same 480p video plays twice in Nava Player 2.2.0. Compare the rock face beside the waterfall. Live upscaling is **off on the left** and **on on the right**.
-
 <picture>
-  <source media="(prefers-reduced-motion: reduce)" srcset="site/media/comparison/waterfall.webp">
-  <source type="image/avif" srcset="site/media/comparison/preview.avif">
-  <img src="site/media/comparison/waterfall.webp" alt="Play the matched waterfall crops with live upscaling off on the left and on on the right" width="100%">
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/before-after.jpg">
+  <source type="image/avif" srcset="docs/images/before-after.avif">
+  <img src="docs/images/before-after.jpg" alt="A light moves across one frame of an old film: noisy and blocky on the left, clean and sharp on the right" width="100%">
 </picture>
 
-**[▶ Play the 1080p comparison · 6.8 seconds](https://basiliemami1-art.github.io/nava-player/media/comparison/yosemite.mp4)** · [Inspect the still](site/media/comparison/waterfall.webp)
-
-<sub>[Original footage](https://commons.wikimedia.org/wiki/File:Bridalveil_Falls_from_Valley_View_Yosemite_CA_2023-07-13_18-05-30_1.webm) by G. Edward Johnson · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) · Cropped, upscaled, paired and encoded without audio.</sub>
-
-**Earthrise** · Look at the cloud edges. We played a 600 × 480 copy of the Apollo 8 photograph as a still video frame using the same two settings.
-
-![NASA Earthrise detail with Nava live upscaling off and on](site/media/comparison/earthrise.webp)
-
-<sub>[Original photograph](https://commons.wikimedia.org/wiki/File:Earth-moon.jpg) by Bill Anders, Apollo 8 / NASA · [Capture settings and sources](docs/CAPTURE.md)</sub>
+The same paused frame of a 360p film, as Nava 2.5.0 draws it: picture tools **off on the left**, **on on the right**. The scene is our own render, made small and worn on purpose. [Move the light yourself](https://basiliemami1-art.github.io/nava-player/#picture) · [How it was captured](docs/CAPTURE.md)
 
 Use video restoration to reduce grain and revive faded colors. Compare video upscaling on the same frame before saving a preset. Availability and speed depend on your hardware and drivers.
 
@@ -114,7 +110,7 @@ Use video restoration to reduce grain and revive faded colors. Compare video ups
 | Older transfers | Deblocking, black bar removal, interlace and telecine detection |
 | High resolution | HEVC and AV1 hardware decoding, HDR and smooth motion where supported |
 
-[Inspect the waterfall frame](site/media/comparison/waterfall.webp) · [Picture settings](docs/images/picture.jpg)
+[Picture settings](docs/images/picture.jpg)
 
 </details>
 
@@ -128,7 +124,7 @@ Browse seasons, find missing episodes and pick up where you left off. Scan the Q
 
 <details><summary>Explore the library and phone controls</summary>
 
-<picture><source type="image/avif" srcset="site/img/chapters/en-library.avif"><img src="docs/tour/library.jpg" alt="Episode list with a gap in the season" width="100%"></picture>
+<picture><source type="image/avif" srcset="site/img/chapters/en-library.avif"><img src="docs/tour/library.jpg" alt="Home and posters in the light of the film" width="100%"></picture>
 
 <picture><source type="image/avif" srcset="site/img/chapters/en-remote.avif"><img src="docs/tour/remote.jpg" alt="Phone remote beside the player" width="100%"></picture>
 
@@ -142,11 +138,11 @@ Translate YouTube subtitles as you watch, open supported links via yt-dlp or pla
 
 [Quick search](docs/images/quick-search.jpg) · [Subtitle tools](docs/images/subtitle-tools.jpg) · [All features](docs/FEATURES.md)
 
-<details><summary>View the interface and ten skins</summary>
+<details><summary>View the interface and eleven skins</summary>
 
 ![Bilingual subtitles in the Windows app](docs/images/smart-subtitles.jpg)
 
-<picture><source type="image/avif" srcset="site/img/chapters/en-themes.avif"><img src="docs/tour/themes.jpg" alt="Examples of themes and interface languages" width="100%"></picture>
+<picture><source type="image/avif" srcset="site/img/chapters/en-themes.avif"><img src="docs/tour/themes.jpg" alt="The skins side by side" width="100%"></picture>
 
 ![Skin and language settings](docs/images/skins-and-language.jpg)
 
@@ -154,7 +150,7 @@ Translate YouTube subtitles as you watch, open supported links via yt-dlp or pla
 
 ## Install
 
-1. Choose the [installer](https://github.com/basiliemami1-art/nava-player/releases/download/v2.4.1/NavaPlayer-Setup-2.4.1.exe) for a per-user installation or extract the entire [portable ZIP](https://github.com/basiliemami1-art/nava-player/releases/download/v2.4.1/NavaPlayer-Portable-2.4.1.zip) and run `NavaPlayer.exe`. [Verify your download](#code-signing-policy).
+1. Choose the [installer](https://github.com/basiliemami1-art/nava-player/releases/download/v2.5.0/NavaPlayer-Setup-2.5.0.exe) for a per-user installation or extract the entire [portable ZIP](https://github.com/basiliemami1-art/nava-player/releases/download/v2.5.0/NavaPlayer-Portable-2.5.0.zip) and run `NavaPlayer.exe`. [Verify your download](#code-signing-policy).
 2. Choose English or Persian at first launch. Leave online features off for local viewing. YouTube uses Microsoft Edge WebView2.
 3. Open a film and choose a subtitle track. For live translation, enable a translation service and select your target language.
 
@@ -193,7 +189,7 @@ Playing a local file does not require uploading it. Online tools can transmit su
 
 <details><summary>Why might Windows warn about the installer?</summary>
 
-Version 2.4.1 is unsigned. See the [SmartScreen and verification guide](#code-signing-policy) before opening the installer.
+Version 2.5.0 is unsigned. See the [SmartScreen and verification guide](#code-signing-policy) before opening the installer.
 
 </details>
 
@@ -201,9 +197,9 @@ Version 2.4.1 is unsigned. See the [SmartScreen and verification guide](#code-si
 
 Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org), starting with the first release after SignPath Foundation accepts the project. Until then releases are unsigned.
 
-**Nava Player 2.4.1 is unsigned.** **Windows SmartScreen** may flag this unsigned build. Download from this repository and compare the SHA-256 with the release checksum. Only if it matches and you trust the source, choose **More info → Run anyway** if Windows offers it. If verification fails, do not run the file.
+**Nava Player 2.5.0 is unsigned.** **Windows SmartScreen** may flag this unsigned build. Download from this repository and compare the SHA-256 with the release checksum. Only if it matches and you trust the source, choose **More info → Run anyway** if Windows offers it. If verification fails, do not run the file.
 
-[Checksums for 2.4.1](https://github.com/basiliemami1-art/nava-player/releases/download/v2.4.1/SHA256SUMS-2.4.1.txt)
+[Checksums for 2.5.0](https://github.com/basiliemami1-art/nava-player/releases/download/v2.5.0/SHA256SUMS-2.5.0.txt)
 
 [Release notes and SHA-256 files](https://github.com/basiliemami1-art/nava-player/releases/latest) · [Build attestations](https://github.com/basiliemami1-art/nava-player/attestations)
 
@@ -212,8 +208,8 @@ Free code signing provided by [SignPath.io](https://about.signpath.io), certific
 In PowerShell, replace the example name with your downloaded file. Compare the result with the matching entry in the release checksum file. With GitHub CLI installed, verify the build attestation too.
 
 ```powershell
-Get-FileHash .\NavaPlayer-Setup-2.4.1.exe -Algorithm SHA256
-gh attestation verify .\NavaPlayer-Setup-2.4.1.exe --repo basiliemami1-art/nava-player
+Get-FileHash .\NavaPlayer-Setup-2.5.0.exe -Algorithm SHA256
+gh attestation verify .\NavaPlayer-Setup-2.5.0.exe --repo basiliemami1-art/nava-player
 ```
 
 A matching checksum checks file integrity. It does not establish the publisher’s identity.
@@ -240,8 +236,8 @@ YouTube, Gemini and Google Translate are services of Google LLC; NVIDIA RTX Vide
 ---
 
 <p align="center">
-<a href="https://github.com/basiliemami1-art/nava-player/releases/download/v2.4.1/NavaPlayer-Setup-2.4.1.exe"><img width="242" src="docs/images/setup.svg" alt="Download Windows installer (.exe)"></a> &nbsp;
-<a href="https://github.com/basiliemami1-art/nava-player/releases/download/v2.4.1/NavaPlayer-Portable-2.4.1.zip"><img width="242" src="docs/images/portable.svg" alt="Download portable archive (.zip)"></a>
+<a href="https://github.com/basiliemami1-art/nava-player/releases/download/v2.5.0/NavaPlayer-Setup-2.5.0.exe"><img width="242" src="docs/images/setup.svg" alt="Download Windows installer (.exe)"></a> &nbsp;
+<a href="https://github.com/basiliemami1-art/nava-player/releases/download/v2.5.0/NavaPlayer-Portable-2.5.0.zip"><img width="242" src="docs/images/portable.svg" alt="Download portable archive (.zip)"></a>
 </p>
 
 <p align="center"><a href="https://github.com/basiliemami1-art/nava-player/issues/new">Report a problem</a> · <a href="https://github.com/basiliemami1-art/nava-player/releases">All releases</a> · <a href="#highlights">Back to highlights</a></p>

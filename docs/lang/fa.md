@@ -5,9 +5,9 @@
 <h1 dir="rtl">نوا پلیر — فیلم را به زبان خودتان ببینید</h1>
 <p dir="rtl">زیرنویس را هنگام پخش به یکی از ۲۰ زبان ترجمه کنید، ترجمه را بشنوید و کیفیت فیلم‌های قدیمی را بهتر کنید.</p>
 
-<p align="center"><strong><a href="https://github.com/basiliemami1-art/nava-player/releases/download/v2.4.1/NavaPlayer-Setup-2.4.1.exe">نصب در ویندوز (.exe)</a> · <a href="https://github.com/basiliemami1-art/nava-player/releases/download/v2.4.1/NavaPlayer-Portable-2.4.1.zip">نسخهٔ قابل‌حمل (.zip)</a></strong><br>Windows 10 (1809+) / 11 · x64 · GPL-3.0</p>
+<p align="center"><strong><a href="https://github.com/basiliemami1-art/nava-player/releases/download/v2.5.0/NavaPlayer-Setup-2.5.0.exe">نصب در ویندوز (.exe)</a> · <a href="https://github.com/basiliemami1-art/nava-player/releases/download/v2.5.0/NavaPlayer-Portable-2.5.0.zip">نسخهٔ قابل‌حمل (.zip)</a></strong><br>Windows 10 (1809+) / 11 · x64 · GPL-3.0</p>
 
-<p align="center"><a href="https://basiliemami1-art.github.io/nava-player/fa/"><strong>وب‌سایت نوا</strong></a> · <a href="../../README.md#-see-it-in-two-minutes">تماشای معرفی</a> · <a href="../../README.md#code-signing-policy">بررسی اصالت فایل</a> · <a href="../FEATURES.md">راهنمای امکانات</a></p>
+<p align="center"><a href="https://basiliemami1-art.github.io/nava-player/fa/"><strong>وب‌سایت نوا</strong></a> · <a href="../../README.md#nava-in-77-seconds">تماشای معرفی</a> · <a href="../../README.md#code-signing-policy">بررسی اصالت فایل</a> · <a href="../FEATURES.md">راهنمای امکانات</a></p>
 
 <h2 dir="rtl">شروع کار</h2>
 <p dir="rtl">برای نصب شخصی، فایل نصبی را اجرا کنید. برای نسخهٔ قابل‌حمل، همهٔ فایل‌ها را از حالت فشرده خارج کنید و <code dir="ltr">NavaPlayer.exe</code> را اجرا کنید. در نخستین اجرا، رابط فارسی یا انگلیسی و خدمات آنلاین دلخواهتان را انتخاب کنید. به‌روزرسانی را در «تنظیمات ← درباره» بررسی کنید.</p>

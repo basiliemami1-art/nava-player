@@ -5,9 +5,9 @@
 <h1 dir="ltr">Nava Player — 用熟悉的语言看电影</h1>
 <p dir="ltr">播放时可将字幕实时翻译为 20 种语言中的一种，听取译文朗读，还能修复老电影的画面。</p>
 
-<p align="center"><strong><a href="https://github.com/basiliemami1-art/nava-player/releases/download/v2.4.1/NavaPlayer-Setup-2.4.1.exe">下载 Windows 安装程序 (.exe)</a> · <a href="https://github.com/basiliemami1-art/nava-player/releases/download/v2.4.1/NavaPlayer-Portable-2.4.1.zip">便携版 (.zip)</a></strong><br>Windows 10 (1809+) / 11 · x64 · GPL-3.0</p>
+<p align="center"><strong><a href="https://github.com/basiliemami1-art/nava-player/releases/download/v2.5.0/NavaPlayer-Setup-2.5.0.exe">下载 Windows 安装程序 (.exe)</a> · <a href="https://github.com/basiliemami1-art/nava-player/releases/download/v2.5.0/NavaPlayer-Portable-2.5.0.zip">便携版 (.zip)</a></strong><br>Windows 10 (1809+) / 11 · x64 · GPL-3.0</p>
 
-<p align="center"><a href="../../README.md#-see-it-in-two-minutes">观看演示</a> · <a href="../../README.md#code-signing-policy">验证下载文件</a> · <a href="../FEATURES.md">功能指南</a></p>
+<p align="center"><a href="../../README.md#nava-in-77-seconds">观看演示</a> · <a href="../../README.md#code-signing-policy">验证下载文件</a> · <a href="../FEATURES.md">功能指南</a></p>
 
 <h2 dir="ltr">快速上手</h2>
 <p dir="ltr">运行安装程序，或完整解压 ZIP 文件后打开 <code dir="ltr">NavaPlayer.exe</code>。首次启动时，选择英语或波斯语界面，再按需开启在线服务。 在 Settings → About 中检查更新。</p>

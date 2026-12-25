@@ -2,7 +2,7 @@
 // build-pages.mjs turns them into /guides/<slug>/ and /fa/guides/<slug>/. Button and menu names are the app's own.
 // {{home}} and {{media}} become links relative to the page.
 
-export const UPDATED = '2026-12-24';
+export const UPDATED = '2026-12-25';
 
 export const GUIDES = [
   {

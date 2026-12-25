@@ -5,21 +5,28 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Page not found · Nava Player</title>
 <meta name="robots" content="noindex">
+<meta name="theme-color" content="#070B16">
 <link rel="icon" href="/nava-player/favicon.ico">
 <style>
-  body { margin: 0; min-height: 100svh; display: grid; place-items: center; background: #08090E; color: #F3F5FA;
-         font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; text-align: center; }
-  main { padding: 2rem; display: grid; gap: 1rem; justify-items: center; }
-  .sub { display: inline-block; padding: .1em .5em .16em; border-radius: .3em; background: rgb(255 255 255 / .08); font-size: clamp(1.6rem, 4vw, 2.6rem); font-weight: 600; }
-  .orig { font-size: 1.05rem; color: #A4AABC; }
-  a { color: #22D3EE; }
+  @font-face { font-family: Vazirmatn; src: url("/nava-player/fonts/vazirmatn-latin-bold.woff") format("woff"); font-weight: 700; unicode-range: U+0020-024F, U+2010-202F; }
+  @font-face { font-family: Vazirmatn; src: url("/nava-player/fonts/vazirmatn-bold.woff") format("woff"); font-weight: 700; unicode-range: U+0600-06FF, U+200C-200F; }
+  body { margin: 0; min-height: 100svh; display: grid; place-items: center; background: #070B16; color: #F3F6FD; font-family: Vazirmatn, "Segoe UI", system-ui, sans-serif; text-align: center; }
+  main { padding: 2rem; display: grid; gap: .7rem; justify-items: center; }
+  img { width: min(60vw, 20rem); height: auto; }
+  p { margin: 0; }
+  .orig { font-size: 1.05rem; color: #C5E4FF; }
+  .sub { font-size: clamp(1.7rem, 5vw, 2.8rem); font-weight: 700; }
+  nav { display: flex; gap: 1.6rem; margin-top: 1.4rem; }
+  a { color: #9FE9E0; text-underline-offset: .3em; }
+  a:focus-visible { outline: 3px solid #5B8CFF; outline-offset: 4px; border-radius: 4px; }
 </style>
 </head>
 <body>
 <main>
+  <img src="/nava-player/img/mark.avif" width="720" height="720" alt="">
   <p class="orig" lang="fa" dir="rtl">این صفحه پیدا نشد.</p>
-  <p class="sub">This page isn't here.</p>
-  <p><a href="/nava-player/">Go to Nava Player</a> · <a href="/nava-player/fa/" lang="fa">صفحهٔ اصلی</a></p>
+  <p class="sub">This page isn’t here.</p>
+  <nav><a href="/nava-player/">Go to Nava Player</a><a href="/nava-player/fa/" lang="fa" dir="rtl">صفحهٔ اصلی</a></nav>
 </main>
 </body>
 </html>

@@ -5,9 +5,9 @@
 <h1 dir="ltr">Nava Player — 好きな言語で映画を楽しむ</h1>
 <p dir="ltr">再生しながら字幕を 20 言語のいずれかに翻訳できます。訳文の読み上げや古い映画の画質補正にも対応しています。</p>
 
-<p align="center"><strong><a href="https://github.com/basiliemami1-art/nava-player/releases/download/v2.4.1/NavaPlayer-Setup-2.4.1.exe">Windows 用インストーラー (.exe)</a> · <a href="https://github.com/basiliemami1-art/nava-player/releases/download/v2.4.1/NavaPlayer-Portable-2.4.1.zip">ポータブル版 (.zip)</a></strong><br>Windows 10 (1809+) / 11 · x64 · GPL-3.0</p>
+<p align="center"><strong><a href="https://github.com/basiliemami1-art/nava-player/releases/download/v2.5.0/NavaPlayer-Setup-2.5.0.exe">Windows 用インストーラー (.exe)</a> · <a href="https://github.com/basiliemami1-art/nava-player/releases/download/v2.5.0/NavaPlayer-Portable-2.5.0.zip">ポータブル版 (.zip)</a></strong><br>Windows 10 (1809+) / 11 · x64 · GPL-3.0</p>
 
-<p align="center"><a href="../../README.md#-see-it-in-two-minutes">紹介動画</a> · <a href="../../README.md#code-signing-policy">ファイルの検証</a> · <a href="../FEATURES.md">機能ガイド</a></p>
+<p align="center"><a href="../../README.md#nava-in-77-seconds">紹介動画</a> · <a href="../../README.md#code-signing-policy">ファイルの検証</a> · <a href="../FEATURES.md">機能ガイド</a></p>
 
 <h2 dir="ltr">はじめに</h2>
 <p dir="ltr">インストーラーを実行するか、ZIP をすべて展開して <code dir="ltr">NavaPlayer.exe</code> を開きます。初回起動時に表示言語（英語またはペルシャ語）と利用するオンラインサービスを選びます。 Settings → About から更新を確認できます。</p>

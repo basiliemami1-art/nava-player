@@ -1,4 +1,4 @@
-import { REPO, LANGS, HERO, CUES, DEMO_LENGTH, GLOSS, CHAPTERS, SKINS, KEYS, ONLINE, FA, UI } from './data.js';
+import { REPO, LANGS, HERO, CUES, DEMO_LENGTH, GLOSS, FILMS, CHAPTERS, SKINS, KEYS, ONLINE, FA, UI } from './data.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -12,34 +12,24 @@ const langInfo = (code) => LANGS.find((l) => l.code === code);
 const nf = () => new Intl.NumberFormat(lang === 'fa' ? 'fa-IR' : 'en-US');
 const digits = (s) => (lang === 'fa' ? String(s).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[d]) : String(s));
 const clock = (sec) => { const s = Math.max(0, Math.floor(sec)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
-/** Runs a DOM change as a view transition where the browser has them (and motion is welcome). */
-const transition = (fn) => {
-  if (!document.startViewTransition || reduceMotion.matches || document.hidden) return fn();
-  const vt = document.startViewTransition(fn);
-  // a transition that is skipped (another one started) still applies the change; nothing to report
-  for (const p of [vt.ready, vt.finished, vt.updateCallbackDone]) p.catch(() => {});
-  return vt;
-};
-
 /** A file of the site, wherever the page is (the Persian page is one folder down). */
 const asset = (path) => new URL(path, import.meta.url).href;
 
-/* ============================================================== language of the page */
+/* ============================================================== before and after */
 const wipe = $('[data-wipe]');
 const divider = $('[data-compare]');
 function compareFrame() {
   wipe.style.setProperty('--split', divider.value + '%');
-  divider.setAttribute('aria-valuetext', digits(divider.value) + '% ' + (lang === 'fa' ? FA.before : 'Original'));
+  divider.setAttribute('aria-valuetext', digits(divider.value) + '%');
 }
 divider.addEventListener('input', compareFrame);
-function selectScreen(name) {
-  const link = $('[data-tv-shot]');
-  const path = asset('media/images/' + name + '-240.jpg');
-  link.href = path;
-  $('img', link).src = path;
-  for (const button of $$('[data-screen]')) button.setAttribute('aria-pressed', String(button.dataset.screen === name));
-}
-for (const b of $$('[data-screen]')) b.addEventListener('click', () => selectScreen(b.dataset.screen));
+for (const b of $$('[data-sample]')) b.addEventListener('click', () => {
+  $('[data-wipe-before]').src = asset(`img/app/${b.dataset.sample}-before.avif`);
+  $('[data-wipe-after]').src = asset(`img/app/${b.dataset.sample}-after.avif`);
+  for (const o of $$('[data-sample]')) o.setAttribute('aria-pressed', String(o === b));
+});
+
+/* ============================================================== language of the page */
 $('[data-copy-download]').addEventListener('click', async (e) => {
   const button = e.currentTarget;
   const url = $('[data-dl-primary]').href;
@@ -105,7 +95,9 @@ const hero = {
       orig.lang = lang;
       for (const chip of $$('.chip')) chip.setAttribute('aria-checked', String(chip.dataset.code === code));
     };
-    animate ? transition(apply) : apply();
+    apply();
+    if (animate && !reduceMotion.matches) main.animate([{ opacity: 0, translate: '0 .35em' }, { opacity: 1, translate: '0 0' }], { duration: 380, easing: 'cubic-bezier(.2,.7,.2,1)' });
+    if (animate) stage?.pulse(0.55); // each new line sends light through the rings
   },
   next() {
     const i = this.order.indexOf(this.current);
@@ -154,8 +146,8 @@ $('[data-rail]').addEventListener('keydown', (e) => {
 });
 $('[data-rail-pause]').addEventListener('click', () => { hero.userChose = false; hero.setPaused(!hero.paused); });
 document.addEventListener('visibilitychange', () => hero.schedule());
-new IntersectionObserver(([e]) => { hero.visible = e.isIntersecting; hero.schedule(); $('.bar').classList.toggle('is-solid', !e.isIntersecting); },
-  { rootMargin: '-80px 0px 0px 0px', threshold: 0.35 }).observe($('.hero'));
+new IntersectionObserver(([e]) => { hero.visible = e.isIntersecting; hero.schedule(); },
+  { threshold: 0.2 }).observe($('.hero-inner'));
 
 /* ============================================================== demo player */
 const player = {
@@ -250,8 +242,10 @@ function speakCurrent() {
   speech.speak(u);
 }
 
-function setTime(t) {
+const clip = $('[data-clip]');
+function setTime(t, fromClip = false) {
   player.t = ((t % DEMO_LENGTH) + DEMO_LENGTH) % DEMO_LENGTH;
+  if (!fromClip && clip.readyState > 0) clip.currentTime = player.t;
   $('[data-time]').textContent = `00:${String(Math.floor(player.t)).padStart(2, '0')}`;
   $('[data-seek-fill]').style.inlineSize = `${(player.t / DEMO_LENGTH) * 100}%`;
   $('[data-seek]').setAttribute('aria-valuenow', String(Math.floor(player.t)));
@@ -259,12 +253,14 @@ function setTime(t) {
   renderPlayer();
   if (player.cue !== before && player.cue >= 0) speakCurrent();
 }
-// a 4 Hz clock is plenty for subtitles that change every few seconds
+// ten times a second is plenty for subtitles; when the clip can't play, a plain clock takes over
 function tick() {
-  const now = performance.now();
-  if (player.playing && player.visible && !document.hidden) {
-    const dt = player.last ? Math.min(0.5, (now - player.last) / 1000) : 0;
-    setTime(player.t + dt);
+  const now = performance.now(), run = player.playing && player.visible && !document.hidden;
+  if (run && clip.paused && !player.noClip) clip.play().catch(() => { player.noClip = true; });
+  if (!run && !clip.paused) clip.pause();
+  if (run) {
+    if (!clip.paused && clip.readyState > 1) setTime(clip.currentTime, true);
+    else if (player.noClip) setTime(player.t + (player.last ? Math.min(0.5, (now - player.last) / 1000) : 0), true);
   }
   player.last = now;
 }
@@ -333,86 +329,52 @@ player.el.addEventListener('keydown', (e) => {
 }, true);
 new IntersectionObserver(([e]) => { player.visible = e.isIntersecting; if (!e.isIntersecting) speech?.cancel(); }, { threshold: 0.4 }).observe(player.el);
 
-/* ============================================================== tour chapters and video */
-let chapter = 0;
+/* ============================================================== the film and its chapters */
+const video = $('[data-video-el]');
+let chapter = -1;
 function renderChapters() {
-  const list = $('[data-chapters]');
-  list.replaceChildren(...CHAPTERS.map((c, i) => {
-    const li = document.createElement('li');
-    const b = document.createElement('button');
-    b.type = 'button'; b.className = 'chapter'; b.id = `ch-${c.id}`;
-    b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(i === chapter)); b.tabIndex = i === chapter ? 0 : -1;
-    b.setAttribute('aria-controls', 'chapterStage');
-    const time = document.createElement('time'); time.dateTime = `PT${Math.floor(c.t)}S`; time.textContent = digits(clock(c.t));
+  $('[data-chapters]').replaceChildren(...CHAPTERS.map((c) => {
+    const li = document.createElement('li'), b = document.createElement('button');
+    b.type = 'button'; b.className = 'chapter'; b.dataset.openTour = String(c.t);
+    const still = new Image(480, 270); still.loading = 'lazy'; still.alt = ''; still.src = asset(`img/chapters/${lang}-${c.id}.avif`);
     const name = document.createElement('span'); name.textContent = c[lang][0];
-    b.append(time, name);
-    b.addEventListener('click', () => selectChapter(i, true));
-    li.append(b);
+    const time = document.createElement('time'); time.dateTime = `PT${Math.floor(c.t)}S`; time.textContent = digits(clock(c.t));
+    b.append(still, name, time); li.append(b);
     return li;
   }));
-  $('[data-chapter-stage]').id = 'chapterStage';
-  showChapter(chapter);
+  showChapter(0);
 }
 function showChapter(i) {
-  const c = CHAPTERS[i], [title, text, more] = c[lang];
-  const stage = $('[data-chapter-stage]');
-  stage.setAttribute('aria-labelledby', `ch-${c.id}`);
-  const motion = $('[data-motion]').getAttribute('aria-pressed') === 'true';
-  const still = $('[data-chapter-still]');
-  still.srcset = asset(`img/chapters/${lang}-${c.id}.avif`);
-  still.media = motion ? 'not all' : 'all';
-  $('[data-chapter-img]').src = asset(`media/tour/${c.id}.${motion ? 'webp' : 'jpg'}`);
-  $('[data-chapter-img]').alt = `${title}: ${text}`;
-  $('[data-chapter-title]').textContent = title;
-  $('[data-chapter-text]').textContent = text;
-  $('[data-chapter-more]').textContent = more;
-  $('[data-chapter-play-label]').textContent = ui().playFrom(digits(clock(c.t)));
-  $('[data-chapter-play]').dataset.openTour = String(c.t);
-}
-function selectChapter(i, focus) {
+  if (i === chapter) return;
   chapter = i;
-  $$('.chapter').forEach((b, j) => { b.setAttribute('aria-selected', String(j === i)); b.tabIndex = j === i ? 0 : -1; });
-  if (focus) $$('.chapter')[i].focus();
-  transition(() => showChapter(i));
+  $$('.chapter').forEach((b, j) => (j === i ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current')));
+  const [, text, more] = CHAPTERS[i][lang];
+  $('[data-chapter-now]').textContent = `${text} ${more}`;
 }
-$('[data-chapters]').addEventListener('keydown', (e) => {
-  const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
-  if (e.key === 'Home') { selectChapter(0, true); e.preventDefault(); }
-  else if (e.key === 'End') { selectChapter(CHAPTERS.length - 1, true); e.preventDefault(); }
-  else if (step) { selectChapter((chapter + step + CHAPTERS.length) % CHAPTERS.length, true); e.preventDefault(); }
-});
-$('[data-motion]').addEventListener('click', ({ currentTarget: button }) => {
-  button.setAttribute('aria-pressed', String(button.getAttribute('aria-pressed') !== 'true'));
-  showChapter(chapter);
-});
-
-const video = $('[data-video-el]');
+video.addEventListener('timeupdate', () => showChapter(Math.max(0, CHAPTERS.findLastIndex((c) => video.currentTime >= c.t - 0.05))));
 function syncTour() {
   const src = asset(`media/video/nava-tour-${lang}.mp4`);
-  if (video.src !== src) {
-    video.pause();
-    video.src = src;
-  }
+  if (video.src !== src) { video.pause(); video.src = src; }
 }
-video.addEventListener('play', () => setPlaying(false));
-// the poster (150 KB) loads only when the film comes near, not with the page
+video.addEventListener('play', () => { setPlaying(false); hero.setPaused(true); });
+// the poster loads only when the film comes near, not with the page
 new IntersectionObserver(([e], o) => {
   if (!e.isIntersecting) return;
   o.disconnect();
-  if (video.dataset.poster) video.poster = video.dataset.poster;
+  video.poster = asset(`media/video/poster-${lang}.jpg`);
 }, { rootMargin: '600px 0px' }).observe(video);
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-open-tour]');
   if (!b) return;
   video.currentTime = Number(b.dataset.openTour) || 0;
   video.focus({ preventScroll: true });
-  video.scrollIntoView({ block: 'center', behavior: reduceMotion.matches ? 'instant' : 'smooth' });
-  video.play().catch(() => { /* Native controls remain available. */ });
+  video.scrollIntoView({ block: 'center', behavior: 'instant' });
+  video.play().catch(() => { /* the browser's own controls remain */ });
 });
 
 /* ============================================================== skins */
 function renderSkins() {
-  const current = root.dataset.skin || 'midnight';
+  const current = root.dataset.skin || 'nava';
   for (const holder of $$('[data-skins]')) {
     holder.setAttribute('role', 'radiogroup');
     holder.replaceChildren(...SKINS.map((s) => {
@@ -428,11 +390,14 @@ function renderSkins() {
     }));
   }
 }
+const skinLight = (id) => { const s = SKINS.find((x) => x.id === id) ?? SKINS[0]; return id === 'nava' ? ['#35D6C5', '#4C7DFF'] : [s.a, s.b]; };
+const skinShot = $('[data-skin-shot]');
+function showSkin(id) { skinShot.src = asset(`img/app/${lang}/${id === 'nava' ? 'home-moon' : 'skin-' + id}.avif`); }
 function setSkin(id) {
-  transition(() => {
-    root.dataset.skin = id;
-    $$('.skin').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.skin === id)));
-  });
+  root.dataset.skin = id;
+  $$('.skin').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.skin === id)));
+  showSkin(id);
+  stage?.setAccents(skinLight(id));
   store.set('nava.skin', id);
   $('meta[name="theme-color"]').content = SKINS.find((s) => s.id === id).meta;
 }
@@ -469,6 +434,10 @@ document.addEventListener('keydown', (e) => {
   if (!li) return;
   if ([' ', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(key)) e.preventDefault();
   if (key === ' ' && e.target.closest('button, a, summary')) return;
+  hitKey(li);
+});
+$('[data-keyboard]').addEventListener('click', (e) => { const li = e.target.closest('.key'); if (li) hitKey(li); });
+function hitKey(li) {
   $$('.key.is-hit').forEach((x) => x.classList.remove('is-hit'));
   void li.offsetWidth;
   li.classList.add('is-hit');
@@ -477,7 +446,7 @@ document.addEventListener('keydown', (e) => {
   osd.classList.add('is-on');
   clearTimeout(osdTimer);
   osdTimer = setTimeout(() => { osd.classList.remove('is-on'); li.classList.remove('is-hit'); }, 1600);
-});
+}
 new IntersectionObserver(([e]) => { keysInView = e.isIntersecting; }, { threshold: 0.3 }).observe($('#keys'));
 
 /* ============================================================== privacy */
@@ -571,7 +540,7 @@ function renderRelease() {
     if (a.sha) { $('code', hash).textContent = a.sha; $('code', hash).title = a.sha; }
   }
   for (const link of $$('[data-setup-link]')) link.href = r.setup.url;
-  $('[data-version]').textContent = u.heroSize(v, megabytes(r.setup.size));
+  $('[data-version]').textContent = u.heroSize(v, megabytes(r.setup.size)) + '.';
   $('[data-verify-cmd]').textContent = `(Get-FileHash .\\${r.setup.name} -Algorithm SHA256).Hash`;
   $('[data-downloads]').textContent = r.downloads ? u.downloads(nf().format(r.downloads)) : '';
 }
@@ -594,11 +563,58 @@ for (const section of $$('section[id]')) {
 }
 $('#skinMenu').addEventListener('click', (e) => { if (e.target.closest('.skin')) e.currentTarget.hidePopover?.(); });
 
+/* ============================================================== the stage: 3D scenes behind the page */
+let stage = null;
+function showFilm(id) {
+  for (const b of $$('[data-film]')) b.setAttribute('aria-pressed', String(b.dataset.film === id));
+  $('[data-film-name]').textContent = FILMS[id][lang];
+}
+async function startStage() {
+  const flat = () => root.classList.remove('has-stage');
+  if (!root.classList.contains('has-stage')) return;
+  try {
+    const { createStage, pluck } = await import('./js/stage.js');
+    stage = createStage({
+      canvas: $('#stage'), rtl: lang === 'fa', still: false,
+      scenes: $$('[data-scene]').map((el) => ({ el, name: el.dataset.scene })),
+      picture: (name) => asset(`img/app/${lang}/${name}.avif`),
+    });
+    if (!stage) return flat();
+    stage.setAccents(skinLight(root.dataset.skin || 'nava'));
+    stage.grab($('[data-mark]'), pluck);
+    stage.onFilm(showFilm); showFilm('moon');
+    document.fonts.ready.then(() => stage.refresh());
+  } catch (e) { console.warn('3D scenes are off:', e); flat(); }
+}
+for (const b of $$('[data-film]')) b.addEventListener('click', () => {
+  if (stage) return stage.pick(b.dataset.film);
+  $('#room .view img').src = asset(`img/app/${lang}/home-${b.dataset.film}.avif`); // the plain page swaps the picture itself
+  showFilm(b.dataset.film);
+});
+
+/* the bar gets its own ground once the page has moved */
+const bar = $('.bar');
+const solid = () => bar.classList.toggle('is-solid', scrollY > 24);
+addEventListener('scroll', solid, { passive: true }); solid();
+
+/* the skin picture leans toward the pointer */
+if (!reduceMotion.matches && matchMedia('(pointer: fine)').matches) {
+  const tilt = $('[data-tilt]'), lean = lang === 'fa' ? 1 : -1;
+  tilt.addEventListener('pointermove', (e) => {
+    const r = tilt.getBoundingClientRect();
+    tilt.style.setProperty('--ry', `${lean * 9 + ((e.clientX - r.left) / r.width - 0.5) * 16}deg`);
+    tilt.style.setProperty('--rx', `${(0.5 - (e.clientY - r.top) / r.height) * 12}deg`);
+  });
+  tilt.addEventListener('pointerleave', () => { tilt.style.removeProperty('--ry'); tilt.style.removeProperty('--rx'); });
+}
+
 /* ============================================================== start */
 hero.current = lang;
 renderTargets();
 applyLanguage();
+showSkin(root.dataset.skin || 'nava');
 setPlaying(player.playing);
 if (reduceMotion.matches) hero.setPaused(true); else hero.schedule();
-setInterval(tick, 250);
+setInterval(tick, 100);
 loadRelease();
+startStage();
