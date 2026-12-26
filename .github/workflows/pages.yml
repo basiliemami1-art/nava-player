@@ -30,6 +30,8 @@ jobs:
           persist-credentials: false
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
       - name: Assemble the site
+        env:
+          NAVA_STATS_URL: ${{ vars.NAVA_STATS_URL }}
         shell: pwsh
         run: .github/scripts/build-site.ps1 -Out _site
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1

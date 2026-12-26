@@ -1,5 +1,11 @@
 blank_issues_enabled: false
 contact_links:
+  - name: Installation and guides
+    url: https://basiliemami1-art.github.io/nava-player/?utm_source=github#faq
+    about: Get help with translation, dual subtitles, video quality and IPTV.
+  - name: راهنمای فارسی نوا پلیر
+    url: https://basiliemami1-art.github.io/nava-player/fa/?utm_source=github#faq
+    about: پاسخ پرسش‌های رایج و راهنمای زیرنویس، تصویر و پخش زنده
   - name: Question or idea
     url: https://github.com/basiliemami1-art/nava-player/discussions
     about: Ask how something works, share an idea or show your setup.

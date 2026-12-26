@@ -438,7 +438,7 @@ body { background: none; } /* the canvas stands between the root's colour and th
 .hero-actions .btn { min-block-size: 56px; padding-inline: 1.5rem; font-weight: 700; }
 .hero .fine { margin-block-start: 1.1rem; color: #A9BBD9; }
 .copy-link { display: none; margin-block-start: .5rem; padding: .3rem 0; background: none; border: 0; color: #9FE9E0; text-decoration: underline; text-underline-offset: .3em; }
-@media (pointer: coarse) { .copy-link { display: inline-block; } }
+@media (pointer: coarse), (max-width: 640px) { .copy-link { display: inline-block; min-height:44px; } }
 
 .lamp { display: grid; justify-items: center; gap: 1.4rem; min-inline-size: 0; }
 .mark-spot { display: block; inline-size: min(68%, 58vh, 32rem); aspect-ratio: 1; padding: 0; border: 0; border-radius: 50%; background: none; color: inherit; touch-action: pan-y; user-select: none; }
@@ -617,3 +617,22 @@ html:not(.has-stage) .film-name, html:not(.js) .films { display: none; }
 .guide-foot {display:flex;flex-wrap:wrap;gap:.8rem 1.8rem}
 @media(max-width:460px){.guide-page .bar .tool--cta {display:inline-grid}}
 .guide-caption {color:var(--text2);font-size:.88rem;margin-block-start:.7rem}
+.stop-links {display:flex;gap:.25rem 1.4rem;flex-wrap:wrap}
+.try-panel .read-guide {margin:0;font-size:.95rem}
+.read-guide {display:block;width:fit-content;margin:1.3rem auto 0;color:var(--accent2);text-underline-offset:.25em}
+.crumbs {display:flex;align-items:baseline;gap:.65rem;flex-wrap:wrap;margin-block-end:1.25rem;color:var(--text2);font-size:.94rem}
+.crumbs a,.guide-check {color:var(--accent2);text-underline-offset:.24em}
+.guide-actions {display:flex;gap:.75rem;flex-wrap:wrap;margin-block-end:1rem}
+.guide-actions .btn {justify-content:center;white-space:normal;text-align:center}
+.guide-get .guide-check {font-size:.94rem}
+.guide h1,.guide h2 {text-wrap:balance;overflow-wrap:anywhere}
+.guide :is(p,li) {overflow-wrap:anywhere}
+.guide article h2 {scroll-margin-block-start:6rem}
+.guide-page .guide-shot {display:block}
+.site-counts {font-size:.88rem;color:var(--text2);padding-block:1rem;max-inline-size:68ch;line-height:1.8}
+.site-counts button {cursor:pointer;text-decoration:underline;text-underline-offset:.25em;color:var(--accent2);margin-inline-start:.5rem;min-height:32px}
+@media(max-width:540px) {
+  .guide-get {padding:1.15rem}
+  .guide-actions .btn {inline-size:100%}
+  .guide-page .bar {padding-inline:.75rem}
+}

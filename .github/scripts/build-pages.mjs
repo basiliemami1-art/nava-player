@@ -34,6 +34,36 @@ for (const kind of ['setup', 'zip']) {
 const versions = new Set([...home.matchAll(/releases\/download\/v([\d.]+)\//g)].map((m) => m[1]));
 if (versions.size !== 1) throw new Error(`index.html links to several versions: ${[...versions]}`);
 
+const version = [...versions][0];
+const files = Object.fromEntries(['setup', 'zip'].map((kind) => {
+  const url = home.match(new RegExp(`data-asset="${kind}" href="([^"]+)"`))?.[1];
+  const file = kind === 'setup' ? `NavaPlayer-Setup-${version}.exe` : `NavaPlayer-Portable-${version}.zip`;
+  if (url !== `https://github.com/basiliemami1-art/nava-player/releases/download/v${version}/${file}`) throw new Error('Invalid ' + kind);
+  return [kind, url];
+}));
+
+// Without a configured host the site sends no events. Only the local preview replaces the comment.
+const endpoint = process.env.NAVA_STATS_URL?.trim() || '';
+if (endpoint && !/^https:\/\/[a-z0-9.-]+\/collect$/.test(endpoint)) throw new Error('Expected https://host/collect for NAVA_STATS_URL');
+const counter = (root, slug) => endpoint
+  ? `<script defer src="${root}counts.js" data-endpoint="${endpoint}" data-page="${slug}"></script>`
+  : `<!--counter:${root}:${slug}-->`;
+const structured = (obj) => `<script type="application/ld+json">\n${JSON.stringify(obj, null, 2).replace(/</g, '\\u003c')}\n</script>`;
+function finishHome(html, lang) {
+  const isFa = lang === 'fa';
+  const tour = {
+    '@context': 'https://schema.org', '@type': 'VideoObject',
+    name: isFa ? 'معرفی نوا پلیر در ۷۷ ثانیه' : 'Nava Player in 77 seconds',
+    description: META[lang].short, inLanguage: lang,
+    thumbnailUrl: SITE + 'media/video/poster-' + lang + '.jpg',
+    contentUrl: SITE + 'media/video/nava-tour-' + lang + '.mp4',
+    uploadDate: '2026-12-25', duration: 'PT77S',
+  };
+  if (isFa) html = html.replace('vazirmatn-latin-black.woff', 'vazirmatn-black.woff')
+    .replace('Watch the film (MP4)', 'تماشای فیلم معرفی (MP4)');
+  return once(html, '</head>', `${structured(tour)}\n${counter(isFa ? '../' : '', 'home')}\n</head>`);
+}
+
 /* ------------------------------------------------------------------ the home page in Persian */
 const missing = [];
 const fa = (key) => FA[key] ?? (missing.push(key), '');
@@ -92,15 +122,16 @@ page = once(page, '<a class="tool tool--lang" id="langButton" href="../fa/" href
 page = once(page, '<a href="../fa/" lang="fa" dir="rtl" hreflang="fa">فارسی</a>', '<a href="../" lang="en" dir="ltr" hreflang="en">English</a>');
 // guides in the reader's language
 page = page.replaceAll('href="../guides/', 'href="guides/');
-save('fa', page);
+save('fa', finishHome(page, 'fa'));
+save('', finishHome(home, 'en'));
 
 /* ------------------------------------------------------------------ guides */
 const T = {
   en: { home: 'Nava Player', get: 'Download', other: 'فارسی', otherShort: 'فا', more: 'More guides', updated: 'Updated', skip: 'Skip to content',
-        ctaTitle: 'Get Nava Player', ctaText: 'Free and open source, for Windows 10 and 11. No ads, no account.', cta: 'Download for Windows', source: 'Source code on GitHub',
+        ctaTitle: 'Get Nava Player', ctaText: 'Free and open source, for Windows 10 and 11. No ads, no account.', cta: 'Download installer', zip: 'Portable ZIP', check: 'Verify files and see installation instructions', trail: 'Breadcrumbs', source: 'Source code on GitHub',
         issue: 'Report a problem', date: (d) => new Intl.DateTimeFormat('en-GB', { dateStyle: 'long', timeZone: 'UTC' }).format(d) },
   fa: { home: 'نوا پلیر', get: 'دانلود', other: 'English', otherShort: 'EN', more: 'راهنماهای دیگر', updated: 'به‌روزرسانی:', skip: 'رفتن به محتوا',
-        ctaTitle: 'دریافت نوا پلیر', ctaText: 'رایگان و متن‌باز، برای ویندوز ۱۰ و ۱۱. بدون تبلیغ و بدون حساب کاربری.', cta: 'دانلود برای ویندوز', source: 'کد منبع در گیت‌هاب',
+        ctaTitle: 'دریافت نوا پلیر', ctaText: 'رایگان و متن‌باز، برای ویندوز ۱۰ و ۱۱. بدون تبلیغ و بدون حساب کاربری.', cta: 'دانلود نسخهٔ نصبی', zip: 'نسخهٔ قابل‌حمل (ZIP)', check: 'بررسی اصالت فایل‌ها و راهنمای نصب', trail: 'مسیر صفحه', source: 'کد منبع در گیت‌هاب',
         issue: 'گزارش مشکل', date: (d) => new Intl.DateTimeFormat('fa-IR', { dateStyle: 'long', timeZone: 'UTC' }).format(d) },
 };
 const path = (lang, slug) => `${lang === 'fa' ? 'fa/' : ''}guides/${slug}/`;
@@ -109,11 +140,19 @@ for (const g of GUIDES) {
     const c = g[lang], t = T[lang], other = lang === 'fa' ? 'en' : 'fa';
     const root = lang === 'fa' ? '../../../' : '../../';      // the folder with style.css
     const homeUrl = '../../';                                  // the home page in this language
+    const updated = g.updated || UPDATED;
+    const crumbs = {
+      '@context': 'https://schema.org', '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: t.home, item: SITE + (lang === 'fa' ? 'fa/' : '') },
+        { '@type': 'ListItem', position: 2, name: c.nav, item: SITE + path(lang, g.slug) },
+      ],
+    };
     const body = c.body.replaceAll('{{home}}', homeUrl).trim();
     const image = `${SITE}media/images/${g.image.file}`;
     const data = {
       '@context': 'https://schema.org', '@type': 'TechArticle', headline: c.title, description: c.description, inLanguage: lang,
-      image, dateModified: UPDATED, mainEntityOfPage: SITE + path(lang, g.slug),
+      image, dateModified: updated, mainEntityOfPage: SITE + path(lang, g.slug),
       author: { '@type': 'Organization', name: 'Nava Player', url: SITE },
       about: { '@type': 'SoftwareApplication', name: 'Nava Player', operatingSystem: 'Windows 10, Windows 11', applicationCategory: 'MultimediaApplication',
         offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' } },
@@ -123,7 +162,8 @@ for (const g of GUIDES) {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>${esc(c.title)}</title>
+<title>${esc(c.title)} | ${t.home}</title>
+<meta name="robots" content="max-image-preview:large">
 <meta name="description" content="${esc(c.description)}">
 <meta name="color-scheme" content="dark light">
 <meta name="theme-color" content="#070B16">
@@ -135,6 +175,10 @@ for (const g of GUIDES) {
 <link rel="icon" type="image/png" href="${root}img/logo-64.png">
 <link rel="apple-touch-icon" href="${root}img/apple-touch-icon.png">
 <meta property="og:type" content="article">
+<meta property="og:locale" content="${lang === 'fa' ? 'fa_IR' : 'en_US'}">
+<meta property="og:locale:alternate" content="${lang === 'fa' ? 'en_US' : 'fa_IR'}">
+<meta property="article:modified_time" content="${updated}">
+<meta property="og:image:alt" content="${esc(c.alt)}">
 <meta property="og:site_name" content="Nava Player">
 <meta property="og:title" content="${esc(c.title)}">
 <meta property="og:description" content="${esc(c.description)}">
@@ -146,15 +190,10 @@ for (const g of GUIDES) {
 <link rel="stylesheet" href="${root}style.css">
 <script>
   try { var skin = localStorage.getItem('nava.skin'); if (skin) document.documentElement.dataset.skin = skin; } catch (e) { /* private mode */ }
-  // choosing the other language here also chooses it for the home page
-  addEventListener('click', function (e) {
-    var a = e.target.closest && e.target.closest('a[hreflang]');
-    if (a) try { localStorage.setItem('nava.lang', a.hreflang); } catch (x) { /* private mode */ }
-  });
 </script>
-<script type="application/ld+json">
-${JSON.stringify(data, null, 2).replace(/</g, '\\u003c')}
-</script>
+${structured(data)}
+${structured(crumbs)}
+${counter(root, g.slug)}
 </head>
 <body class="guide-page">
 <a class="skip" href="#main">${t.skip}</a>
@@ -162,21 +201,26 @@ ${JSON.stringify(data, null, 2).replace(/</g, '\\u003c')}
   <a class="brand" href="${homeUrl}"><img src="${root}img/logo-64.png" alt="" width="32" height="32"><span>${t.home}</span></a>
   <div class="bar-tools">
     <a class="tool tool--lang" href="${root}${path(other, g.slug)}" hreflang="${other}" lang="${other}" aria-label="${t.other}">${t.otherShort}</a>
-    <a class="tool tool--cta" href="${homeUrl}#download">${t.get}</a>
+    <a class="tool tool--cta" href="#download">${t.get}</a>
   </div>
 </header>
 <main id="main" class="guide">
+  <nav class="crumbs" aria-label="${t.trail}"><a href="${homeUrl}">${t.home}</a><span aria-hidden="true">/</span><span aria-current="page">${esc(c.nav)}</span></nav>
   <article>
     <h1>${esc(c.title)}</h1>
     <p class="guide-intro">${c.intro}</p>
-    <img class="guide-shot" src="${root}media/images/${g.image.file}" width="${g.image.width}" height="${g.image.height}" alt="${esc(c.alt)}">${c.caption ? `\n    <p class="guide-caption">${esc(c.caption)}</p>` : ''}
+    <img class="guide-shot" fetchpriority="high" decoding="async" src="${root}media/images/${g.image.file}" width="${g.image.width}" height="${g.image.height}" alt="${esc(c.alt)}">${c.caption ? `\n    <p class="guide-caption">${c.caption.replaceAll('{{home}}', homeUrl)}</p>` : ''}
 ${body}
-    <p class="guide-date">${t.updated} <time datetime="${UPDATED}">${t.date(new Date(UPDATED))}</time></p>
+    <p class="guide-date">${t.updated} <time datetime="${updated}">${t.date(new Date(updated))}</time></p>
   </article>
-  <aside class="guide-get">
+  <aside class="guide-get" id="download">
     <h2>${t.ctaTitle}</h2>
     <p>${t.ctaText}</p>
-    <a class="btn btn--primary" href="${homeUrl}#download">${t.cta}</a>
+    <div class="guide-actions">
+      <a class="btn btn--primary" data-asset="setup" href="${files.setup}">${t.cta}</a>
+      <a class="btn btn--ghost" data-asset="zip" href="${files.zip}">${t.zip}</a>
+    </div>
+    <a class="guide-check" href="${homeUrl}#download">${t.check}</a>
   </aside>
   <nav class="guide-more" aria-labelledby="more">
     <h2 id="more">${t.more}</h2>

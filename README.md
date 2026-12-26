@@ -8,9 +8,9 @@
 </picture>
 </p>
 
-<h1 align="center">Nava Player: a Windows media player that translates subtitles</h1>
+<h1 align="center">Nava Player | Live subtitle translation for Windows</h1>
 
-<p align="center"><strong>Free and open source. Watch films, YouTube and IPTV with real-time subtitle translation into 20 languages, dual subtitles and AI voice-over. Built on mpv.</strong></p>
+<p align="center"><strong>Watch films with the original subtitles above the translation. Translate into 20 languages, hear the translation, upscale video or play live IPTV. Free and open source, built on mpv.</strong></p>
 
 <p align="center">
 <a href="https://github.com/basiliemami1-art/nava-player/releases/download/v2.5.1/NavaPlayer-Setup-2.5.1.exe"><img width="242" src="docs/images/setup.svg" alt="Download Windows installer (.exe)"></a> &nbsp;
@@ -27,7 +27,11 @@
 <a href="https://github.com/basiliemami1-art/nava-player/releases"><img src="https://img.shields.io/github/downloads/basiliemami1-art/nava-player/total?label=downloads&amp;color=12806F" alt="Total release asset downloads"></a>
 </p>
 
-<p align="center"><a href="https://basiliemami1-art.github.io/nava-player/"><strong>Website</strong></a> · <a href="#nava-in-77-seconds">Watch the film</a> · <a href="#picture-enhancement">Before and after</a> · <a href="#highlights">Highlights</a> · <a href="#install">Get started</a> · <a href="#privacy">Privacy</a> · <a href="#faq">FAQ</a> · <a href="#build-from-source">Developers</a></p>
+<p align="center"><a href="https://basiliemami1-art.github.io/nava-player/?utm_source=github&amp;utm_medium=readme"><strong>Website</strong></a> · <a href="https://basiliemami1-art.github.io/nava-player/fa/?utm_source=github&amp;utm_medium=readme" dir="rtl">سایت فارسی</a> · <a href="#nava-in-77-seconds">Watch the film</a> · <a href="#picture-enhancement">Before and after</a> · <a href="#highlights">Highlights</a> · <a href="#install">Get started</a> · <a href="#privacy">Privacy</a> · <a href="#faq">FAQ</a> · <a href="#build-from-source">Developers</a></p>
+
+**Try it in a minute** — Open a film with a text subtitle track, choose a language in **Settings → Smart subtitles** and press <kbd>C</kbd> to translate. Press <kbd>W</kbd> to look up words as you watch.
+
+[Translate subtitles](https://basiliemami1-art.github.io/nava-player/guides/translate-subtitles-while-watching/?utm_source=github&utm_medium=readme) · [Learn with dual subtitles](https://basiliemami1-art.github.io/nava-player/guides/dual-subtitles-language-learning/?utm_source=github&utm_medium=readme) · [Improve video quality](https://basiliemami1-art.github.io/nava-player/guides/video-upscaling-windows/?utm_source=github&utm_medium=readme) · [Set up IPTV](https://basiliemami1-art.github.io/nava-player/guides/iptv-m3u-player-windows/?utm_source=github&utm_medium=readme)
 
 <table>
 <tr>
@@ -132,7 +136,7 @@ Browse seasons, find missing episodes and pick up where you left off. Scan the Q
 
 ### Streaming and live TV
 
-Translate YouTube subtitles as you watch, open supported links via yt-dlp or play HLS streams. Add an IPTV playlist via M3U or Xtream for a live TV guide, reminders and stream health. [See the guide](site/img/chapters/en-tv.avif)
+Translate YouTube subtitles as you watch, open supported links via yt-dlp or play HLS streams. Add an IPTV playlist via M3U or Xtream for a live TV guide, reminders and stream health. [Open the IPTV guide](https://basiliemami1-art.github.io/nava-player/guides/iptv-m3u-player-windows/?utm_source=github&utm_medium=readme)
 
 ### Screenshots and themes
 

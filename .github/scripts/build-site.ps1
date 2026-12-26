@@ -19,5 +19,7 @@ foreach ($pair in @(@('docs\images', 'media\images'), @('docs\tour', 'media\tour
 }
 node (Join-Path $PSScriptRoot 'build-pages.mjs') $dest
 if ($LASTEXITCODE) { throw 'build-pages.mjs failed' }
+node (Join-Path $PSScriptRoot 'check-site.mjs') $dest
+if ($LASTEXITCODE) { throw 'check-site.mjs failed' }
 $files = (Get-ChildItem $dest -Recurse -File).Count
 Write-Host "site: $files files in $dest"

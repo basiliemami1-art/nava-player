@@ -204,4 +204,57 @@ export const GUIDES = [
 </ul>`,
     },
   },
+  {
+    slug: 'video-upscaling-windows',
+    updated: '2026-12-26',
+    image: { file: 'before-after.jpg', width: 1280, height: 720 },
+    en: {
+      nav: 'Improve low-resolution video on Windows',
+      title: 'How to upscale old videos on Windows without re-encoding',
+      description: 'Compare the same frame before and after upscaling in Nava Player. Choose settings for old films, anime or live TV and fix stutter on a slower PC.',
+      intro: 'A 360p clip can look soft on a large screen. Nava Player processes the picture as it plays, so you can try a different setting without editing the original file.',
+      alt: 'A 360p scene with the original picture on the left and restoration enabled on the right',
+      caption: 'The same frame on both sides. <a href="{{home}}#picture">Move the divider</a> to inspect the detail and the grain.',
+      body: `
+<h2>Test one change at a time</h2>
+<ol>
+  <li>Open the film and pause on a face, a sign or a patch of moving water. Use the same window size for both tests.</li>
+  <li>In <strong>Picture</strong>, find <strong>Picture profile</strong>. Start on Auto. Check the active processing mode below the selector.</li>
+  <li>Compare the edges of letters and the texture of skin. Bright outlines around letters suggest too much sharpening. If faces look waxy, ease off the noise reduction.</li>
+  <li>Play a camera pan for 30 seconds. A setting that works on a still frame may drop frames in motion.</li>
+</ol>
+<h2>Pick a setting for your source</h2>
+<ul>
+  <li><strong>Old recordings:</strong> try reducing block edges before increasing sharpness. Test temporal denoise on moving subjects for trails.</li>
+  <li><strong>Anime:</strong> compare Anime4K or ArtCNN on thin lines. Watch the outlines while the camera moves.</li>
+  <li><strong>Live video:</strong> first check the stream resolution in the <a href="../iptv-m3u-player-windows/">IPTV quality menu</a>. Upscaling cannot recover detail absent from the source.</li>
+</ul>
+<h2>What if playback stutters?</h2>
+<p>On compatible hardware try NVIDIA RTX Video or Intel VSR. Availability depends on the driver and decoder. On battery or at high frame rates, switch to Auto or Light and disable temporal denoise. If pauses happen only on live TV, test the connection and buffer before changing more filters.</p>`,
+    },
+    fa: {
+      nav: 'بهبود کیفیت فیلم‌های کم‌وضوح در ویندوز',
+      title: 'چطور کیفیت فیلم‌های قدیمی را هنگام پخش در ویندوز بهتر کنیم؟',
+      description: 'تنظیم کیفیت تصویر در نوا پلیر برای فیلم قدیمی، انیمه و پخش زنده. تصویر قبل و بعد را مقایسه کنید و افت فریم را بدون تبدیل فایل کاهش دهید.',
+      intro: 'اگر فیلم ۳۶۰p روی نمایشگر بزرگ تار به نظر می‌رسد، می‌توانید تصویر را هنگام تماشا بهبود دهید. نوا پلیر فایل اصلی را تغییر نمی‌دهد و لازم نیست منتظر تبدیل فیلم بمانید.',
+      alt: 'یک قاب از فیلم ۳۶۰p با تصویر اصلی در سمت چپ و تصویر بهبود‌یافته در سمت راست',
+      caption: 'هر دو سمت یک قاب را نشان می‌دهند. برای مقایسهٔ بافت و جزئیات، <a href="{{home}}#picture">مرز دو تصویر را حرکت دهید</a>.',
+      body: `
+<h2>هر بار یک تنظیم را عوض کنید</h2>
+<ol>
+  <li>فیلم را روی یک چهره، نوشته یا سطح آب نگه دارید. برای هر دو آزمایش اندازهٔ پنجره را ثابت نگه دارید.</li>
+  <li>در بخش <strong>تصویر</strong>، <strong>پروفایل تصویر</strong> را روی حالت خودکار بگذارید. پایین فهرست ببینید کدام حالت فعال است.</li>
+  <li>لبهٔ نوشته‌ها و بافت پوست را مقایسه کنید. هالهٔ روشن دور حروف می‌تواند نشانهٔ وضوح بیش‌ازحد باشد. اگر پوست مصنوعی به نظر می‌رسد، کاهش نویز را کمتر کنید.</li>
+  <li>۳۰ ثانیه از صحنه‌ای را که دوربین حرکت می‌کند پخش کنید. ممکن است تنظیمی که روی تصویر ثابت خوب به نظر می‌رسد، هنگام حرکت باعث افت فریم شود.</li>
+</ol>
+<h2>چه تنظیمی برای چه فیلمی مناسب است؟</h2>
+<ul>
+  <li><strong>فیلم قدیمی</strong> — ابتدا اثر مربع‌های فشرده‌سازی را کم کنید، سپس وضوح را افزایش دهید. با روشن کردن کاهش نویز چندفریمی به رد حرکت سوژه دقت کنید.</li>
+  <li><strong>انیمه</strong> — گزینه‌های Anime4K و ArtCNN را روی خطوط نازک امتحان کنید. هنگام حرکت دوربین ببینید کدام حالت لبه‌ها را بهتر حفظ می‌کند.</li>
+  <li><strong>پخش زنده</strong> — اول <a href="../iptv-m3u-player-windows/">کیفیت خود کانال IPTV</a> را بررسی کنید. بزرگ‌نمایی نمی‌تواند همهٔ جزئیات ازدست‌رفتهٔ تصویر را بازگرداند.</li>
+</ul>
+<h2>اگر تصویر گیر کرد چه کنیم؟</h2>
+<p>با کارت گرافیک سازگار، RTX Video یا Intel VSR را امتحان کنید. در دسترس بودن این گزینه‌ها به درایور و رمزگشا بستگی دارد. روی باتری یا در نرخ فریم بالا، حالت خودکار یا سبک را انتخاب و کاهش نویز چندفریمی را خاموش کنید. اگر فقط پخش زنده مکث دارد، ابتدا اتصال و بافر را بررسی کنید.</p>`,
+    },
+  },
 ];

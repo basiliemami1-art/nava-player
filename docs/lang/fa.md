@@ -2,12 +2,16 @@
 
 ![Nava Player](../images/aurora.jpg)
 
-<h1 dir="rtl">نوا پلیر — فیلم را به زبان خودتان ببینید</h1>
+<h1 dir="rtl">نوا پلیر برای ویندوز | ترجمهٔ هم‌زمان و زیرنویس دوزبانه</h1>
 <p dir="rtl">زیرنویس را هنگام پخش به یکی از ۲۰ زبان ترجمه کنید، ترجمه را بشنوید و کیفیت فیلم‌های قدیمی را بهتر کنید.</p>
 
 <p align="center"><strong><a href="https://github.com/basiliemami1-art/nava-player/releases/download/v2.5.1/NavaPlayer-Setup-2.5.1.exe">نصب در ویندوز (.exe)</a> · <a href="https://github.com/basiliemami1-art/nava-player/releases/download/v2.5.1/NavaPlayer-Portable-2.5.1.zip">نسخهٔ قابل‌حمل (.zip)</a></strong><br>Windows 10 (1809+) / 11 · x64 · GPL-3.0</p>
 
-<p align="center"><a href="https://basiliemami1-art.github.io/nava-player/fa/"><strong>وب‌سایت نوا</strong></a> · <a href="../../README.md#nava-in-77-seconds">تماشای معرفی</a> · <a href="../../README.md#code-signing-policy">بررسی اصالت فایل</a> · <a href="../FEATURES.md">راهنمای امکانات</a></p>
+<p align="center"><a href="https://basiliemami1-art.github.io/nava-player/fa/?utm_source=github&amp;utm_medium=readme"><strong>وب‌سایت نوا</strong></a> · <a href="../../README.md#nava-in-77-seconds">تماشای معرفی</a> · <a href="../../README.md#code-signing-policy">بررسی اصالت فایل</a> · <a href="../FEATURES.md">راهنمای امکانات</a></p>
+
+<p dir="rtl">فیلمی با زیرنویس متنی باز کنید، در تنظیمات زیرنویس هوشمند زبان فارسی را انتخاب کنید و برای روشن کردن ترجمه کلید <kbd>C</kbd> را بزنید. برای یادگیری واژه‌ها از کلید <kbd>W</kbd> استفاده کنید.</p>
+
+<p dir="rtl"><a href="https://basiliemami1-art.github.io/nava-player/fa/guides/translate-subtitles-while-watching/?utm_source=github&amp;utm_medium=readme">ترجمهٔ زیرنویس</a> · <a href="https://basiliemami1-art.github.io/nava-player/fa/guides/dual-subtitles-language-learning/?utm_source=github&amp;utm_medium=readme">یادگیری زبان با فیلم</a> · <a href="https://basiliemami1-art.github.io/nava-player/fa/guides/video-upscaling-windows/?utm_source=github&amp;utm_medium=readme">بهبود تصویر</a> · <a href="https://basiliemami1-art.github.io/nava-player/fa/guides/iptv-m3u-player-windows/?utm_source=github&amp;utm_medium=readme">راه‌اندازی IPTV</a></p>
 
 <h2 dir="rtl">شروع کار</h2>
 <p dir="rtl">برای نصب شخصی، فایل نصبی را اجرا کنید. برای نسخهٔ قابل‌حمل، همهٔ فایل‌ها را از حالت فشرده خارج کنید و <code dir="ltr">NavaPlayer.exe</code> را اجرا کنید. در نخستین اجرا، رابط فارسی یا انگلیسی و خدمات آنلاین دلخواهتان را انتخاب کنید. به‌روزرسانی را در «تنظیمات ← درباره» بررسی کنید.</p>

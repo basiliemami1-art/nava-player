@@ -67,13 +67,15 @@ function applyLanguage() {
   hero.show(hero.current, false);
 }
 
-// The other language is another page. Remember the choice, and open that page at the section in view.
+// Explicit language links preserve the current section and known campaign parameters.
 for (const link of $$('a[hreflang="en"], a[hreflang="fa"]')) {
   link.addEventListener('click', () => {
-    store.set('nava.lang', link.hreflang);
     const url = new URL(link.href);
-    if (!store.get('nava.lang')) url.searchParams.set('lang', link.hreflang); // private mode: say it in the address
-    url.hash = $('.bar-nav a[aria-current]')?.hash ?? '';
+    const params = new URLSearchParams(location.search);
+    for (const key of ['utm_source', 'utm_medium', 'utm_campaign']) {
+      if (params.has(key)) url.searchParams.set(key, params.get(key));
+    }
+    url.hash = $('.bar-nav a[aria-current]')?.hash || location.hash;
     link.href = url.href;
   });
 }
@@ -151,7 +153,7 @@ new IntersectionObserver(([e]) => { hero.visible = e.isIntersecting; hero.schedu
 
 /* ============================================================== demo player */
 const player = {
-  el: $('[data-player]'), t: 0, playing: !reduceMotion.matches, last: 0, cue: -2, visible: false,
+  el: $('[data-player]'), t: 0, playing: !reduceMotion.matches && !navigator.connection?.saveData, last: 0, cue: -2, visible: false,
   target: null, mode: 'translated', cc: true, learn: false, voice: false, userPaused: false,
 };
 function defaultTarget() {
@@ -524,7 +526,7 @@ async function loadRelease() {
   } catch { /* offline or rate-limited: the built-in values stay */ }
 }
 function megabytes(bytes) {
-  return new Intl.NumberFormat(lang === 'fa' ? 'fa-IR' : 'en-US', { style: 'unit', unit: 'megabyte', maximumFractionDigits: 0 }).format(bytes / 1048576);
+  return nf().format(Math.round(bytes / 1000000)) + (lang === 'fa' ? ' مگابایت' : ' MB');
 }
 function renderRelease() {
   const r = release, u = ui();
@@ -616,5 +618,8 @@ showSkin(root.dataset.skin || 'nava');
 setPlaying(player.playing);
 if (reduceMotion.matches) hero.setPaused(true); else hero.schedule();
 setInterval(tick, 100);
-loadRelease();
-startStage();
+// Keep the built-in download available immediately. Let the main content paint first.
+if (window.requestIdleCallback) requestIdleCallback(loadRelease, { timeout: 2000 });
+else setTimeout(loadRelease, 250);
+if (!navigator.connection?.saveData) startStage();
+else root.classList.remove('has-stage');
