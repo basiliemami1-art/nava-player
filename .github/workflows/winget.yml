@@ -19,6 +19,8 @@ permissions:
 jobs:
   winget:
     name: Submit to winget
+    # releases of the Android app (android-v…) are not for Windows
+    if: github.event_name != 'release' || startsWith(github.event.release.tag_name, 'v')
     runs-on: windows-latest
     timeout-minutes: 15
     env:

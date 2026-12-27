@@ -34,8 +34,8 @@ body:
   - type: dropdown
     id: build
     attributes:
-      label: Installer or portable?
-      options: [Installer, Portable ZIP, Built from source]
+      label: Which build?
+      options: [Installer, Portable ZIP, Android (APK), Built from source]
     validations:
       required: true
   - type: textarea

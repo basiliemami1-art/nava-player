@@ -7,3 +7,8 @@
 
 *.webp binary
 .github/scripts/downloads.py text eol=lf
+
+# Nava for Android is built on every system
+android/** text=auto eol=lf
+android/gradlew.bat text eol=crlf
+*.jar binary

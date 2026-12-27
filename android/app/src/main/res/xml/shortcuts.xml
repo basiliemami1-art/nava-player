@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="continue" android:icon="@drawable/ic_play" android:shortcutShortLabel="@string/shortcut_continue">
+        <intent android:action="nava.player.CONTINUE" android:targetPackage="io.github.basiliemami1_art.nava" android:targetClass="nava.player.MainActivity" />
+    </shortcut>
+    <shortcut android:shortcutId="library" android:icon="@drawable/ic_library" android:shortcutShortLabel="@string/shortcut_library">
+        <intent android:action="nava.player.LIBRARY" android:targetPackage="io.github.basiliemami1_art.nava" android:targetClass="nava.player.MainActivity" />
+    </shortcut>
+    <shortcut android:shortcutId="tv" android:icon="@drawable/ic_tv" android:shortcutShortLabel="@string/shortcut_tv">
+        <intent android:action="nava.player.TV" android:targetPackage="io.github.basiliemami1_art.nava" android:targetClass="nava.player.MainActivity" />
+    </shortcut>
+</shortcuts>

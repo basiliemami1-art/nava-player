@@ -502,7 +502,8 @@ async function loadRelease() {
   try {
     const res = await fetch(`https://api.github.com/repos/${REPO}/releases?per_page=50`, { headers: { Accept: 'application/vnd.github+json' } });
     if (!res.ok) return;
-    const list = (await res.json()).filter((r) => !r.draft && !r.prerelease);
+    // Nava for Android is released here too, under tags of its own (android-v…): this page is about the Windows app
+    const list = (await res.json()).filter((r) => !r.draft && !r.prerelease && /^v[0-9]/.test(r.tag_name));
     if (!list.length) return;
     const latest = list[0];
     if (!/^v[0-9]+[.][0-9]+[.][0-9]+$/.test(latest.tag_name)) return;

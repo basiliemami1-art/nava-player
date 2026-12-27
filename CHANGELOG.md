@@ -1,5 +1,15 @@
 # Changelog
 
+## Android 1.1.0
+
+The first public version of [Nava for Android](docs/ANDROID.md), written natively for the phone.
+
+- Subtitles translated into 20 languages while the film plays, with the original under them, word meanings, the whole script and voice-over.
+- Library for films, series and songs, live TV lists, floating window, sound in the background, gestures and a sleep timer.
+- Picture enhancement for old films and anime, clear dialogue, night mode and an equalizer.
+- Pages that take their light and colour from the film, in ten skins or your phone's own colours, in English and Persian.
+- Android 8 or newer. Tested on Android's emulator, not yet on real phones.
+
 ## 2.5.1
 
 - **Smoother start.** On graphics built into the processor, an ordinary 720p or 1080p film in a large window lost dozens of frames in its first seconds while Nava tried picture filters that could not fit. It now works that out from the time the light scaler takes and leaves them off. 4K at 50 frames and up, and HDR, start at the lightest level there. A few frames can still drop in the first moment of 4K60 and HDR.

@@ -13,7 +13,8 @@ concurrency:
 
 jobs:
   refresh:
-    if: github.repository == 'basiliemami1-art/nava-player'
+    # releases of the Android app (android-v…) have no Windows files
+    if: github.repository == 'basiliemami1-art/nava-player' && (github.event_name != 'release' || startsWith(github.event.release.tag_name, 'v'))
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

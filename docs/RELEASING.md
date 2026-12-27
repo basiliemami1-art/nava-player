@@ -1,6 +1,6 @@
 # Releasing Nava Player
 
-Releases are built from source by GitHub Actions, never on a personal PC, so every file can be traced back to a tag.
+Windows releases are built from source by GitHub Actions, never on a personal PC, so every file can be traced back to a tag.
 
 ## Every release
 
@@ -31,6 +31,20 @@ The same build runs locally:
 .github/scripts/fetch-deps.ps1 -Tools -Inno
 .github/scripts/build-release.ps1 -Version 2.2.0
 ```
+
+## Nava for Android
+
+The Android app has its own version numbers, and its packages are signed with a permanent key that never enters this repository. They are therefore built on the owner's computer, not by GitHub Actions.
+
+1. Set `versionCode` (always higher) and `versionName` in `android/app/build.gradle.kts`. Write `docs/release-notes/android-<version>.md`.
+2. Build with the key configured (see [android/README.md](../android/README.md)), run the unit tests, and check every package with `apksigner verify --print-certs`. The fingerprint must be the one in [docs/ANDROID.md](ANDROID.md#check-your-download).
+3. Publish under the tag `android-v<version>`, **never as the latest release**: the Windows app looks for its updates in the latest release.
+
+   ```powershell
+   gh release create android-v1.1.0 --latest=false --title "Nava for Android 1.1.0" --notes-file docs/release-notes/android-1.1.0.md <packages> SHA256SUMS.txt
+   ```
+
+4. Check that `releases/latest` still shows the Windows version, then update the links in `README.md`, `docs/ANDROID.md`, `docs/ANDROID.fa.md` and `docs/lang/`.
 
 ## Code signing (SignPath Foundation, free for open source)
 

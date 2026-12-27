@@ -5,7 +5,7 @@
 <h1 dir="ltr">Nava Player — Filme in deiner Sprache</h1>
 <p dir="ltr">Übersetze Untertitel beim Abspielen in eine von 20 Sprachen, lass dir die Übersetzung vorlesen und verbessere das Bild älterer Filme.</p>
 
-<p align="center"><strong><a href="https://github.com/basiliemami1-art/nava-player/releases/download/v2.5.1/NavaPlayer-Setup-2.5.1.exe">Windows-Installer (.exe)</a> · <a href="https://github.com/basiliemami1-art/nava-player/releases/download/v2.5.1/NavaPlayer-Portable-2.5.1.zip">Portable Version (.zip)</a></strong><br>Windows 10 (1809+) / 11 · x64 · GPL-3.0</p>
+<p align="center"><strong><a href="https://github.com/basiliemami1-art/nava-player/releases/download/v2.5.1/NavaPlayer-Setup-2.5.1.exe">Windows-Installer (.exe)</a> · <a href="https://github.com/basiliemami1-art/nava-player/releases/download/v2.5.1/NavaPlayer-Portable-2.5.1.zip">Portable Version (.zip)</a> · <a href="https://github.com/basiliemami1-art/nava-player/releases/download/android-v1.1.0/Nava-Android-1.1.0-arm64-v8a.apk">Android (.apk)</a></strong><br>Windows 10 (1809+) / 11 · x64 · <a href="../ANDROID.md">Android 8+ (Einzelheiten, auf Englisch)</a> · GPL-3.0</p>
 
 <p align="center"><a href="../../README.md#nava-in-77-seconds">Video ansehen</a> · <a href="../../README.md#code-signing-policy">Download prüfen</a> · <a href="../FEATURES.md">Funktionsübersicht</a></p>
 

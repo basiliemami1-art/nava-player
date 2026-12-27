@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Only what Android itself shows. The interface's own texts stand beside their translation in the code, as t("…", "…"). -->
+<resources>
+    <string name="app_name">Nava</string>
+    <string name="open_with">Play with Nava</string>
+    <string name="shortcut_continue">Continue watching</string>
+    <string name="shortcut_library">Library</string>
+    <string name="shortcut_tv">Live TV</string>
+</resources>

@@ -1,0 +1,2 @@
+-keep class dev.jdtech.mpv.** { *; }
+-dontwarn org.slf4j.**
