@@ -1,40 +1,55 @@
 name: Refresh download links
+
+# After every release, Windows (v…) or Android (android-v…):
+#   website   rebuilds the site, which reads the newest versions from GitHub
+#   readme    puts the new links into the READMEs, on a branch that waits for a pull request
 on:
   release:
     types: [released]
   workflow_dispatch:
 
-permissions:
-  contents: write
+permissions: {}
 
 concurrency:
   group: readme-downloads
   cancel-in-progress: false
 
 jobs:
-  refresh:
-    # releases of the Android app (android-v…) have no Windows files
-    if: github.repository == 'basiliemami1-art/nava-player' && (github.event_name != 'release' || startsWith(github.event.release.tag_name, 'v'))
+  website:
+    if: github.repository == 'basiliemami1-art/nava-player'
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      actions: write # to start another workflow
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run pages.yml --ref main --repo "$GITHUB_REPOSITORY"
+
+  readme:
+    if: github.repository == 'basiliemami1-art/nava-player'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: main
-      - name: Match both downloads to the latest stable release
+      - name: Match the links to the newest Windows and Android releases
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -eo pipefail
-          gh api "repos/$GITHUB_REPOSITORY/releases/latest" | python3 .github/scripts/downloads.py
-          git add README.md docs/lang/*.md
+          gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" | python3 .github/scripts/downloads.py
+          git add README.md docs/lang/*.md docs/ANDROID*.md
           if git diff --cached --quiet; then
-            echo "The download links already match the latest release." >> "$GITHUB_STEP_SUMMARY"
+            echo "The download links already match the newest releases." >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
           # main accepts only commits whose checks passed, so the change waits on a branch for a pull request.
           branch=refresh-downloads
-          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Refresh Windows downloads"
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Refresh download links"
           git push --force origin "HEAD:refs/heads/$branch"
           url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/main...$branch?expand=1"
           echo "::notice title=Download links::Open the pull request: $url"

@@ -3,33 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Nava Player | Free Windows player with live subtitle translation</title>
-<meta name="description" content="Translate subtitles into 20 languages, watch with dual subtitles, upscale video and play IPTV on Windows 10 or 11. Download the free installer or portable ZIP.">
-<meta name="robots" content="max-image-preview:large">
-<meta name="color-scheme" content="dark light">
-<meta name="theme-color" content="#070B16">
-<link rel="canonical" href="https://basiliemami1-art.github.io/nava-player/">
-<link rel="alternate" hreflang="en" href="https://basiliemami1-art.github.io/nava-player/">
-<link rel="alternate" hreflang="fa" href="https://basiliemami1-art.github.io/nava-player/fa/">
-<link rel="alternate" hreflang="x-default" href="https://basiliemami1-art.github.io/nava-player/">
-<link rel="icon" href="favicon.ico" sizes="any">
-<link rel="icon" type="image/png" href="img/logo-64.png">
-<link rel="apple-touch-icon" href="img/apple-touch-icon.png">
-<link rel="manifest" href="site.webmanifest">
-<meta property="og:type" content="website">
-<meta property="og:locale" content="en_US">
-<meta property="og:locale:alternate" content="fa_IR">
-<meta property="og:site_name" content="Nava Player">
-<meta property="og:title" content="Nava Player | Watch with two subtitles on Windows">
-<meta property="og:description" content="A free, open-source media player for Windows that translates subtitles into 20 languages as you watch.">
-<meta property="og:url" content="https://basiliemami1-art.github.io/nava-player/">
-<meta property="og:image" content="https://basiliemami1-art.github.io/nava-player/media/images/social.jpg">
-<meta property="og:image:width" content="1280">
-<meta property="og:image:height" content="640">
-<meta property="og:image:alt" content="Watch any film in your language. Nava’s mark, a play sign in rings of light, with a subtitle below it.">
-<meta name="twitter:card" content="summary_large_image">
-<link rel="preload" href="fonts/vazirmatn-latin-black.woff" as="font" type="font/woff" crossorigin media="not all and (prefers-reduced-data: reduce)">
-<link rel="modulepreload" href="data.js">
+<!--head-->
 <link rel="stylesheet" href="style.css">
 <script>
   // before the first paint: the visitor's skin, and the Persian page (fa/, made by build-pages.mjs) for Persian readers
@@ -46,94 +20,12 @@
     }
     var skin = get('nava.skin'); if (skin) d.dataset.skin = skin;
     d.classList.add('js');
+    if (/Android/.test(navigator.userAgent)) d.dataset.os = 'android'; // its download comes first on a phone
     // the 3D scenes need WebGL 2 and a visitor who likes motion; everyone else gets the same content as a plain page
     if (window.WebGL2RenderingContext && !matchMedia('(prefers-reduced-motion: reduce)').matches) d.classList.add('has-stage');
   })();
 </script>
-<script type="application/ld+json">
-{
-  "@context": "https://schema.org",
-  "@type": "FAQPage",
-  "mainEntity": [
-    {
-      "@type": "Question",
-      "name": "Is Nava really free?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "Yes. It's free software under the GNU GPL 3.0, with no ads, no account and no usage tracking. The source code is on GitHub."
-      }
-    },
-    {
-      "@type": "Question",
-      "name": "Do I need an API key?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "No. Subtitles translate with Google Translate without a key. A free Gemini key gives more fluent, context-aware translations and the assistant. A free TMDB key adds posters and plot summaries."
-      }
-    },
-    {
-      "@type": "Question",
-      "name": "Which languages can subtitles be translated into?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "English, Persian, Arabic, Spanish, French, German, Italian, Portuguese, Russian, Ukrainian, Polish, Dutch, Turkish, Hindi, Urdu, Indonesian, Vietnamese, Chinese, Japanese and Korean. The app itself is in English and Persian."
-      }
-    },
-    {
-      "@type": "Question",
-      "name": "Will my settings survive an update?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "Yes. Updates keep your settings, history and library. Since 2.2.0, if a saved file can't be read, Nava keeps a backup copy, tells you once, and goes on saving your changes."
-      }
-    },
-    {
-      "@type": "Question",
-      "name": "How do I update?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "Open Settings, then About, and choose Check for Nava updates. Install update downloads the new version, checks it against the SHA-256 published on GitHub, then updates and reopens Nava."
-      }
-    },
-    {
-      "@type": "Question",
-      "name": "Does it work on older PCs?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "Yes. Nava watches how long each frame takes and turns picture filters down step by step before playback would stutter. Hardware decoding covers H.264, HEVC and AV1 up to 8K where your GPU supports it."
-      }
-    },
-    {
-      "@type": "Question",
-      "name": "How do I keep live TV at its highest quality?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "Press Q and choose Highest quality. Nava remembers it across channels and restarts. If your connection slows down, playback may pause; choose Auto to let Nava lower the resolution again. A change shows after the buffered video has played, so a shorter buffer reacts faster and a longer one is steadier."
-      }
-    }
-  ]
-}
-</script>
-<script type="application/ld+json">
-{
-  "@context": "https://schema.org",
-  "@type": "SoftwareApplication",
-  "name": "Nava Player",
-  "alternateName": "نوا پلیر",
-  "sameAs": "https://github.com/basiliemami1-art/nava-player",
-  "applicationCategory": "MultimediaApplication",
-  "operatingSystem": "Windows 10 (1809 or later), Windows 11; 64-bit",
-  "softwareVersion": "2.5.1",
-  "license": "https://www.gnu.org/licenses/gpl-3.0.html",
-  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
-  "downloadUrl": "https://github.com/basiliemami1-art/nava-player/releases/download/v2.5.1/NavaPlayer-Setup-2.5.1.exe",
-  "url": "https://basiliemami1-art.github.io/nava-player/",
-  "image": "https://basiliemami1-art.github.io/nava-player/media/images/social.jpg",
-  "screenshot": "https://basiliemami1-art.github.io/nava-player/media/images/smart-subtitles.jpg",
-  "description": "A free, open-source media player for Windows that translates subtitles into 20 languages as you watch.",
-  "inLanguage": ["en", "fa"]
-}
-</script>
+<!--data-->
 <script type="module" src="app.js"></script>
 </head>
 <body>
@@ -147,6 +39,7 @@
   </a>
   <nav class="bar-nav" aria-label="Sections" data-i18n-attr="aria-label:navLabel">
     <a href="#try" data-i18n="navTry">Subtitles</a>
+    <a href="android/" data-i18n="navAndroid">Android</a>
     <a href="#iptv">IPTV</a>
     <a href="#picture" data-i18n="navPicture">Picture</a>
     <a href="#tour" data-i18n="navTour">Film</a>
@@ -162,7 +55,7 @@
     <a class="tool tool--gh" href="https://github.com/basiliemami1-art/nava-player" aria-label="Source code on GitHub" data-i18n-attr="aria-label:github">
       <svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0a8 8 0 0 0-2.53 15.59c.4.07.55-.17.55-.38v-1.33c-2.23.48-2.7-1.08-2.7-1.08-.36-.92-.89-1.17-.89-1.17-.73-.5.05-.49.05-.49.8.06 1.23.83 1.23.83.72 1.22 1.88.87 2.33.66.07-.52.28-.87.5-1.07-1.78-.2-3.65-.89-3.65-3.95 0-.87.31-1.59.83-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.28.82 2.15 0 3.07-1.87 3.75-3.66 3.95.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8 8 0 0 0 8 0Z"/></svg>
     </a>
-    <a class="tool tool--cta" href="https://github.com/basiliemami1-art/nava-player/releases/download/v2.5.1/NavaPlayer-Setup-2.5.1.exe" data-setup-link data-i18n="navGet">Download</a>
+    <a class="tool tool--cta" href="#download" data-i18n="navGet">Download</a>
   </div>
   <div id="skinMenu" popover class="skin-menu" aria-label="Skins" data-i18n-attr="aria-label:skinsLabel">
     <p class="skin-menu-title" data-i18n="skinMenuTitle">Skins from the app</p>
@@ -177,19 +70,24 @@
   <div class="hero-inner">
     <div class="pitch">
       <h1 id="heroTitle"><span class="sr-only" data-i18n="heroSr">Nava Player: </span><span data-i18n="heroTitle">Watch any film in your language</span></h1>
-      <p class="lede" data-i18n="lede">Translate subtitles into 20 languages as you watch. Keep the original line above the translation, or listen to it aloud. Free and open source for Windows.</p>
-      <div class="hero-actions">
-        <a class="btn btn--primary" href="https://github.com/basiliemami1-art/nava-player/releases/download/v2.5.1/NavaPlayer-Setup-2.5.1.exe" data-dl-primary data-setup-link>
-          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M3 4.5 10.5 3.4v8H3zM11.5 3.3 21 2v9.4h-9.5zM3 12.6h7.5v8L3 19.5zM11.5 12.6H21V22l-9.5-1.3z"/></svg>
-          <span data-i18n="heroDownload">Download for Windows</span>
+      <p class="lede" data-i18n="lede">Translate subtitles into 20 languages as you watch. Keep the original line above the translation, or listen to it aloud. Free, open source and without ads.</p>
+      <div class="gets">
+        <a class="get get--windows" id="getWindows" data-rel-href="windows.setup">
+          <svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path fill="currentColor" d="M3 4.5 10.5 3.4v8H3zM11.5 3.3 21 2v9.4h-9.5zM3 12.6h7.5v8L3 19.5zM11.5 12.6H21V22l-9.5-1.3z"/></svg>
+          <span class="get-name" data-i18n="heroDownload">Download for Windows</span>
+          <small class="get-facts" data-i18n-html="heroWindows">Version <span data-rel="windows.version"></span>, <span data-rel="windows.setup.size"></span>, Windows 10 and 11</small>
         </a>
-        <button class="btn btn--ghost" type="button" data-open-tour="0">
-          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 5.5v13l11-6.5z"/></svg>
-          <span data-i18n="heroTour">Watch the 77-second tour</span>
-        </button>
+        <a class="get get--android" id="getAndroid" data-rel-href="android.arm64">
+          <svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M8 1.5h8A2.5 2.5 0 0 1 18.500 4v16a2.500 2.500 0 0 1-2.500 2.500H8A2.500 2.500 0 0 1 5.500 20V4A2.500 2.500 0 0 1 8 1.500zm2.300 7v7l5.400-3.500zM10 18.900h4v1.100h-4z"/></svg>
+          <span class="get-name" data-i18n="heroAndroid">Download for Android</span>
+          <small class="get-facts" data-i18n-html="heroAndroidFacts">Version <span data-rel="android.version"></span>, <span data-rel="android.arm64.size"></span>, Android 8 or newer</small>
+        </a>
       </div>
-      <p class="fine"><span data-version></span> <span data-i18n="heroFine">For Windows 10 and 11, 64-bit.</span></p>
-      <button class="copy-link" type="button" data-copy-download data-i18n="copyWindows">Copy the Windows link</button>
+      <p class="fine" data-i18n-html="heroFine">The Android file fits nearly every phone. <a href="android/#files">Other files</a> and <a href="android/#install">how to install</a></p>
+      <div class="hero-more">
+        <button class="more" type="button" data-open-tour="0" data-i18n="heroTour">Watch the 77-second tour</button>
+        <button class="more copy-link" type="button" data-copy="getWindows" data-i18n="copyWindows">Copy the Windows link</button>
+      </div>
     </div>
     <div class="lamp">
       <button class="mark-spot" type="button" data-mark aria-label="Nava's mark. Press it to hear a note, or drag to turn it." data-i18n-attr="aria-label:markLabel"><img src="img/mark.avif" width="720" height="720" alt=""></button>
@@ -208,7 +106,21 @@
   </div>
 </section>
 
-<!-- Four real screens of the app, one behind each ring -->
+<!-- Real screens of the app, one behind each ring: first the two systems together -->
+<section class="stop" id="devices" data-scene="both" aria-labelledby="devicesTitle">
+  <div class="panel">
+    <div class="stop-copy">
+      <h2 id="devicesTitle" data-i18n="devicesTitle">One Nava for your PC and your phone</h2>
+      <p data-i18n="devicesText">Both translate subtitles while the film plays, keep two languages on screen, sharpen old copies and play your live TV list. Both are in English and Persian.</p>
+      <div class="stop-links">
+        <a class="more" href="#download" data-i18n="devicesGet">Files for both systems</a>
+        <a class="more" href="android/" data-i18n="devicesAndroid">See Nava for Android</a>
+      </div>
+    </div>
+    <div class="view view--both"><img src="img/app/en/home-moon.avif" loading="lazy" width="1600" height="907" alt="Nava’s home page on Windows" data-i18n-attr="alt:devicesPc"><img src="img/app/en/phone-player.avif" loading="lazy" width="540" height="1200" alt="The same film on a phone, with the Persian translation above the English line" data-i18n-attr="alt:devicesPhone"></div>
+  </div>
+</section>
+
 <section class="stop" id="room" data-scene="room" aria-labelledby="roomTitle">
   <div class="panel">
     <div class="stop-copy">
@@ -446,49 +358,82 @@
     <div class="mark-spot mark-spot--end" aria-hidden="true"><img src="img/mark.avif" width="720" height="720" loading="lazy" alt=""></div>
     <header class="section-head section-head--middle">
       <h2 id="downloadTitle" data-i18n="downloadTitle">Get Nava Player</h2>
-      <p data-release-line data-i18n="releaseFallback">Version 2.5.1 for Windows 10 and 11, 64-bit.</p>
+      <p data-i18n="downloadIntro">Free, open source, no ads and no account. Every file comes from the project’s own page on GitHub.</p>
     </header>
-    <div class="dl-grid">
-      <article class="dl dl--main">
-        <h3 data-i18n="setupTitle">Installer</h3>
-        <p data-i18n="setupText">Recommended. Installs for you only, without administrator rights, and adds Nava to the Start menu. Later updates install from Settings.</p>
-        <a class="btn btn--primary" data-asset="setup" href="https://github.com/basiliemami1-art/nava-player/releases/download/v2.5.1/NavaPlayer-Setup-2.5.1.exe">
-          <span data-i18n="setupButton">Download installer</span><small data-size="setup"></small>
-        </a>
-        <div class="hash" data-hash="setup">
-          <span data-i18n="sha">SHA-256</span>
-          <code dir="ltr">d1e6cd7fb670f23ee85464305f7886b003431724c586143afd6b97d1632c723e</code>
-          <button type="button" class="copy" data-i18n="copy">Copy</button>
-        </div>
+    <div class="systems">
+      <article class="sys" id="windows" aria-labelledby="windowsTitle">
+        <h3 id="windowsTitle"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path fill="currentColor" d="M3 4.5 10.5 3.4v8H3zM11.5 3.3 21 2v9.4h-9.5zM3 12.6h7.5v8L3 19.5zM11.5 12.6H21V22l-9.5-1.3z"/></svg><span data-i18n="windowsTitle">Windows</span></h3>
+        <dl class="spec">
+          <div><dt data-i18n="specVersion">Version</dt><dd data-rel="windows.version"></dd></div>
+          <div><dt data-i18n="specDate">Released</dt><dd data-rel="windows.date"></dd></div>
+          <div><dt data-i18n="specNeeds">Needs</dt><dd data-i18n="windowsNeeds">Windows 10 (1809 or later) or 11</dd></div>
+          <div><dt data-i18n="specArch">Processor</dt><dd data-i18n="windowsArch">64-bit Intel or AMD (x64)</dd></div>
+        </dl>
+        <ul class="files">
+          <li>
+            <h4 data-i18n="setupTitle">Installer</h4>
+            <p data-i18n="setupText">Recommended. Installs for you only, without administrator rights. Later updates install from Settings.</p>
+            <a class="btn btn--primary" data-rel-href="windows.setup" data-i18n-html="setupTitleGet">Download installer <small data-rel="windows.setup.size"></small></a>
+          </li>
+          <li>
+            <h4 data-i18n="zipTitle">Portable</h4>
+            <p data-i18n="zipText">A folder that runs from anywhere, such as a USB drive. Extract the whole ZIP and open NavaPlayer.exe.</p>
+            <a class="btn btn--ghost" data-rel-href="windows.zip" data-i18n-html="zipTitleGet">Download ZIP <small data-rel="windows.zip.size"></small></a>
+          </li>
+        </ul>
+        <p class="sys-links"><a data-rel-href="windows.notes" data-i18n="whatsNew">What’s new in this version</a> <span class="dl-count" data-rel="windows.count"></span></p>
       </article>
-      <article class="dl">
-        <h3 data-i18n="zipTitle">Portable</h3>
-        <p data-i18n="zipText">A folder you can run from anywhere, such as a USB drive. Extract the whole ZIP and open NavaPlayer.exe.</p>
-        <a class="btn btn--ghost" data-asset="zip" href="https://github.com/basiliemami1-art/nava-player/releases/download/v2.5.1/NavaPlayer-Portable-2.5.1.zip">
-          <span data-i18n="zipButton">Download ZIP</span><small data-size="zip"></small>
-        </a>
-        <div class="hash" data-hash="zip">
-          <span data-i18n="sha">SHA-256</span>
-          <code dir="ltr">b1efc3199cb997de7eda77f6ca359c0340cd976c06908a6206c121fa44a2d65b</code>
-          <button type="button" class="copy" data-i18n="copy">Copy</button>
-        </div>
-      </article>
-      <article class="dl dl--verify">
-        <h3 data-i18n="verifyTitle">Check your download</h3>
-        <p data-i18n="verifyText">Every release is built from this source code by GitHub Actions, with a record of how it was built. Compare the file's SHA-256 in PowerShell:</p>
-        <div class="cmd">
-          <code data-verify-cmd>(Get-FileHash .\NavaPlayer-Setup-2.5.1.exe -Algorithm SHA256).Hash</code>
-          <button type="button" class="copy" data-copy-cmd data-i18n="copy">Copy</button>
-        </div>
-        <p class="note" data-i18n-html="smartscreen">Version 2.5.1 is unsigned. If SmartScreen appears, verify the SHA-256 and source first. Only if both checks pass, choose <strong>More info → Run anyway</strong> if available. Otherwise, do not run the file.</p>
+      <article class="sys" id="android" aria-labelledby="androidTitle">
+        <h3 id="androidTitle"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M8 1.5h8A2.5 2.5 0 0 1 18.500 4v16a2.500 2.500 0 0 1-2.500 2.500H8A2.500 2.500 0 0 1 5.500 20V4A2.500 2.500 0 0 1 8 1.500zm2.300 7v7l5.400-3.500zM10 18.900h4v1.100h-4z"/></svg><span data-i18n="androidTitle">Android</span></h3>
+        <dl class="spec">
+          <div><dt data-i18n="specVersion">Version</dt><dd data-rel="android.version"></dd></div>
+          <div><dt data-i18n="specDate">Released</dt><dd data-rel="android.date"></dd></div>
+          <div><dt data-i18n="specNeeds">Needs</dt><dd data-i18n="androidNeeds">Android 8.0 or newer</dd></div>
+          <div><dt data-i18n="specArch">Processor</dt><dd dir="ltr">ARM64, ARMv7, x86_64</dd></div>
+        </dl>
+        <ul class="files">
+          <li>
+            <h4 data-i18n="arm64Title">ARM64</h4>
+            <p data-i18n="arm64Text">Recommended. For nearly every phone and tablet sold since 2017.</p>
+            <a class="btn btn--primary" data-rel-href="android.arm64" data-i18n-html="arm64TitleGet">Download APK <small data-rel="android.arm64.size"></small></a>
+          </li>
+          <li>
+            <h4 data-i18n="armv7Title">ARMv7</h4>
+            <p data-i18n="armv7Text">For older 32-bit phones, if the first file says “App not installed”.</p>
+            <a class="btn btn--ghost" data-rel-href="android.armv7" data-i18n-html="armv7TitleGet">Download <small data-rel="android.armv7.size"></small></a>
+          </li>
+          <li>
+            <h4 data-i18n="x86Title">x86_64</h4>
+            <p data-i18n="x86Text">For emulators and some Chromebooks.</p>
+            <a class="btn btn--ghost" data-rel-href="android.x86_64" data-i18n-html="x86TitleGet">Download <small data-rel="android.x86_64.size"></small></a>
+          </li>
+        </ul>
+        <p class="sys-links"><a href="android/#install" data-i18n="androidInstall">How to install on a phone</a> <a data-rel-href="android.notes" data-i18n="whatsNew">What’s new in this version</a> <span class="dl-count" data-rel="android.count"></span></p>
       </article>
     </div>
+    <details class="verify">
+      <summary data-i18n="verifyTitle">Check your download</summary>
+      <div class="verify-body">
+        <p data-i18n="verifyText">Compare the SHA-256 of your file with the one here. In PowerShell:</p>
+        <div class="cmd">
+          <code id="checkCommand" data-rel="windows.setup.check"></code>
+          <button type="button" class="copy" data-copy="checkCommand" data-i18n="copy">Copy</button>
+        </div>
+        <ul class="sums">
+            <li><span data-i18n="sumSetup">Windows, installer</span><code dir="ltr" id="sha-setup" data-rel="windows.setup.sha"></code><button type="button" class="copy" data-copy="sha-setup" data-i18n="copy">Copy</button></li>
+            <li><span data-i18n="sumZip">Windows, portable</span><code dir="ltr" id="sha-zip" data-rel="windows.zip.sha"></code><button type="button" class="copy" data-copy="sha-zip" data-i18n="copy">Copy</button></li>
+            <li><span data-i18n="sumArm64">Android, ARM64</span><code dir="ltr" id="sha-arm64" data-rel="android.arm64.sha"></code><button type="button" class="copy" data-copy="sha-arm64" data-i18n="copy">Copy</button></li>
+            <li><span data-i18n="sumArmv7">Android, ARMv7</span><code dir="ltr" id="sha-armv7" data-rel="android.armv7.sha"></code><button type="button" class="copy" data-copy="sha-armv7" data-i18n="copy">Copy</button></li>
+            <li><span data-i18n="sumX86">Android, x86_64</span><code dir="ltr" id="sha-x86_64" data-rel="android.x86_64.sha"></code><button type="button" class="copy" data-copy="sha-x86_64" data-i18n="copy">Copy</button></li>
+        </ul>
+        <p class="note" data-i18n-html="smartscreen">The Windows files have no digital signature yet, so SmartScreen may stop them. Check the source and the SHA-256 first. Only if both are right, choose <strong>More info → Run anyway</strong>. Otherwise don’t run the file.</p>
+        <p class="note" data-i18n="androidSigned">Every Android version is signed with the same certificate, so a phone accepts an update only if it comes from here.</p>
+      </div>
+    </details>
     <p class="dl-links">
-      <a href="https://github.com/basiliemami1-art/nava-player/releases/latest" data-i18n="releaseNotes">Release notes</a>
       <a href="https://github.com/basiliemami1-art/nava-player/releases" data-i18n="allReleases">All releases</a>
       <a href="https://github.com/basiliemami1-art/nava-player#build-from-source" data-i18n="build">Build it yourself</a>
       <a href="https://github.com/basiliemami1-art/nava-player#code-signing-policy" data-i18n="footSigning">Code signing policy</a>
-      <span class="dl-count" data-downloads></span>
     </p>
   </div>
 </section>
@@ -509,6 +454,7 @@
     </div>
     <div class="faq-list">
       <details name="faq"><summary data-i18n="q1">Is Nava really free?</summary><p data-i18n="a1">Yes. It's free software under the GNU GPL 3.0, with no ads, no account and no usage tracking. The source code is on GitHub.</p></details>
+      <details name="faq"><summary data-i18n="q8">Is there an Android version?</summary><p data-i18n="a8">Yes. Nava for Android translates subtitles as you watch, shows two languages at once, plays live TV lists and sharpens old video on the phone itself. It needs Android 8.0 or newer. YouTube, subtitles made from speech and the assistant are in the Windows app only.</p></details>
       <details name="faq"><summary data-i18n="q2">Do I need an API key?</summary><p data-i18n="a2">No. Subtitles translate with Google Translate without a key. A free Gemini key gives more fluent, context-aware translations and the assistant. A free TMDB key adds posters and plot summaries.</p></details>
       <details name="faq"><summary data-i18n="q3">Which languages can subtitles be translated into?</summary><p data-i18n="a3">English, Persian, Arabic, Spanish, French, German, Italian, Portuguese, Russian, Ukrainian, Polish, Dutch, Turkish, Hindi, Urdu, Indonesian, Vietnamese, Chinese, Japanese and Korean. The app itself is in English and Persian.</p></details>
       <details name="faq"><summary data-i18n="q4">Will my settings survive an update?</summary><p data-i18n="a4">Yes. Updates keep your settings, history and library. Since 2.2.0, if a saved file can't be read, Nava keeps a backup copy, tells you once, and goes on saving your changes.</p></details>
@@ -531,7 +477,7 @@
       <a href="https://github.com/basiliemami1-art/nava-player" data-i18n="footSource">Source code</a>
       <a href="https://github.com/basiliemami1-art/nava-player/blob/main/CHANGELOG.md" data-i18n="footChanges">Changelog</a>
       <a href="https://github.com/basiliemami1-art/nava-player#code-signing-policy" data-i18n="footSigning">Code signing policy</a>
-      <a href="https://github.com/basiliemami1-art/nava-player/issues/new" data-i18n="footIssue">Report a problem</a>
+      <a href="https://github.com/basiliemami1-art/nava-player/issues/new/choose" data-i18n="footIssue">Report a problem</a>
     </nav>
     <nav class="foot-langs" aria-label="Read about Nava in" data-i18n-attr="aria-label:footLangs">
       <a href="fa/" lang="fa" dir="rtl" hreflang="fa">فارسی</a>

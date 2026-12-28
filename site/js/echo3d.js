@@ -162,22 +162,34 @@ export const RINGS = [
   { c: ['#55F5E0', '#22A2EC'], glow: 0.75, clear: 0.62 }, { c: ['#FFFFFF', '#E6FBFF'], glow: 1.0, clear: 0 }];
 
 export function createEcho(canvas, { alpha = false, samples = 4, preserve = false } = {}) {
-  const gl = canvas.getContext('webgl2', { alpha, antialias: false, depth: false, powerPreference: 'high-performance', preserveDrawingBuffer: preserve });
-  if (!gl) return null;
+  // without a graphics card the browser would draw every frame on the processor and hold up the page: such computers get the still page
+  const gl = canvas.getContext('webgl2', { failIfMajorPerformanceCaveat: true, alpha, antialias: false, depth: false, powerPreference: 'high-performance', preserveDrawingBuffer: preserve });
+  const card = gl?.getExtension('WEBGL_debug_renderer_info');
+  if (!gl || (card && /swiftshader|llvmpipe|softpipe|basic render/i.test(gl.getParameter(card.UNMASKED_RENDERER_WEBGL)))) return null;
   const hdr = !!gl.getExtension('EXT_color_buffer_float') || !!gl.getExtension('EXT_color_buffer_half_float'); gl.getExtension('OES_texture_float_linear');
   const aniso = gl.getExtension('EXT_texture_filter_anisotropic'), fmt = hdr ? gl.RGBA16F : gl.RGBA8, type = hdr ? gl.HALF_FLOAT : gl.UNSIGNED_BYTE; samples = Math.min(samples, gl.getParameter(gl.MAX_SAMPLES));
+  // The browser compiles and links on its own threads. Nothing asks for the result until a program is needed (see ready).
   const program = (vs, fs) => {
-    const p = gl.createProgram();
-    for (const [kind, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) { const s = gl.createShader(kind); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS) && !gl.isContextLost()) throw new Error(gl.getShaderInfoLog(s)); gl.attachShader(p, s); }
-    gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS) && !gl.isContextLost()) throw new Error(gl.getProgramInfoLog(p));
-    const u = {}; for (let i = 0, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i < n; i++) { const a = gl.getActiveUniform(p, i); u[a.name] = [gl.getUniformLocation(p, a.name), a.type]; }
-    return { p, set(values) { for (const k in values) { const e = u[k]; if (!e) continue; const v = values[k], [l, ty] = e;
+    const p = gl.createProgram(), parts = [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]].map(([kind, src]) => { const s = gl.createShader(kind); gl.shaderSource(s, src); gl.compileShader(s); gl.attachShader(p, s); return s; });
+    gl.linkProgram(p); let u = null;
+    function check() {
+      if (u) return; u = {}; if (!gl.getProgramParameter(p, gl.LINK_STATUS) && !gl.isContextLost()) throw new Error([gl.getProgramInfoLog(p), ...parts.map((s) => gl.getShaderInfoLog(s))].filter(Boolean).join('\n'));
+      for (let i = 0, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i < n; i++) { const a = gl.getActiveUniform(p, i); u[a.name] = [gl.getUniformLocation(p, a.name), a.type]; }
+    }
+    return { p, check, set(values) { check(); for (const k in values) { const e = u[k]; if (!e) continue; const v = values[k], [l, ty] = e;
       if (ty === gl.FLOAT_MAT4) gl.uniformMatrix4fv(l, false, v); else if (ty === gl.FLOAT_VEC4) gl.uniform4fv(l, v); else if (ty === gl.FLOAT_VEC3) gl.uniform3fv(l, v); else if (ty === gl.FLOAT_VEC2) gl.uniform2fv(l, v); else if (ty === gl.SAMPLER_2D) gl.uniform1i(l, v); else gl.uniform1f(l, v); } } };
   };
   const pg = { glass: program(VS, GLASS), screen: program(SCREEN_VS, SCREEN), back: program(FULL, BACK), down: program(FULL_UV, DOWN), up: program(FULL_UV, UP), final: program(FULL_UV, FINAL) };
   const vao = (data, index, layout, stride) => { const a = gl.createVertexArray(); gl.bindVertexArray(a); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, index, gl.STATIC_DRAW); layout.forEach(([n, at], i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, stride, at); }); return { a, n: index.length }; };
-  const G = [[SIZES[0], [186, 33], 34], [SIZES[1], [132, 23], 34], [SIZES[2], [74, 8], 34], [SIZES[3], null, 40]].map(([o, i, d]) => { const m = build(o, i, d); return vao(m.data, m.index, [[3, 0], [3, 12], [2, 24]], 32); });
+  const FORMS = [[SIZES[0], [186, 33], 34], [SIZES[1], [132, 23], 34], [SIZES[2], [74, 8], 34], [SIZES[3], null, 40]], G = [];
+  const form = (i) => G[i] ??= ((m) => vao(m.data, m.index, [[3, 0], [3, 12], [2, 24]], 32))(build(...FORMS[i]));
+  /** Everything the first frame needs, in small pieces with pauses between them, so that the page keeps answering. render() works without it too. */
+  async function ready() {
+    const pause = (ms = 0) => new Promise((r) => setTimeout(r, ms)), later = gl.getExtension('KHR_parallel_shader_compile');
+    for (const q of Object.values(pg)) { for (let n = 0; later && n < 200 && !gl.isContextLost() && !gl.getProgramParameter(q.p, later.COMPLETION_STATUS_KHR); n++) await pause(16); q.check(); await pause(); }
+    for (let i = 0; i < FORMS.length; i++) { form(i); await pause(); }
+  }
   const quad = (() => { const n = 32, d = [], x = []; for (let i = 0; i <= n; i++) d.push(i / n * 2 - 1, -1, i / n * 2 - 1, 1); for (let i = 0; i < n; i++) x.push(2 * i, 2 * i + 2, 2 * i + 3, 2 * i, 2 * i + 3, 2 * i + 1); return vao(new Float32Array(d), new Uint32Array(x), [[2, 0]], 8); })();
   const empty = gl.createVertexArray();
 
@@ -224,7 +236,7 @@ export function createEcho(canvas, { alpha = false, samples = 4, preserve = fals
         gl.enable(gl.DEPTH_TEST); gl.depthMask((q.alpha ?? 1) > 0.97); use(pg.screen, { ...v, uHalo: 0, uGrow: 1 }); gl.drawElements(gl.TRIANGLES, quad.n, gl.UNSIGNED_INT, 0); gl.depthMask(true); continue;
       }
       const k = RINGS[i], isCore = i === 3, set = { uM: r.m, uBack: 0, uC1: rgb(k.c[0]), uC2: rgb(k.c[1]), uGlow: (r.glow ?? 1) * k.glow, uClear: r.clear ?? k.clear, uCore: isCore ? 1 : 0, uHeight: SIZES[i][0] / 100, uAlpha: r.alpha ?? 1, uLod: 1.6, uFlash: r.flash ?? 0, uFarWall: 0 };
-      const draw = () => { gl.bindVertexArray(G[i].a); gl.drawElements(gl.TRIANGLES, G[i].n, gl.UNSIGNED_INT, 0); }; gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE);
+      const draw = () => { const g = form(i); gl.bindVertexArray(g.a); gl.drawElements(gl.TRIANGLES, g.n, gl.UNSIGNED_INT, 0); }; gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE);
       if (!isCore) { gl.cullFace(gl.FRONT); gl.depthMask(false); use(pg.glass, { ...set, uFarWall: 1 }); draw(); gl.depthMask(true); settle(true); bind(0, resolve.t); }
       gl.cullFace(gl.BACK); use(pg.glass, set); draw(); gl.disable(gl.CULL_FACE);
     }
@@ -236,7 +248,7 @@ export function createEcho(canvas, { alpha = false, samples = 4, preserve = fals
     bind(1, chain[0].t); pass(pg.final, resolve, null, { uBloom: 1, uBloomK: (s.bloom ?? 0.3), uExposure: s.exposure ?? 1, uGrain: s.grain ?? 0.022, uZoom: s.zoom ?? 0, uFade: s.fade ?? 0, uFadeTo: s.fadeTo ?? [0.0275, 0.043, 0.086] });
     bind(0, resolve.t); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
   }
-  return { gl, resize, render, texture, get size() { return [W, H]; }, dispose() { free(); gl.getExtension('WEBGL_lose_context')?.loseContext(); } };
+  return { gl, ready, resize, render, texture, get size() { return [W, H]; }, dispose() { free(); gl.getExtension('WEBGL_lose_context')?.loseContext(); } };
 }
 function invert(m) {
   const b = new Float32Array(16), a = m, s = [], c = [];

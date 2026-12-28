@@ -19,17 +19,17 @@ export function createStage({ canvas, scenes, picture, rtl, still }) {
   const echo = createEcho(canvas, { samples: matchMedia('(pointer: coarse)').matches ? 2 : 4 });
   if (!echo) return null;
   const side = rtl ? -1 : 1, pointer = { x: 0, y: 0, sx: 0, sy: 0 }, spin = { yaw: 0, pitch: 0, vy: 0, vp: 0, held: false };
-  let accents = ['#35D6C5', '#4C7DFF'], light = [...accents], quality = 1, slow = 0, last = 0, at = scrollY, frame = 0, marks = [], film = { now: 'moon', before: null, since: -9 }, chosen = false, beat = -9, power = 0;
-  const clock = () => performance.now() / 1000, born = clock();
+  let accents = ['#35D6C5', '#4C7DFF'], light = [...accents], quality = 1, slow = 0, last = 0, at = scrollY, frame = 0, marks = [], film = { now: 'moon', before: null, since: -9 }, chosen = false, beat = -9, power = 0, crawl = 0, over = true, lit = false;
+  const clock = () => performance.now() / 1000; let born = clock();
 
   /* ---------------------------------------------------------------- pictures: loaded when their section comes near */
   const textures = new Map();
   function want(name) {
     let t = textures.get(name);
-    if (!t) {
+    if (!t || (t.failed && clock() - t.failed > 5)) {
       t = { ready: false }; textures.set(name, t);
       const img = new Image(); img.decoding = 'async'; img.src = picture(name);
-      img.decode().then(() => { t.t = echo.texture(img); t.ratio = img.naturalHeight / img.naturalWidth; t.ready = true; t.at = clock(); }, () => textures.delete(name));
+      img.decode().then(() => { t.t = echo.texture(img); t.ratio = img.naturalHeight / img.naturalWidth; t.ready = true; t.at = clock(); }, () => { t.failed = clock(); });
     }
     return t.ready ? t : null;
   }
@@ -79,6 +79,10 @@ export function createStage({ canvas, scenes, picture, rtl, still }) {
       const m = ease((time - film.since) / 0.5); if (film.before && m < 1) screen(S, 'home-' + film.before, p, r, w, a);
       screen(S, 'home-' + film.now, [p[0], p[1], p[2] + 0.004], r, w, { alpha: a.alpha * (film.before ? m : 1), halo: 0.7 + 0.5 * m }); mood = MOOD[film.now];
       if (u > 0.05) list.forEach((n) => want('home-' + n));
+    } else if (name === 'both') {
+      // the PC behind, the phone in front of it: the same film on both
+      const h = Math.min(view.h * 1.06, w * 0.62), f = out((u - 0.10) / 0.30); screen(S, 'home-moon', [p[0] - 0.12 * w * side, p[1], p[2] - 0.7], r, w * 0.92, { alpha: a.alpha });
+      screen(S, 'phone-player', [p[0] + 0.27 * w * side + (1 - f) * 3 * side, p[1] - 0.06 * h, p[2] + 0.9], [r[0], mix(-1.3, -0.24, f) * side + sway * 2 + tilt, 0.015], h * 0.45, { round: 0.028 * h, halo: 0.5, alpha: a.alpha * f }); mood = MOOD.moon;
     } else if (name === 'subtitles') {
       const m = ease((u - 0.50) / 0.03); screen(S, 'subtitles-1', p, r, w, a); if (m > 0) screen(S, 'subtitles-2', [p[0], p[1], p[2] + 0.004], r, w, { alpha: a.alpha * m, halo: 0 }); else want('subtitles-2'); mood = MOOD.moon;
     } else if (name === 'tv') {
@@ -91,7 +95,7 @@ export function createStage({ canvas, scenes, picture, rtl, still }) {
     light = light.map((c, i) => tint(c, mood[i], still ? 1 : 0.06)); S.eye = [pointer.sx * 0.35, -pointer.sy * 0.2, EYE]; S.at = [0, 0, -4]; S.waves = 0.35; S.core = [view.x, view.y, -2]; S.waveZ = -3;
     if (!first && u < 0.16) { const g = Math.exp(-u * 30); S.zoom = 0.10 * g; S.exposure = 1 + 0.5 * g; }
     if (first && u < 0.10) S.exposure = 1 + 1.0 * Math.exp(-u * 40);
-    if (!last && u > 0.72) { const g = (u - 0.72) / 0.28; S.rings.push(passing(['room', 'subtitles', 'tv'].indexOf(name), mix(13, 0.7, g ** 0.8), g * 0.8 * side)); S.zoom = 0.09 * g ** 5; }
+    if (!last && u > 0.72) { const g = (u - 0.72) / 0.28; S.rings.push(passing(['both', 'room', 'subtitles', 'tv'].indexOf(name), mix(13, 0.7, g ** 0.8), g * 0.8 * side)); S.zoom = 0.09 * g ** 5; }
   }
   function ending(S, u, view, time) {
     S.rings = mark([view.x, view.y, 0], [0.12 - pointer.sy * 0.25 + spin.pitch, pointer.sx * 0.45 - 0.25 * side + spin.yaw + Math.sin(time * 0.5) * 0.06, 0], view.w / 2.35, 0.14, time);
@@ -109,10 +113,13 @@ export function createStage({ canvas, scenes, picture, rtl, still }) {
     else stop(S, s.name, clamp(u, 0, s.name === 'phone' ? 0.8 : 1), s.view, time, i === 1);
     if (age >= 0 && age < 2.6) S.pulse = [age * 4.2, 1.1 * power * Math.exp(-age * 1.2)];
     S.accents = light; echo.render(S);
+    if (!lit) { lit = true; document.documentElement.classList.add('stage-lit'); } // the first frame takes over from the picture of the mark
   }
   const visible = () => { const y = scrollY, h = innerHeight; return sections.some((s) => y < s.top + s.height && y + h > s.top); };
   function loop(now) {
     frame = 0; if (document.hidden || !visible()) { last = 0; return; } const dt = last ? (now - last) / 1000 : 0.016; last = now;
+    // a card that takes a tenth of a second again and again can't carry the scene at all: the page goes on without it
+    crawl = dt > 0.1 ? crawl + 1 : 0; if (crawl > 7) return give();
     // a slower graphics card gets a smaller picture, step by step, and keeps it
     if (dt < 0.12 && clock() - born > 2.5) { slow = slow * 0.96 + dt * 0.04; if (slow > 0.024 && quality > 0.45) { quality *= 0.8; slow = 0.016; measure(); } } else slow = 0.016;
     const k = 1 - Math.exp(-dt * 11), y = scrollY; at = Math.abs(y - at) > innerHeight * 1.6 ? y : at + (y - at) * k; if (Math.abs(y - at) < 0.3) at = y;
@@ -120,8 +127,9 @@ export function createStage({ canvas, scenes, picture, rtl, still }) {
     if (!spin.held) { const f = Math.exp(-dt * 2.2); spin.yaw += spin.vy * dt; spin.pitch += spin.vp * dt; spin.vy = spin.vy * f - spin.yaw * dt * 3.2; spin.vp = spin.vp * f - spin.pitch * dt * 3.2; }
     draw(now); wake();
   }
-  function wake() { if (!frame && !still) frame = requestAnimationFrame(loop); }
-  function refresh() { measure(); if (still) { at = scrollY; draw(0); } else wake(); }
+  function give() { over = true; document.documentElement.classList.remove('has-stage', 'stage-lit'); }
+  function wake() { if (!frame && !still && !over) frame = requestAnimationFrame(loop); }
+  function refresh() { if (over) return; measure(); if (still) { at = scrollY; draw(0); } else wake(); }
 
   /* ---------------------------------------------------------------- what the visitor does */
   function pulse(strength = 1) { beat = clock(); power = strength; wake(); }
@@ -131,8 +139,9 @@ export function createStage({ canvas, scenes, picture, rtl, still }) {
     addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') { pointer.x = e.clientX / innerWidth * 2 - 1; pointer.y = e.clientY / innerHeight * 2 - 1; } }, { passive: true });
     document.addEventListener('visibilitychange', wake);
   }
-  canvas.addEventListener('webglcontextlost', () => document.documentElement.classList.remove('has-stage'));
-  new ResizeObserver(refresh).observe(document.documentElement); refresh();
+  canvas.addEventListener('webglcontextlost', give);
+  new ResizeObserver(refresh).observe(document.documentElement);
+  echo.ready().then(() => { if (echo.gl.isContextLost()) return give(); over = false; born = clock(); refresh(); }, (e) => { console.warn('3D scenes are off:', e); give(); });
   return {
     pulse, pick, refresh, onFilm: (f) => marks.push(f), setAccents(a) { accents = a; if (still) { light = [...a]; draw(0); } else wake(); },
     /** Dragging turns the mark; let go and it swings back. A press without a drag calls onPress. */

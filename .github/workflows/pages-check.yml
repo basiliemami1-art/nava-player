@@ -1,0 +1,39 @@
+name: Pages and versions
+
+# The website, the READMEs and the version numbers, checked before they reach main. Publishes nothing.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Links, versions and website
+    runs-on: windows-latest
+    timeout-minutes: 10
+    env:
+      GITHUB_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: Windows and Android versions, notes and certificate agree
+        run: node .github/scripts/check-release.mjs --live
+      - name: Every README has all downloads, in one version for each system
+        run: python .github/scripts/downloads.py --check
+      - name: The visit counter and its report
+        run: node --test tools/insights/insights.test.mjs
+      - name: The website, with the versions GitHub shows now
+        shell: pwsh
+        run: .github/scripts/build-site.ps1 -Out _site -Live

@@ -6,17 +6,17 @@
 
 <p dir="rtl">هر فیلمی را روی گوشی و به زبان خودتان ببینید. نوا زیرنویس را همان موقع پخش ترجمه می‌کند، متن اصلی را زیر ترجمه نگه می‌دارد و اگر بخواهید ترجمه را برایتان می‌خواند. فیلم‌ها، سریال‌ها و آهنگ‌های گوشی را خودش پیدا می‌کند و تلویزیون زنده هم دارد. رایگان است؛ بدون تبلیغ، بدون حساب کاربری و بدون آمارگیری.</p>
 
-<p dir="rtl"><strong>نسخهٔ ۱٫۱٫۰</strong>، برای اندروید ۸ به بالا</p>
+<p dir="rtl"><strong>نسخهٔ <!--android-->۱٫۲٫۰<!--/--></strong>، برای اندروید ۸ به بالا · <a href="../CHANGELOG.md">تازه‌ها (انگلیسی)</a> · <a href="https://basiliemami1-art.github.io/nava-player/fa/android/?utm_source=github&amp;utm_medium=readme">صفحهٔ اندروید در سایت</a></p>
 
-<p align="right"><a href="https://github.com/basiliemami1-art/nava-player/releases/download/android-v1.1.0/Nava-Android-1.1.0-arm64-v8a.apk"><img width="242" src="images/android-fa.svg" alt="دریافت نوا برای اندروید"></a></p>
+<p align="right"><a href="https://github.com/basiliemami1-art/nava-player/releases/download/android-v1.2.0/Nava-Android-1.2.0-arm64-v8a.apk"><img width="242" src="images/android-fa.svg" alt="دریافت نوا برای اندروید"></a></p>
 
 <h2 dir="rtl">کدام فایل را بگیرم؟</h2>
 
 <table dir="rtl">
 <tr><th>فایل</th><th>برای</th></tr>
-<tr><td><a href="https://github.com/basiliemami1-art/nava-player/releases/download/android-v1.1.0/Nava-Android-1.1.0-arm64-v8a.apk"><code dir="ltr">arm64-v8a.apk</code></a></td><td><strong>تقریباً همهٔ گوشی‌ها و تبلت‌ها</strong> از حدود سال ۲۰۱۷ به بعد</td></tr>
-<tr><td><a href="https://github.com/basiliemami1-art/nava-player/releases/download/android-v1.1.0/Nava-Android-1.1.0-armeabi-v7a.apk"><code dir="ltr">armeabi-v7a.apk</code></a></td><td>گوشی‌های قدیمی‌تر؛ اگر فایل اول نصب نشد</td></tr>
-<tr><td><a href="https://github.com/basiliemami1-art/nava-player/releases/download/android-v1.1.0/Nava-Android-1.1.0-x86_64.apk"><code dir="ltr">x86_64.apk</code></a></td><td>شبیه‌سازها و بعضی کروم‌بوک‌ها</td></tr>
+<tr><td><a href="https://github.com/basiliemami1-art/nava-player/releases/download/android-v1.2.0/Nava-Android-1.2.0-arm64-v8a.apk"><code dir="ltr">arm64-v8a.apk</code></a></td><td><strong>پیشنهاد ما: ARM64.</strong> تقریباً همهٔ گوشی‌ها و تبلت‌های فروخته‌شده از سال ۲۰۱۷</td></tr>
+<tr><td><a href="https://github.com/basiliemami1-art/nava-player/releases/download/android-v1.2.0/Nava-Android-1.2.0-armeabi-v7a.apk"><code dir="ltr">armeabi-v7a.apk</code></a></td><td>ARMv7: گوشی‌های قدیمی ۳۲ بیتی؛ اگر فایل اول نصب نشد</td></tr>
+<tr><td><a href="https://github.com/basiliemami1-art/nava-player/releases/download/android-v1.2.0/Nava-Android-1.2.0-x86_64.apk"><code dir="ltr">x86_64.apk</code></a></td><td>شبیه‌سازها و بعضی کروم‌بوک‌ها</td></tr>
 </table>
 
 <h2 dir="rtl">نصب</h2>
@@ -62,21 +62,50 @@
 
 <ul dir="rtl">
 <li>هرچه <span dir="ltr">mpv</span> پخش کند: <span dir="ltr">MKV، MP4، HEVC، AV1</span> و تقریباً همهٔ قالب‌های دیگر، با رمزگشای سخت‌افزاری گوشی.</li>
-<li><strong>بهبود تصویر</strong> برای فیلم‌های قدیمی، نسخه‌های کم‌کیفیت و انیمه. با نگه‌داشتن یک دکمه، نتیجه را با تصویر اصلی مقایسه کنید.</li>
+<li><strong><a href="#user-content-picture">بهبود تصویر</a></strong> برای فیلم‌های قدیمی، نسخه‌های کم‌کیفیت، تلویزیون زنده و انیمه. با نگه‌داشتن یک دکمه، نتیجه را با تصویر اصلی مقایسه کنید.</li>
 <li><strong>گفت‌وگوی واضح، بلندی یکنواخت و حالت شب</strong>، اکولایزر و جابه‌جایی صدا نسبت به تصویر.</li>
 <li>کشیدن انگشت برای نور، صدا و جابه‌جایی، دو ضربه برای پرش و نگه‌داشتن برای تندتر شدن. قفل صفحه، پنجرهٔ شناور، پخش در پس‌زمینه، خاموشی خودکار، تکرار یک بخش و عکس گرفتن از فیلم.</li>
 </ul>
 
 <h3 dir="rtl">کتابخانه، موسیقی و تلویزیون</h3>
 
-![چهار صفحهٔ نوا: کتابخانه، یک فیلم، موسیقی و ابزار زیرنویس](images/android/pages-fa.jpg)
+![چهار صفحهٔ نوا: کتابخانه، یک فیلم، تلویزیون زنده و بهبود تصویر](images/android/pages-fa.jpg)
 
 <ul dir="rtl">
 <li>فیلم‌ها، سریال‌ها و آهنگ‌ها از روی نام فایل مرتب می‌شوند. نوا از همان‌جا که مانده بودید ادامه می‌دهد و قسمت‌های جاافتاده را نشان می‌دهد.</li>
 <li>صحنه‌هایی که هنوز ندیده‌اید پوشیده می‌مانند تا داستان لو نرود.</li>
 <li>آهنگ‌ها بر اساس آلبوم و خواننده، با موج صدا برای جابه‌جایی.</li>
-<li>تلویزیون زنده از فهرست‌های آزاد یا نشانی <span dir="ltr">M3U</span> خودتان، با علاقه‌مندی‌ها و انتخاب کیفیت.</li>
+<li><a href="#user-content-tv">تلویزیون زنده</a> از فهرست‌های آزاد یا فهرست <span dir="ltr">M3U</span> خودتان، با راهنمای برنامه‌ها، شبکه‌های دلخواه و کیفیتی که خودتان می‌خواهید.</li>
 </ul>
+
+<a id="tv"></a>
+<h3 dir="rtl">تلویزیون زنده (IPTV)</h3>
+
+<p dir="rtl">نوا شبکه نمی‌فروشد و هیچ اشتراکی همراه ندارد. فهرستی را بدهید که اجازهٔ تماشایش را دارید.</p>
+
+<ol dir="rtl">
+<li>«تلویزیون» را باز کنید. نوا فهرست شبکه‌هایی را پیشنهاد می‌کند که خود پخش‌کننده‌ها آزاد گذاشته‌اند.</li>
+<li>برای فهرست خودتان دکمهٔ سه‌نقطه و بعد «افزودن فهرست خودم» را بزنید. نشانی <span dir="ltr">M3U</span> یا <span dir="ltr">M3U8</span> را بچسبانید یا فایل را انتخاب کنید. نشانی فقط روی همین گوشی می‌ماند.</li>
+<li><strong>راهنمای برنامه‌ها:</strong> خیلی از فهرست‌ها راهنمای خودشان را معرفی می‌کنند. اگر فهرست شما ندارد، نشانی <span dir="ltr">XMLTV</span> را بدهید؛ ساده یا فشرده (<span dir="ltr">gz</span>). آن‌وقت نوا برنامهٔ در حال پخش و برنامهٔ بعدی را نشان می‌دهد و میان برنامه‌ها هم جستجو می‌کند.</li>
+<li><strong>«کیفیت» در پخش‌کننده:</strong> بالاترین، خودکار یا یک وضوح، برای همین شبکه یا همهٔ شبکه‌ها. نوا آن را به یاد می‌سپارد. در بیشتر شبکه‌ها کیفیت تازه روی مرز قطعه‌ها وصل می‌شود، پس تصویر برای آن نمی‌ایستد.</li>
+</ol>
+
+<p dir="rtl">اگر ارتباط قطع شود، نوا خودش دوباره وصل می‌شود. اگر شبکه‌ای باز نشد، شاید شبانه‌روزی نیست یا فقط در بعضی کشورها پخش می‌شود. اگر هیچ شبکه‌ای از فهرست باز نشد، شاید نشانی فهرست عوض شده باشد.</p>
+
+<a id="picture"></a>
+<h3 dir="rtl">بهبود تصویر</h3>
+
+<p dir="rtl">در پخش‌کننده «تصویر» و بعد «بهبود تصویر»:</p>
+
+<table dir="rtl">
+<tr><th>انتخاب</th><th>چه می‌کند</th></tr>
+<tr><td>خودکار</td><td>با کیفیت فیلم، توان گوشی، دما و باتری هماهنگ می‌شود</td></tr>
+<tr><td>طبیعی، سینمایی، جزئیات بیشتر</td><td>با شدت‌های متفاوت تصویر را تمیز و واضح می‌کنند؛ رنگ پوست طبیعی می‌ماند</td></tr>
+<tr><td>شبکه‌های تلویزیونی، احیای فیلم قدیمی</td><td>بلوک، نویز و دانهٔ پخش تلویزیونی و نسخه‌های فرسوده را کم می‌کنند</td></tr>
+<tr><td>انیمه، خطوط تمیز، بیشترین کیفیت</td><td>وقتی اندازهٔ فیلم به توان گوشی بخورد، شبکه‌های عصبی کوچک <span dir="ltr">Anime4K</span> و <span dir="ltr">ArtCNN</span> را اجرا می‌کنند</td></tr>
+</table>
+
+<p dir="rtl">همه‌چیز روی تراشهٔ گرافیکی خود گوشی و بدون اینترنت انجام می‌شود و هیچ تصویری فرستاده نمی‌شود. نوا پیش از آنکه فیلم گیر کند، بخشی از کار را کنار می‌گذارد. اگر باز هم گیر کرد، «خودکار» یا «خاموش» را انتخاب کنید. <a href="https://basiliemami1-art.github.io/nava-player/fa/android/#picture">پیش و پس، در سایت</a></p>
 
 <h3 dir="rtl">ظاهر</h3>
 
@@ -101,7 +130,8 @@
 <h2 dir="rtl">خوب است بدانید</h2>
 
 <ul dir="rtl">
-<li>این نخستین نسخهٔ عمومی برای اندروید است. روی شبیه‌ساز اندروید، ایستاده و افقی و در اندازهٔ تبلت آزموده شده، ولی <strong>هنوز روی گوشی واقعی آزموده نشده است</strong>. اگر روی گوشی شما ایرادی دیدید، مدل گوشی و نسخهٔ اندروید را <a href="https://github.com/basiliemami1-art/nava-player/issues/new?template=bug.yml">به ما بگویید</a>.</li>
+<li>نوا روی شبیه‌ساز اندروید در اندازهٔ گوشی، تاشو و تبلت آزموده شده، ولی <strong>هنوز روی گوشی واقعی آزموده نشده است</strong>. اگر روی گوشی شما ایرادی دیدید، مدل گوشی و نسخهٔ اندروید را <a href="https://github.com/basiliemami1-art/nava-player/issues/new?template=bug.yml">به ما بگویید</a> و نشانی خصوصی فهرست‌های تلویزیون را ننویسید.</li>
+<li>فیلم HDR در محدودهٔ معمولی صفحه نشان داده می‌شود.</li>
 <li><strong>دوبلهٔ هم‌زمان</strong> اول سراغ صداهای آنلاین مایکروسافت می‌رود که در دی ۱۴۰۵ درخواست‌های آزمایشی ما را نپذیرفتند. در این حالت نوا با صدای خود گوشی می‌خواند؛ پس گوشی باید برای زبان شما صدای «تبدیل متن به گفتار» داشته باشد. این بخش را روی شبیه‌ساز نتوانستیم بیازماییم.</li>
 <li>یوتیوب، ساختن زیرنویس از گفتار، دستیار هوش مصنوعی و کنترل با گوشی فقط در <a href="lang/fa.md">نسخهٔ ویندوز</a> هستند.</li>
 <li>اینکه گوشی از پس کدام فیلتر تصویر برمی‌آید به خود گوشی بستگی دارد. اگر فیلتری اجرا نشود، نوا خودش خاموشش می‌کند.</li>
@@ -110,14 +140,14 @@
 <a id="check"></a>
 <h2 dir="rtl">بررسی اصالت فایل</h2>
 
-<p dir="rtl">مقدار <span dir="ltr">SHA-256</span> هر فایل در <a href="https://github.com/basiliemami1-art/nava-player/releases/download/android-v1.1.0/SHA256SUMS.txt">SHA256SUMS.txt</a> و کنار همان فایل در <a href="https://github.com/basiliemami1-art/nava-player/releases/tag/android-v1.1.0">صفحهٔ انتشار</a> هست. اثر انگشت گواهی امضای نوا، که در همهٔ نسخه‌ها یکی است:</p>
+<p dir="rtl">مقدار <span dir="ltr">SHA-256</span> هر فایل در <a href="https://github.com/basiliemami1-art/nava-player/releases/download/android-v1.2.0/SHA256SUMS.txt">SHA256SUMS.txt</a> و کنار همان فایل در <a href="https://github.com/basiliemami1-art/nava-player/releases/tag/android-v1.2.0">صفحهٔ انتشار</a> هست. اثر انگشت گواهی امضای نوا، که در همهٔ نسخه‌ها یکی است:</p>
 
 ```
 AF:F6:DB:5D:DB:31:BF:02:E4:92:6A:48:FC:02:30:66
 D3:6D:F8:67:51:2F:D0:74:D2:64:BE:FF:19:67:4C:08
 ```
 
-<p dir="rtl">بسته‌های نسخهٔ ۱٫۱٫۰ از همین <a href="../android">کد منبع</a>، روی رایانهٔ صاحب پروژه ساخته و امضا شده‌اند.</p>
+<p dir="rtl">بسته‌ها از همین <a href="../android">کد منبع</a>، روی رایانهٔ صاحب پروژه ساخته و امضا شده‌اند.</p>
 
 <h2 dir="rtl">کد و مجوز</h2>
 

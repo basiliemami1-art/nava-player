@@ -1,4 +1,5 @@
-import { REPO, LANGS, HERO, CUES, DEMO_LENGTH, GLOSS, FILMS, CHAPTERS, SKINS, KEYS, ONLINE, FA, UI } from './data.js';
+import { LANGS, HERO, CUES, DEMO_LENGTH, GLOSS, FILMS, CHAPTERS, SKINS, KEYS, ONLINE, UI } from './data.js';
+import { copyButtons, refresh } from './js/releases.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -13,7 +14,7 @@ const nf = () => new Intl.NumberFormat(lang === 'fa' ? 'fa-IR' : 'en-US');
 const digits = (s) => (lang === 'fa' ? String(s).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[d]) : String(s));
 const clock = (sec) => { const s = Math.max(0, Math.floor(sec)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 /** A file of the site, wherever the page is (the Persian page is one folder down). */
-const asset = (path) => new URL(path, import.meta.url).href;
+const asset = (path) => new URL(document.documentElement.classList.contains('no-avif') ? path.replace(/\.avif$/, '.webp') : path, import.meta.url).href;
 
 /* ============================================================== before and after */
 const wipe = $('[data-wipe]');
@@ -30,40 +31,11 @@ for (const b of $$('[data-sample]')) b.addEventListener('click', () => {
 });
 
 /* ============================================================== language of the page */
-$('[data-copy-download]').addEventListener('click', async (e) => {
-  const button = e.currentTarget;
-  const url = $('[data-dl-primary]').href;
-  try {
-    await navigator.clipboard.writeText(url);
-    button.textContent = ui().copied;
-    setTimeout(() => { button.textContent = lang === 'fa' ? FA.copyWindows : button.dataset.en; }, 1800);
-  } catch {
-    window.prompt(lang === 'fa' ? FA.copyWindows : button.dataset.en, url);
-  }
-});
-
-function applyLanguage() {
+// build-pages.mjs has already written every text in the page's own language; here come the parts made by script.
+function drawPage() {
   compareFrame();
-  root.lang = lang;
-  root.dir = lang === 'fa' ? 'rtl' : 'ltr';
-  for (const el of $$('[data-i18n]')) {
-    el.dataset.en ??= el.textContent;
-    el.textContent = lang === 'fa' ? FA[el.dataset.i18n] ?? el.dataset.en : el.dataset.en;
-  }
-  for (const el of $$('[data-i18n-html]')) {
-    el.dataset.en ??= el.innerHTML;
-    el.innerHTML = lang === 'fa' ? FA[el.dataset.i18nHtml] ?? el.dataset.en : el.dataset.en;
-  }
-  for (const el of $$('[data-i18n-attr]')) {
-    for (const pair of el.dataset.i18nAttr.split(';')) {
-      const [attr, key] = pair.split(':');
-      const keep = `en${attr.replace(/(^|-)(\w)/g, (_, __, c) => c.toUpperCase())}`;
-      el.dataset[keep] ??= el.getAttribute(attr) ?? '';
-      el.setAttribute(attr, lang === 'fa' ? FA[key] ?? el.dataset[keep] : el.dataset[keep]);
-    }
-  }
   syncTour();
-  renderRail(); renderTargets(); renderChapters(); renderSkins(); renderKeys(); renderPrivacy(); renderRelease(); renderPlayer(true);
+  renderRail(); renderTargets(); renderChapters(); renderSkins(); renderKeys(); renderPrivacy(); renderPlayer(true);
   hero.show(hero.current, false);
 }
 
@@ -487,74 +459,8 @@ function renderLeaves() {
   }));
 }
 
-/* ============================================================== release, live from GitHub */
-let release = {
-  version: '2.5.1', date: '2026-12-25T13:37:26Z', downloads: null,
-  setup: { name: 'NavaPlayer-Setup-2.5.1.exe', size: 111085937, sha: 'd1e6cd7fb670f23ee85464305f7886b003431724c586143afd6b97d1632c723e', url: `https://github.com/${REPO}/releases/download/v2.5.1/NavaPlayer-Setup-2.5.1.exe` },
-  zip: { name: 'NavaPlayer-Portable-2.5.1.zip', size: 150275719, sha: 'b1efc3199cb997de7eda77f6ca359c0340cd976c06908a6206c121fa44a2d65b', url: `https://github.com/${REPO}/releases/download/v2.5.1/NavaPlayer-Portable-2.5.1.zip` },
-};
-async function loadRelease() {
-  const KEY = 'nava.release.v2';
-  try {
-    const cached = JSON.parse(sessionStorage.getItem(KEY) || 'null');
-    if (cached && Date.now() - cached.at < 10 * 60 * 1000) { release = cached.release; renderRelease(); return; }
-  } catch { /* ignore */ }
-  try {
-    const res = await fetch(`https://api.github.com/repos/${REPO}/releases?per_page=50`, { headers: { Accept: 'application/vnd.github+json' } });
-    if (!res.ok) return;
-    // Nava for Android is released here too, under tags of its own (android-v…): this page is about the Windows app
-    const list = (await res.json()).filter((r) => !r.draft && !r.prerelease && /^v[0-9]/.test(r.tag_name));
-    if (!list.length) return;
-    const latest = list[0];
-    if (!/^v[0-9]+[.][0-9]+[.][0-9]+$/.test(latest.tag_name)) return;
-    const version = latest.tag_name.slice(1);
-    const asset = (name) => {
-      const url = `https://github.com/${REPO}/releases/download/${latest.tag_name}/${name}`;
-      const a = latest.assets.find((x) => x.name === name && x.browser_download_url === url && x.size > 0);
-      return a && { name: a.name, size: a.size, url: a.browser_download_url, sha: /^sha256:([0-9a-f]{64})$/.exec(a.digest || '')?.[1] ?? null };
-    };
-    const programs = (r) => r.assets.filter((a) => /\.(exe|zip)$/i.test(a.name)).reduce((n, a) => n + a.download_count, 0);
-    const setup = asset(`NavaPlayer-Setup-${version}.exe`);
-    const zip = asset(`NavaPlayer-Portable-${version}.zip`);
-    // Keep the complete built-in pair if either file or checksum is unavailable.
-    if (!setup?.sha || !zip?.sha) return;
-    release = {
-      version, date: latest.published_at, setup, zip,
-      downloads: list.reduce((n, r) => n + programs(r), 0),
-    };
-    try { sessionStorage.setItem(KEY, JSON.stringify({ at: Date.now(), release })); } catch { /* ignore */ }
-    renderRelease();
-  } catch { /* offline or rate-limited: the built-in values stay */ }
-}
-function megabytes(bytes) {
-  return nf().format(Math.round(bytes / 1000000)) + (lang === 'fa' ? ' مگابایت' : ' MB');
-}
-function renderRelease() {
-  const r = release, u = ui();
-  const date = new Intl.DateTimeFormat(lang === 'fa' ? 'fa-IR' : 'en-GB', { dateStyle: 'long' }).format(new Date(r.date));
-  const v = digits(r.version).replace(/\./g, lang === 'fa' ? '٫' : '.');
-  $('[data-release-line]').textContent = u.release(v, date);
-  for (const kind of ['setup', 'zip']) {
-    const a = r[kind];
-    $(`[data-asset="${kind}"]`).href = a.url;
-    $(`[data-size="${kind}"]`).textContent = megabytes(a.size);
-    const hash = $(`[data-hash="${kind}"]`);
-    hash.hidden = !a.sha;
-    if (a.sha) { $('code', hash).textContent = a.sha; $('code', hash).title = a.sha; }
-  }
-  for (const link of $$('[data-setup-link]')) link.href = r.setup.url;
-  $('[data-version]').textContent = u.heroSize(v, megabytes(r.setup.size)) + '.';
-  $('[data-verify-cmd]').textContent = `(Get-FileHash .\\${r.setup.name} -Algorithm SHA256).Hash`;
-  $('[data-downloads]').textContent = r.downloads ? u.downloads(nf().format(r.downloads)) : '';
-}
-async function copy(text, button) {
-  try { await navigator.clipboard.writeText(text); } catch { return; }
-  const before = button.textContent;
-  button.textContent = ui().copied; button.classList.add('is-done');
-  setTimeout(() => { button.textContent = before; button.classList.remove('is-done'); }, 1500);
-}
-for (const b of $$('.hash .copy')) b.addEventListener('click', () => copy($('code', b.parentElement).textContent, b));
-$('[data-copy-cmd]').addEventListener('click', (e) => copy($('[data-verify-cmd]').textContent, e.currentTarget));
+/* ============================================================== the newest files, and copy buttons */
+copyButtons(ui().copied);
 
 /* ============================================================== nav: the section in view */
 const links = new Map($$('.bar-nav a').map((a) => [a.getAttribute('href').slice(1), a]));
@@ -614,13 +520,15 @@ if (!reduceMotion.matches && matchMedia('(pointer: fine)').matches) {
 /* ============================================================== start */
 hero.current = lang;
 renderTargets();
-applyLanguage();
+drawPage();
 showSkin(root.dataset.skin || 'nava');
 setPlaying(player.playing);
 if (reduceMotion.matches) hero.setPaused(true); else hero.schedule();
 setInterval(tick, 100);
 // Keep the built-in download available immediately. Let the main content paint first.
-if (window.requestIdleCallback) requestIdleCallback(loadRelease, { timeout: 2000 });
-else setTimeout(loadRelease, 250);
-if (!navigator.connection?.saveData) startStage();
+if (window.requestIdleCallback) requestIdleCallback(refresh, { timeout: 2000 });
+else setTimeout(refresh, 250);
+// The 3D scenes wait until the page itself has loaded and has a quiet moment.
+const quiet = () => (window.requestIdleCallback ? requestIdleCallback(startStage, { timeout: 1500 }) : setTimeout(startStage, 200));
+if (!navigator.connection?.saveData) { if (document.readyState === 'complete') quiet(); else addEventListener('load', quiet, { once: true }); }
 else root.classList.remove('has-stage');

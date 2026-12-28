@@ -1,0 +1,14 @@
+# Settings for `npx wrangler deploy`, run from this folder. Nothing here is secret.
+name = "nava-insights"
+main = "worker.mjs"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+# no request logs: they would hold visitors' addresses
+[observability]
+enabled = false
+
+[[d1_databases]]
+binding = "DB"
+database_name = "nava-insights"
+database_id = "put the id printed by: npx wrangler d1 create nava-insights"

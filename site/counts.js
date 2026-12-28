@@ -1,55 +1,44 @@
-// Optional aggregate counters. No SDK, cookie, URL, free text or visitor identifier.
+// Totals only, and only where the owner has set up a counter: no cookie, no library, no address, no visitor ID.
 (() => {
   const { endpoint, page } = document.currentScript.dataset;
   const { lang, dataset } = document.documentElement;
   if (dataset.redirecting || navigator.doNotTrack === '1' || navigator.globalPrivacyControl) return;
   const fa = lang === 'fa';
-  const pref = 'nava.counts.off';
-  let disabled = false;
-  try { disabled = localStorage.getItem(pref) === 'yes'; } catch { /* private mode */ }
-  const footer = document.querySelector('footer');
+  const keep = (area, key, value) => { try { area().setItem(key, value); } catch { /* private window */ } };
+  const kept = (area, key) => { try { return area().getItem(key); } catch { return null; } };
+  const local = () => localStorage, tab = () => sessionStorage;
+  let disabled = kept(local, 'nava.counts.off') === 'yes';
+
   const note = document.createElement('div');
   note.className = 'wrap site-counts';
   note.textContent = fa
-    ? 'آمار سایت شامل شمار بازدید، منبع کلی ورود و کلیک‌هاست. شناسهٔ بازدیدکننده یا نشانی کامل صفحه ثبت نمی‌شود.'
-    : 'Site statistics count views, referral categories and clicks. No visitor ID or full page address is recorded.';
+    ? 'این سایت تعداد بازدید، نوع منبع ورود و کلیک‌ها را می‌شمارد. نشانی، شناسه یا نام هیچ بازدیدکننده‌ای ثبت نمی‌شود.'
+    : 'This site counts visits, the kind of page they came from, and clicks. It keeps no address, ID or name of any visitor.';
   const toggle = document.createElement('button');
   toggle.type = 'button';
-  function label() {
-    toggle.textContent = disabled
-      ? (fa ? 'فعال کردن آمارگیری' : 'Enable counts')
-      : (fa ? 'خاموش کردن آمارگیری' : 'Disable counts');
-  }
+  const label = () => { toggle.textContent = disabled ? (fa ? 'مرا هم بشمار' : 'Count me again') : (fa ? 'مرا نشمار' : 'Don’t count me'); };
   label();
   note.append(toggle);
-  footer.append(note);
+  document.querySelector('footer').append(note);
 
-  const allowed = ['github', 'google', 'youtube', 'telegram', 'aparat', 'virgool', 'reddit', 'alternativeto', 'instagram', 'bing'];
+  // the kind of place a visitor came from, never the address itself
+  const KNOWN = ['github', 'google', 'bing', 'duckduckgo', 'yandex', 'yahoo', 'brave', 'ecosia', 'aparat', 'virgool', 'youtube', 'telegram', 'alternativeto', 'instagram', 'reddit'];
   function referral() {
     const tag = (new URLSearchParams(location.search).get('utm_source') || '').toLowerCase();
-    if (allowed.includes(tag)) return tag;
-    if (tag) return 'other';
+    if (tag) return KNOWN.includes(tag) ? tag : 'other';
     if (!document.referrer) return 'direct';
-    const url = new URL(document.referrer);
-    if (url.origin === location.origin) return 'internal';
-    for (const domain of ['github.com', 'google.com', 'youtube.com', 'telegram.me', 'aparat.com', 'virgool.io', 'reddit.com', 'alternativeto.net', 'instagram.com', 'bing.com']) {
-      if (url.hostname === domain || url.hostname.endsWith('.' + domain)) return domain.split('.')[0];
-    }
-    return url.hostname === 't.me' ? 'telegram' : 'other';
+    const { origin, hostname } = new URL(document.referrer);
+    if (origin === location.origin) return 'internal';
+    if (hostname === 't.me') return 'telegram';
+    if (hostname === 'youtu.be') return 'youtube';
+    const parts = hostname.split('.');   // google.com, www.google.de, search.brave.com, Android's com.google.android.…
+    return KNOWN.find((name) => parts.includes(name)) ?? 'other';
   }
   let source = referral();
-  // Remember just the category in this tab so a guide -> home -> download keeps its source.
-  const category = 'nava.counts.source';
-  function remember() {
-    try {
-      if (disabled) sessionStorage.removeItem(category);
-      else if (source === 'internal') {
-        const previous = sessionStorage.getItem(category);
-        if (allowed.includes(previous) || previous === 'direct' || previous === 'other') source = previous;
-      } else sessionStorage.setItem(category, source);
-    } catch { /* restricted storage */ }
-  }
-  remember();
+  // the source stays with this tab, so home → Android → download still counts for the place the visitor came from
+  if (source === 'internal') { const before = kept(tab, 'nava.counts.source'); if (KNOWN.includes(before) || before === 'direct' || before === 'other') source = before; }
+  else if (!disabled) keep(tab, 'nava.counts.source', source);
+
   const seen = new Set();
   function send(event) {
     if (disabled || document.prerendering || seen.has(event)) return;
@@ -57,25 +46,39 @@
     fetch(endpoint, {
       method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer', redirect: 'error', keepalive: true,
       body: JSON.stringify({ event, page, lang, source }),
-    }).catch(() => {}); // Counts never block navigation or retry.
+    }).catch(() => {}); // a lost count never holds anything up
+  }
+
+  // Visitors are estimated without an ID: this browser remembers only the date of its last visit,
+  // and says "my first page today", "… this week" or "… this month".
+  function view() {
+    if (disabled || document.prerendering || document.visibilityState !== 'visible' || seen.has('view')) return;
+    send('view');
+    const now = new Date().toISOString().slice(0, 10), last = kept(local, 'nava.counts.last') || '';
+    const monday = (day) => { const d = new Date(day + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() - (d.getUTCDay() + 6) % 7); return d.getTime(); };
+    if (last !== now) send('day');
+    if (!last || monday(last) !== monday(now)) send('week');
+    if (last.slice(0, 7) !== now.slice(0, 7)) send('month');
+    keep(local, 'nava.counts.last', now);
   }
   toggle.addEventListener('click', () => {
     disabled = !disabled;
-    try { localStorage.setItem(pref, disabled ? 'yes' : 'no'); } catch { /* this page only */ }
-    remember();
+    keep(local, 'nava.counts.off', disabled ? 'yes' : 'no');
+    if (disabled) { try { sessionStorage.removeItem('nava.counts.source'); localStorage.removeItem('nava.counts.last'); } catch { /* private window */ } }
     label();
-    if (!disabled) send('view');
+    view();
   });
-  function view() { if (document.visibilityState === 'visible') send('view'); }
   document.addEventListener('visibilitychange', view);
   document.addEventListener('prerenderingchange', view);
   view();
+
+  const FILES = { 'windows.setup': 'setup', 'windows.zip': 'zip', 'android.arm64': 'apk-arm64', 'android.armv7': 'apk-armv7', 'android.x86_64': 'apk-x86_64' };
   function click(e) {
     const a = e.target.closest('a,button');
     if (!a || (e.type === 'auxclick' && e.button !== 1)) return;
-    if (a.matches('[data-setup-link],[data-asset="setup"]')) send('setup');
-    else if (a.matches('[data-asset="zip"]')) send('zip');
-    else if (a.matches('[data-copy-download]')) send('copy');
+    const file = FILES[a.dataset.relHref];
+    if (file) { send('download'); send(file); }
+    else if (a.matches('[data-copy="getWindows"]')) send('copy');
     else if (a.matches('[data-sample]')) send('picture');
     else if (a.matches('a[href="https://github.com/basiliemami1-art/nava-player"]')) send('github');
   }

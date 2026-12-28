@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="252" height="64" viewBox="0 0 252 64" role="img" aria-label="دریافت برای اندروید">
+<svg xmlns="http://www.w3.org/2000/svg" width="252" height="64" viewBox="0 0 252 64" role="img" aria-label="دانلود برای اندروید">
  <defs><linearGradient id="g" x2="1" y2="0.25"><stop stop-color="#35D6C5"/><stop offset="1" stop-color="#5B8CFF"/></linearGradient></defs>
  <rect x="1" y="1" width="250" height="62" rx="14" fill="url(#g)"/>
  <g stroke="#06121C" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.6" fill="none"><rect x="21" y="13" width="20" height="38" rx="4.5"/><path d="M31 21v14m-5-5 5 5 5-5M28.5 44.5h5"/></g>
- <g font-family="Vazirmatn, Segoe UI, Tahoma, Arial, sans-serif" fill="#06121C" text-anchor="middle" direction="rtl"><text x="148" y="30" font-size="16.5" font-weight="700">دریافت برای اندروید</text><text x="148" y="50" font-size="12.5">فایل APK، ۳۱ مگابایت</text></g>
+ <g font-family="Vazirmatn, Segoe UI, Tahoma, Arial, sans-serif" fill="#06121C" text-anchor="middle" direction="rtl"><text x="148" y="30" font-size="16.5" font-weight="700">دانلود برای اندروید</text><text x="148" y="50" font-size="12.5">فایل APK، ۳۱ مگابایت</text></g>
 </svg>

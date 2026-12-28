@@ -6,17 +6,17 @@
 
 Watch any film in your own language, on your phone. Nava translates the subtitles while the film plays, keeps the original line under the translation, and can read it aloud. It finds the films, series and songs on the phone, plays live TV lists, and is free: no ads, no account, no statistics.
 
-**Version 1.1.0** · Android 8.0 or newer · [What's new](release-notes/android-1.1.0.md)
+**Version <!--android-->1.2.0<!--/-->** · Android 8.0 or newer · [What's new](../CHANGELOG.md) · [Page on the website](https://basiliemami1-art.github.io/nava-player/android/?utm_source=github&utm_medium=readme)
 
-<a href="https://github.com/basiliemami1-art/nava-player/releases/download/android-v1.1.0/Nava-Android-1.1.0-arm64-v8a.apk"><img width="242" src="images/android.svg" alt="Download Nava for Android (.apk)"></a>
+<a href="https://github.com/basiliemami1-art/nava-player/releases/download/android-v1.2.0/Nava-Android-1.2.0-arm64-v8a.apk"><img width="242" src="images/android.svg" alt="Download Nava for Android (.apk)"></a>
 
 ## Which file do I need?
 
 | File | For |
 | --- | --- |
-| [Nava-Android-1.1.0-arm64-v8a.apk](https://github.com/basiliemami1-art/nava-player/releases/download/android-v1.1.0/Nava-Android-1.1.0-arm64-v8a.apk) | **Almost every phone and tablet** sold since about 2017 |
-| [Nava-Android-1.1.0-armeabi-v7a.apk](https://github.com/basiliemami1-art/nava-player/releases/download/android-v1.1.0/Nava-Android-1.1.0-armeabi-v7a.apk) | Older phones, if the first file says "App not installed" |
-| [Nava-Android-1.1.0-x86_64.apk](https://github.com/basiliemami1-art/nava-player/releases/download/android-v1.1.0/Nava-Android-1.1.0-x86_64.apk) | Emulators and some Chromebooks |
+| [Nava-Android-1.2.0-arm64-v8a.apk](https://github.com/basiliemami1-art/nava-player/releases/download/android-v1.2.0/Nava-Android-1.2.0-arm64-v8a.apk) | **Recommended: ARM64.** Nearly every phone and tablet sold since 2017 |
+| [Nava-Android-1.2.0-armeabi-v7a.apk](https://github.com/basiliemami1-art/nava-player/releases/download/android-v1.2.0/Nava-Android-1.2.0-armeabi-v7a.apk) | ARMv7: older 32-bit phones, if the first file says "App not installed" |
+| [Nava-Android-1.2.0-x86_64.apk](https://github.com/basiliemami1-art/nava-player/releases/download/android-v1.2.0/Nava-Android-1.2.0-x86_64.apk) | Emulators and some Chromebooks |
 
 ## Install
 
@@ -54,18 +54,42 @@ Download the newer file and open it: your history, settings and lists stay. Ever
 ### The picture and the sound
 
 - Plays what [mpv](https://mpv.io) plays: MKV, MP4, HEVC, AV1 and nearly everything else, with the phone's hardware decoder.
-- **Picture enhancement** for old films, soft copies and anime (Anime4K, ArtCNN and Nava's own filters). Hold a button to compare with the original.
+- **[Picture enhancement](#clearer-picture)** for old films, soft copies, live TV and anime. Hold a button to compare with the original.
 - **Clear dialogue, even loudness and night mode**, an equalizer, and sound that can be moved against the picture.
 - Swipe for brightness, volume and position, double-tap to skip, hold to speed up. Screen lock, floating window, sound in the background, sleep timer, loop a part, snapshots.
 
 ### Library, music and live TV
 
-![Four pages of Nava: the library, a film, music and the subtitle tools](images/android/pages.jpg)
+![Four pages of Nava: the library, a film, live TV and picture enhancement](images/android/pages.jpg)
 
 - Films, series and songs sort themselves by file name. Nava resumes where you stopped and shows which episodes are missing.
 - Scenes you haven't reached yet stay covered, so nothing is given away.
 - Songs by album and artist, with a sound wave to move through.
-- Live TV from open channel lists or your own M3U address, with favourites and quality choice.
+- [Live TV](#live-tv) from open channel lists or your own M3U list, with a programme guide, favourites and the quality you choose.
+
+### Live TV
+
+Nava sells no channels and includes no subscription. Use lists you may watch.
+
+1. Open **Live TV**. Nava offers lists of channels that their broadcasters made freely available.
+2. For a list of your own tap **⋯**, then **Add my own list**. Paste its M3U or M3U8 address, or choose a file. The address stays on the phone.
+3. **Programme guide**: many lists name their own. If yours doesn't, give an XMLTV address, plain or compressed (gz). Nava then shows what is on now and what comes next, and searches programmes too.
+4. **Quality** in the player: *Highest*, *Auto* or one resolution, for this channel or for all of them. Nava remembers it. On most channels the new quality joins at the edge of a segment, so the picture doesn't stop for it.
+
+If the connection drops, Nava comes back by itself. **Go to live** jumps to the newest moment. A channel that doesn't open may not be on air all day, or may play only in some countries. If every channel of a list fails, its address may have changed.
+
+### Clearer picture
+
+**Picture** in the player, then **Enhance**:
+
+| Choice | What it does |
+| --- | --- |
+| Auto | Follows the film's quality, the phone's power, its heat and its battery |
+| Natural, Cinematic, More detail | Clean and sharpen in different strengths; skin keeps its colour |
+| Live TV (IPTV), Old film | Take away the blocks, noise and grain of broadcasts and worn copies |
+| Anime, Clean lines, Maximum quality | Run small neural networks, Anime4K and ArtCNN, when the film is small enough for the phone |
+
+All of it runs on the phone's own graphics chip, without the internet, and nothing is uploaded. Nava leaves steps out before a film stutters. If yours does, choose *Auto* or *Off*. [Before and after, on the website](https://basiliemami1-art.github.io/nava-player/android/#picture)
 
 ### The look
 
@@ -88,17 +112,18 @@ Nava has no server and collects nothing. These things are sent only if you turn 
 
 ## Good to know
 
-- This is the first public version for Android. It was tested on Android's emulator, upright, on its side and as a tablet, but **not yet on real phones**. If something is wrong on yours, please [tell us](https://github.com/basiliemami1-art/nava-player/issues/new?template=bug.yml) the model and the Android version.
+- Nava was tested on Android's emulator, as a phone, a foldable and a tablet, but **not yet on real phones**. If something is wrong on yours, please [tell us](https://github.com/basiliemami1-art/nava-player/issues/new?template=bug.yml) the model and the Android version, and leave out private addresses of TV lists.
 - **Voice-over** asks Microsoft's online voices first. In December 2026 they refused our test requests. Nava then reads with the phone's own voice, so the phone needs a text-to-speech voice for your language. We couldn't try that part on the emulator.
 - YouTube, subtitles made from speech, the AI assistant and the phone remote are in the [Windows app](../README.md) only.
+- HDR films are shown in the phone's normal range.
 - How heavy a picture filter may be depends on the phone. If a filter can't run, Nava switches it off by itself.
 
 ## Check your download
 
-The SHA-256 of every file is in [SHA256SUMS.txt](https://github.com/basiliemami1-art/nava-player/releases/download/android-v1.1.0/SHA256SUMS.txt) and beside each file on the [release page](https://github.com/basiliemami1-art/nava-player/releases/tag/android-v1.1.0). In PowerShell:
+The SHA-256 of every file is in [SHA256SUMS.txt](https://github.com/basiliemami1-art/nava-player/releases/download/android-v1.2.0/SHA256SUMS.txt) and beside each file on the [release page](https://github.com/basiliemami1-art/nava-player/releases/tag/android-v1.2.0). In PowerShell:
 
 ```powershell
-Get-FileHash .\Nava-Android-1.1.0-arm64-v8a.apk -Algorithm SHA256
+Get-FileHash .\Nava-Android-1.2.0-arm64-v8a.apk -Algorithm SHA256
 ```
 
 All versions are signed with one certificate, `CN=Nava Player, O=Nava Player`. Its SHA-256 fingerprint is:
@@ -108,7 +133,7 @@ AF:F6:DB:5D:DB:31:BF:02:E4:92:6A:48:FC:02:30:66
 D3:6D:F8:67:51:2F:D0:74:D2:64:BE:FF:19:67:4C:08
 ```
 
-With the Android SDK, `apksigner verify --print-certs` shows it. The files of 1.1.0 were built and signed on the owner's computer from the [source in this repository](../android).
+With the Android SDK, `apksigner verify --print-certs` shows it. The files are built and signed on the owner's computer from the [source in this repository](../android).
 
 ## Source and licence
 

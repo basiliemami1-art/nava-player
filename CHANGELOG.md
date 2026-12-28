@@ -1,5 +1,25 @@
 # Changelog
 
+## 2.5.2
+
+- **Films start without gaps in the sound.** While a film opened, the sound could run dry several times in its first seconds. Nava now keeps a full second ready, and goes back to a fifth of a second while you move an equalizer or sound setting, so you hear the change at once.
+- **The first film opens steadily.** All picture settings reach the engine in one step. Before, it could build its picture filters two or three times in a row, up to a second each.
+- **When a disk is full, Nava says so** once, and keeps the settings and history it saved before.
+- On battery, the file that speeds up old-film restore is prepared later, when the PC is plugged in.
+- **Updates.** Releases of Nava for Android are never offered to the Windows app, whatever GitHub calls the latest release.
+
+## Android 1.2.0
+
+- **Live TV at the quality you choose.** Pick the highest, automatic or one resolution, for one channel or for all; Nava remembers it. On most channels the new quality joins at the edge of a segment, without a pause. Lost connections come back by themselves, and *Go to live* is closer to the broadcast.
+- **Programme guide** for your own lists (XMLTV, plain or gz): what is on now, what comes next, and search in it.
+- **A new picture enhancement** in steps from Natural to Maximum quality, plus one for live TV and your own settings. Hold a button to compare with the original. It follows the phone's heat, battery and lost frames, and leaves work out before a film stutters.
+- **No more grid pattern.** On graphics chips without floating-point textures the old enhancement covered the picture with a fine grid. The new one is made for them.
+- **English and Persian everywhere.** Timeline, buttons, gestures, notifications and messages follow the language of the app at once, whatever language the phone uses.
+- **Upright films use about half the processor time** of 1.1.0 (measured on Android's emulator).
+- The keyboard no longer covers the field you type in. Every button is large enough to hit and has a name for screen readers.
+- Fixed: a shifted picture after turning the phone while paused, and a cut title in Live TV on foldables.
+- Installs over 1.1.0; history, settings and lists stay.
+
 ## Android 1.1.0
 
 The first public version of [Nava for Android](docs/ANDROID.md), written natively for the phone.

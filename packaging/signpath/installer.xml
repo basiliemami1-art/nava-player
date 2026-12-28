@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SignPath artifact configuration "installer": the one setup file, uploaded by the Release workflow as a ZIP. -->
+<artifact-configuration xmlns="http://signpath.io/artifact-configuration/v1">
+  <zip-file>
+    <pe-file path="NavaPlayer-Setup-*.exe" product-name="Nava Player">
+      <authenticode-sign />
+    </pe-file>
+  </zip-file>
+</artifact-configuration>

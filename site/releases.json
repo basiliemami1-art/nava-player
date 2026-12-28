@@ -1,0 +1,39 @@
+{
+  "windows": {
+    "version": "2.5.2",
+    "date": "2026-12-28",
+    "files": {
+      "setup": {
+        "name": "NavaPlayer-Setup-2.5.2.exe",
+        "size": 111038925,
+        "sha": "e14140ce987a32b2666e7a596bb389e003ce0617322bfa2627b7b16d66f8fe04"
+      },
+      "zip": {
+        "name": "NavaPlayer-Portable-2.5.2.zip",
+        "size": 146362805,
+        "sha": "618e9dbd8e1649537f91737276fc4c6df4164c264d148b4394f60da6298e344d"
+      }
+    }
+  },
+  "android": {
+    "version": "1.2.0",
+    "date": "2026-12-28",
+    "files": {
+      "arm64": {
+        "name": "Nava-Android-1.2.0-arm64-v8a.apk",
+        "size": 31334292,
+        "sha": "39153753193c9ec9d372151e6540ad24df622859831bd6d979a64e8cc9d10909"
+      },
+      "armv7": {
+        "name": "Nava-Android-1.2.0-armeabi-v7a.apk",
+        "size": 28770463,
+        "sha": "66be42a48a2bd81b07566125d23f263f625836750e028be2b68a21810beb3c12"
+      },
+      "x86_64": {
+        "name": "Nava-Android-1.2.0-x86_64.apk",
+        "size": 36316392,
+        "sha": "8ebfcbadfe0755fd71a2e24739971472c083a57012c0bdea19c6bec8c93d008c"
+      }
+    }
+  }
+}

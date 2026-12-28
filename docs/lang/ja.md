@@ -5,7 +5,7 @@
 <h1 dir="ltr">Nava Player — 好きな言語で映画を楽しむ</h1>
 <p dir="ltr">再生しながら字幕を 20 言語のいずれかに翻訳できます。訳文の読み上げや古い映画の画質補正にも対応しています。</p>
 
-<p align="center"><strong><a href="https://github.com/basiliemami1-art/nava-player/releases/download/v2.5.1/NavaPlayer-Setup-2.5.1.exe">Windows 用インストーラー (.exe)</a> · <a href="https://github.com/basiliemami1-art/nava-player/releases/download/v2.5.1/NavaPlayer-Portable-2.5.1.zip">ポータブル版 (.zip)</a> · <a href="https://github.com/basiliemami1-art/nava-player/releases/download/android-v1.1.0/Nava-Android-1.1.0-arm64-v8a.apk">Android 版 (.apk)</a></strong><br>Windows 10 (1809+) / 11 · x64 · <a href="../ANDROID.md">Android 8+ (詳細（英語）)</a> · GPL-3.0</p>
+<p align="center"><strong><a href="https://github.com/basiliemami1-art/nava-player/releases/download/v2.5.2/NavaPlayer-Setup-2.5.2.exe">Windows 用インストーラー (.exe)</a> · <a href="https://github.com/basiliemami1-art/nava-player/releases/download/v2.5.2/NavaPlayer-Portable-2.5.2.zip">ポータブル版 (.zip)</a> · <a href="https://github.com/basiliemami1-art/nava-player/releases/download/android-v1.2.0/Nava-Android-1.2.0-arm64-v8a.apk">Android 版 (.apk)</a></strong><br>Windows 10 (1809+) / 11 · x64 · <a href="../ANDROID.md">Android 8+ (詳細（英語）)</a> · GPL-3.0<br><sub>32 ビットの旧機種: <a href="https://github.com/basiliemami1-art/nava-player/releases/download/android-v1.2.0/Nava-Android-1.2.0-armeabi-v7a.apk">ARMv7</a> · エミュレーター: <a href="https://github.com/basiliemami1-art/nava-player/releases/download/android-v1.2.0/Nava-Android-1.2.0-x86_64.apk">x86_64</a></sub></p>
 
 <p align="center"><a href="../../README.md#nava-in-77-seconds">紹介動画</a> · <a href="../../README.md#code-signing-policy">ファイルの検証</a> · <a href="../FEATURES.md">機能ガイド</a></p>
 

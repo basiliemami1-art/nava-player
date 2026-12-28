@@ -1,23 +1,35 @@
-// Writes the pages that are made from other files of the site:
-//   /fa/                       the home page in Persian, as its own page with its own address (text from data.js)
+// Writes every page of the site into its folder:
+//   /, /fa/                    the home page (site/index.html, with the Persian text from home-text.mjs)
+//   /android/, /fa/android/    Nava for Android (android-page.mjs)
 //   /guides/<slug>/, /fa/…     the guides in guides.mjs
 //   /sitemap.xml               every page, with its translation
 // Search engines list an address, not a language switch, so each language needs a real page.
+// Versions, dates, sizes, checksums and links all come from releases.json (see releases.mjs).
 // Used by build-site.ps1:  node .github/scripts/build-pages.mjs _site
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { androidPage, ANDROID } from './android-page.mjs';
 import { GUIDES, UPDATED } from './guides.mjs';
+import { FA, META } from './home-text.mjs';
+import { facts, read } from './releases.mjs';
 
 const out = resolve(process.argv[2] ?? '_site');
 const SITE = 'https://basiliemami1-art.github.io/nava-player/';
-// data.js is a module for the browser; read it as one here too, whatever package.json says
-const { FA, META } = await import('data:text/javascript;base64,' + readFileSync(join(out, 'data.js')).toString('base64'));
-const home = readFileSync(join(out, 'index.html'), 'utf8');
+const releases = read(join(out, 'releases.json'));
+const FACTS = { en: facts(releases, 'en'), fa: facts(releases, 'fa') };
 
-const esc = (s) => s.replace(/&(?!\w+;)/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const esc = (s) => String(s).replace(/&(?!\w+;)/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 // The text of a small piece of HTML: whatever stands between "<" and the next ">" goes, and no "<" is left over.
-const plain = (html) => html.split('<').map((part, i) => (i ? part.slice(part.indexOf('>') + 1) : part)).join('');
-const save = (path, text) => { mkdirSync(join(out, path), { recursive: true }); writeFileSync(join(out, path, 'index.html'), text); };
+const plain = (html) => html.split('<').map((part, i) => (i ? part.slice(part.indexOf('>') + 1) : part)).join('').replace(/\s+/g, ' ').trim();
+// Every AVIF picture has a WebP twin. A browser that can't read AVIF fails on the first one and takes the twins from then on.
+const TWINS = `<script>
+  addEventListener('error', function (e) {
+    var i = e.target; if (i.tagName !== 'IMG' || !/\\.avif$/.test(i.src)) return;
+    document.documentElement.classList.add('no-avif'); i.src = i.src.replace(/avif$/, 'webp');
+  }, true);
+</script>
+`;
+const save = (path, text) => { mkdirSync(join(out, path), { recursive: true }); writeFileSync(join(out, path, 'index.html'), once(text, '</head>', TWINS + '</head>')); };
 /** Replaces exactly one place, so a change in index.html can't silently leave English on the Persian page. */
 const once = (text, from, to) => {
   const parts = text.split(from);
@@ -25,23 +37,7 @@ const once = (text, from, to) => {
   return parts.join(to);
 };
 
-/* ------------------------------------------------------------------ checks */
-const app = readFileSync(join(out, 'app.js'), 'utf8');
-for (const kind of ['setup', 'zip']) {
-  const hash = home.match(new RegExp(`data-hash="${kind}"[\\s\\S]*?<code dir="ltr">([0-9a-f]{64})<`))?.[1];
-  if (!hash || !app.includes(hash)) throw new Error(`The ${kind} SHA-256 in index.html isn't the one in app.js`);
-}
-const versions = new Set([...home.matchAll(/releases\/download\/v([\d.]+)\//g)].map((m) => m[1]));
-if (versions.size !== 1) throw new Error(`index.html links to several versions: ${[...versions]}`);
-
-const version = [...versions][0];
-const files = Object.fromEntries(['setup', 'zip'].map((kind) => {
-  const url = home.match(new RegExp(`data-asset="${kind}" href="([^"]+)"`))?.[1];
-  const file = kind === 'setup' ? `NavaPlayer-Setup-${version}.exe` : `NavaPlayer-Portable-${version}.zip`;
-  if (url !== `https://github.com/basiliemami1-art/nava-player/releases/download/v${version}/${file}`) throw new Error('Invalid ' + kind);
-  return [kind, url];
-}));
-
+/* ------------------------------------------------------------------ parts every page shares */
 // Without a configured host the site sends no events. Only the local preview replaces the comment.
 const endpoint = process.env.NAVA_STATS_URL?.trim() || '';
 if (endpoint && !/^https:\/\/[a-z0-9.-]+\/collect$/.test(endpoint)) throw new Error('Expected https://host/collect for NAVA_STATS_URL');
@@ -49,22 +45,97 @@ const counter = (root, slug) => endpoint
   ? `<script defer src="${root}counts.js" data-endpoint="${endpoint}" data-page="${slug}"></script>`
   : `<!--counter:${root}:${slug}-->`;
 const structured = (obj) => `<script type="application/ld+json">\n${JSON.stringify(obj, null, 2).replace(/</g, '\\u003c')}\n</script>`;
-function finishHome(html, lang) {
-  const isFa = lang === 'fa';
-  const tour = {
-    '@context': 'https://schema.org', '@type': 'VideoObject',
-    name: isFa ? 'معرفی نوا پلیر در ۷۷ ثانیه' : 'Nava Player in 77 seconds',
-    description: META[lang].short, inLanguage: lang,
-    thumbnailUrl: SITE + 'media/video/poster-' + lang + '.jpg',
-    contentUrl: SITE + 'media/video/nava-tour-' + lang + '.mp4',
-    uploadDate: '2026-12-25', duration: 'PT77S',
-  };
-  if (isFa) html = html.replace('vazirmatn-latin-black.woff', 'vazirmatn-black.woff')
-    .replace('Watch the film (MP4)', 'تماشای فیلم معرفی (MP4)');
-  return once(html, '</head>', `${structured(tour)}\n${counter(isFa ? '../' : '', 'home')}\n</head>`);
+
+/** Everything search engines and link previews read. `paths` holds the address of the page in both languages. */
+function head({ lang, paths, title, description, ogTitle = title, short = description, image, alt, type = 'website', updated }) {
+  const root = '../'.repeat(paths[lang].split('/').length - 1), url = SITE + paths[lang], [en, fa] = [SITE + paths.en, SITE + paths.fa], other = lang === 'fa' ? 'en_US' : 'fa_IR';
+  return `<title>${esc(title)}</title>
+<meta name="description" content="${esc(description)}">
+<meta name="robots" content="max-image-preview:large">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#070B16">
+<link rel="canonical" href="${url}">
+<link rel="alternate" hreflang="en" href="${en}">
+<link rel="alternate" hreflang="fa" href="${fa}">
+<link rel="alternate" hreflang="x-default" href="${en}">
+<link rel="icon" href="${root}favicon.ico" sizes="any">
+<link rel="icon" type="image/png" href="${root}img/logo-64.png">
+<link rel="apple-touch-icon" href="${root}img/apple-touch-icon.png">
+<link rel="manifest" href="${root}site.webmanifest">
+<meta property="og:type" content="${type}">
+<meta property="og:locale" content="${lang === 'fa' ? 'fa_IR' : 'en_US'}">
+<meta property="og:locale:alternate" content="${other}">
+<meta property="og:site_name" content="${lang === 'fa' ? 'نوا پلیر' : 'Nava Player'}">
+<meta property="og:title" content="${esc(ogTitle)}">
+<meta property="og:description" content="${esc(short)}">
+<meta property="og:url" content="${url}">
+<meta property="og:image" content="${SITE}${image.path}">
+<meta property="og:image:width" content="${image.width}">
+<meta property="og:image:height" content="${image.height}">
+<meta property="og:image:alt" content="${esc(alt)}">${updated ? `\n<meta property="article:modified_time" content="${updated}">` : ''}
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="${esc(ogTitle)}">
+<meta name="twitter:description" content="${esc(short)}">
+<meta name="twitter:image" content="${SITE}${image.path}">
+<meta name="twitter:image:alt" content="${esc(alt)}">
+<link rel="preload" href="${root}fonts/${lang === 'fa' ? 'vazirmatn-black' : 'vazirmatn-latin-black'}.woff2" as="font" type="font/woff2" crossorigin>`;
 }
 
-/* ------------------------------------------------------------------ the home page in Persian */
+/** Puts the newest version's facts where the page asks for them (data-rel: a text, data-rel-href: a link). */
+function fill(html, lang) {
+  const { text, href } = FACTS[lang];
+  html = html.replace(/(<(\w+)\b[^>]*\sdata-rel="([\w.]+)"[^>]*>)[^<]*(<\/\2>)/g, (_, open, tag, key, close) => {
+    // a count is known only in the browser, from GitHub's answer
+    if (text[key] === undefined) throw new Error(`releases.json has no "${key}"`);
+    return open + esc(text[key]) + close;
+  });
+  return html.replace(/<a\b[^>]*\sdata-rel-href="([\w.]+)"[^>]*>/g, (tag, key) => {
+    if (!href[key]) throw new Error(`releases.json has no link "${key}"`);
+    return tag.replace(/\shref="[^"]*"/, '').replace(/^<a/, `<a href="${href[key]}"`);
+  });
+}
+
+/** The questions of a page as search engines want them, read from the page itself so the two can't differ. */
+const questions = (html, lang) => ({
+  '@context': 'https://schema.org', '@type': 'FAQPage', inLanguage: lang,
+  mainEntity: [...html.matchAll(/<details name="faq">\s*<summary[^>]*>([\s\S]*?)<\/summary>([\s\S]*?)<\/details>/g)].map(([, q, a]) => ({
+    '@type': 'Question', name: plain(q), acceptedAnswer: { '@type': 'Answer', text: plain(a) },
+  })),
+});
+const LICENSE = 'https://www.gnu.org/licenses/gpl-3.0.html';
+const PUBLISHER = { '@type': 'Organization', name: 'Nava Player', url: SITE, logo: SITE + 'img/logo-256.png' };
+const program = (lang, system, rest) => ({
+  '@context': 'https://schema.org', '@type': 'SoftwareApplication', '@id': `${SITE}#${system}`,
+  applicationCategory: 'MultimediaApplication', isAccessibleForFree: true, license: LICENSE,
+  offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' }, publisher: PUBLISHER, inLanguage: ['fa', 'en'],
+  softwareVersion: releases[system].version, datePublished: releases[system].date,
+  sameAs: 'https://github.com/basiliemami1-art/nava-player',
+  ...rest,
+});
+const file = (system, kind) => ({ downloadUrl: FACTS.en.href[`${system}.${kind}`], fileSize: `${Math.round(releases[system].files[kind].size / 1e6)} MB`, releaseNotes: FACTS.en.href[`${system}.notes`] });
+
+/* ------------------------------------------------------------------ the home page, in both languages */
+const home = readFileSync(join(out, 'index.html'), 'utf8');
+const SOCIAL = { path: 'media/images/social.jpg', width: 1280, height: 640 };
+function finishHome(html, lang) {
+  const fa = lang === 'fa', meta = META[lang], name = fa ? 'نوا پلیر' : 'Nava Player', url = SITE + (fa ? 'fa/' : '');
+  html = fill(html, lang);
+  html = once(html, '<!--head-->', head({ lang, paths: { en: '', fa: 'fa/' }, ...meta, image: SOCIAL, alt: meta.imageAlt }));
+  const shot = (f) => `${SITE}img/app/${lang}/${f}`;
+  const data = [
+    { '@context': 'https://schema.org', '@type': 'WebSite', name, alternateName: fa ? 'Nava Player' : 'نوا پلیر', url, inLanguage: lang, publisher: PUBLISHER },
+    program(lang, 'windows', { name, alternateName: fa ? 'Nava Player' : 'نوا پلیر', url, description: meta.short, operatingSystem: 'Windows 10, Windows 11', processorRequirements: 'x64',
+      image: SITE + SOCIAL.path, screenshot: shot('home-moon.avif'), ...file('windows', 'setup') }),
+    program(lang, 'android', { name: fa ? 'نوا برای اندروید' : 'Nava for Android', url: SITE + ANDROID.paths[lang], description: ANDROID[lang].short, operatingSystem: 'Android 8.0 or newer',
+      image: SITE + SOCIAL.path, screenshot: shot('phone-player.avif'), ...file('android', 'arm64') }),
+    questions(html, lang),
+    { '@context': 'https://schema.org', '@type': 'VideoObject', name: fa ? 'معرفی نوا پلیر در ۷۷ ثانیه' : 'Nava Player in 77 seconds', description: meta.short, inLanguage: lang,
+      thumbnailUrl: `${SITE}media/video/poster-${lang}.jpg`, contentUrl: `${SITE}media/video/nava-tour-${lang}.mp4`, uploadDate: '2026-12-25T00:00:00Z', duration: 'PT77S' },
+  ];
+  if (fa) html = html.replace('Watch the film (MP4)', 'تماشای فیلم معرفی (MP4)');
+  return once(html, '<!--data-->', data.map(structured).join('\n') + '\n' + counter(fa ? '../' : '', 'home'));
+}
+
 const missing = [];
 const fa = (key) => FA[key] ?? (missing.push(key), '');
 let page = home.replace('<html lang="en" dir="ltr"', '<html lang="fa" dir="rtl"');
@@ -74,7 +145,11 @@ page = page.replace(/(<(\w+)\b[^>]*\sdata-i18n="(\w+)"[^>]*>)([\s\S]*?)(<\/\2>)/
   if (/<\w/.test(old)) throw new Error(`data-i18n="${key}" holds other elements`);
   return open + esc(fa(key)) + close;
 });
-page = page.replace(/(<(\w+)\b[^>]*\sdata-i18n-html="(\w+)"[^>]*>)([\s\S]*?)(<\/\2>)/g, (_, open, tag, key, old, close) => open + fa(key) + close);
+page = page.replace(/(<(\w+)\b[^>]*\sdata-i18n-html="(\w+)"[^>]*>)([\s\S]*?)(<\/\2>)/g, (_, open, tag, key, old, close) => {
+  // the inner <span>s end before the element does: take the whole element, not up to its first child's end
+  if (tag === 'span' && /<span/.test(old)) throw new Error(`data-i18n-html="${key}": use another element than <span>, it holds spans`);
+  return open + fa(key) + close;
+});
 page = page.replace(/<[^>]*\sdata-i18n-attr="([^"]+)"[^>]*>/g, (tag, pairs) => {
   for (const pair of pairs.split(';')) {
     const [attr, key] = pair.split(':');
@@ -85,45 +160,36 @@ page = page.replace(/<[^>]*\sdata-i18n-attr="([^"]+)"[^>]*>/g, (tag, pairs) => {
   return tag;
 });
 if (missing.length) throw new Error(`No Persian text for: ${missing.join(', ')}`);
+const unused = Object.keys(FA).filter((k) => !new RegExp(`data-i18n(-html)?="${k}"|data-i18n-attr="[^"]*:${k}[;"]`).test(home));
+if (unused.length) throw new Error(`Persian texts no page uses: ${unused.join(', ')}`);
 
 // the app's own screens, the film and its chapters exist in both languages
 page = page.replaceAll('img/app/en/', 'img/app/fa/').replaceAll('nava-tour-en.', 'nava-tour-fa.').replace('nava-tour-fa.vtt" srclang="en" label="Description"', 'nava-tour-fa.vtt" srclang="fa" label="توضیح فیلم"').replaceAll('poster-en.jpg', 'poster-fa.jpg');
-
-// files are one folder up; links to other sites, anchors and data stay as they are
+// files are one folder up; links to other sites, anchors and data stay as they are, and pages exist in the reader's language
 page = page.replace(/\s(href|src|srcset|poster|data-poster)="(?!https?:|#|data:|mailto:|\/)([^"]*)"/g, ' $1="../$2"');
-
-// head
-page = page.replaceAll(esc(META.en.title), esc(META.fa.title));
-page = page.replaceAll(META.en.description, META.fa.description);
-page = once(page, META.en.imageAlt, META.fa.imageAlt);
-page = page.replaceAll(META.en.ogTitle, META.fa.ogTitle).replaceAll(META.en.short, META.fa.short);
-page = once(page, `<link rel="canonical" href="${SITE}">`, `<link rel="canonical" href="${SITE}fa/">`);
-page = once(page, `<meta property="og:url" content="${SITE}">`, `<meta property="og:url" content="${SITE}fa/">`);
-page = once(page, '<meta property="og:locale" content="en_US">', '<meta property="og:locale" content="fa_IR">');
-page = once(page, '<meta property="og:locale:alternate" content="fa_IR">', '<meta property="og:locale:alternate" content="en_US">');
-page = once(page, `"url": "${SITE}"`, `"url": "${SITE}fa/"`);
-page = once(page, '"name": "Nava Player",', '"name": "نوا پلیر",');
-page = once(page, '"alternateName": "نوا پلیر",', '"alternateName": "Nava Player",');
-const questions = Object.keys(FA).filter((k) => /^q\d+$/.test(k)).map((k) => ({
-  '@type': 'Question', name: FA[k], acceptedAnswer: { '@type': 'Answer', text: plain(FA[k.replace('q', 'a')]) },
-}));
-let faq = 0;
-page = page.replace(/(<script type="application\/ld\+json">\s*)(\{[\s\S]*?\})(\s*<\/script>)/g, (all, open, json, close) => {
-  const data = JSON.parse(json);
-  if (data['@type'] !== 'FAQPage') return all;
-  faq++;
-  return open + JSON.stringify({ ...data, inLanguage: 'fa', mainEntity: questions }, null, 2) + close;
-});
-if (faq !== 1) throw new Error('index.html has no FAQPage data');
-
+page = page.replaceAll('href="../guides/', 'href="guides/').replaceAll('href="../android/', 'href="android/');
 // the way back to English: the button in the bar and the first language in the footer
 page = once(page, '<a class="tool tool--lang" id="langButton" href="../fa/" hreflang="fa" lang="fa" aria-label="فارسی">فا</a>',
   '<a class="tool tool--lang" id="langButton" href="../" hreflang="en" lang="en" aria-label="English">EN</a>');
 page = once(page, '<a href="../fa/" lang="fa" dir="rtl" hreflang="fa">فارسی</a>', '<a href="../" lang="en" dir="ltr" hreflang="en">English</a>');
-// guides in the reader's language
-page = page.replaceAll('href="../guides/', 'href="guides/');
 save('fa', finishHome(page, 'fa'));
 save('', finishHome(home, 'en'));
+
+/* ------------------------------------------------------------------ Nava for Android */
+for (const lang of ['en', 'fa']) {
+  const c = ANDROID[lang], url = SITE + ANDROID.paths[lang];
+  let html = fill(androidPage(lang), lang);
+  html = once(html, '<!--head-->', head({ lang, paths: ANDROID.paths, title: c.title, description: c.description, ogTitle: c.ogTitle, short: c.short, image: ANDROID.image(lang), alt: c.imageAlt }));
+  const root = '../'.repeat(ANDROID.paths[lang].split('/').length - 1);
+  save(ANDROID.paths[lang], once(html, '<!--data-->', [
+    program(lang, 'android', { name: c.name, alternateName: lang === 'fa' ? 'Nava for Android' : 'نوا برای اندروید', url, description: c.short, operatingSystem: 'Android 8.0 or newer', processorRequirements: 'ARM64, ARMv7, x86_64',
+      image: SITE + ANDROID.image(lang).path, screenshot: ANDROID.screenshots.map((f) => `${SITE}img/app/${lang}/${f}`), featureList: c.featureList, ...file('android', 'arm64') }),
+    questions(html, lang),
+    { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
+      { '@type': 'ListItem', position: 1, name: lang === 'fa' ? 'نوا پلیر' : 'Nava Player', item: SITE + (lang === 'fa' ? 'fa/' : '') },
+      { '@type': 'ListItem', position: 2, name: c.name, item: url }] },
+  ].map(structured).join('\n') + '\n' + counter(root, 'android')));
+}
 
 /* ------------------------------------------------------------------ guides */
 const T = {
@@ -153,7 +219,7 @@ for (const g of GUIDES) {
     const data = {
       '@context': 'https://schema.org', '@type': 'TechArticle', headline: c.title, description: c.description, inLanguage: lang,
       image, dateModified: updated, mainEntityOfPage: SITE + path(lang, g.slug),
-      author: { '@type': 'Organization', name: 'Nava Player', url: SITE },
+      author: PUBLISHER, publisher: PUBLISHER,
       about: { '@type': 'SoftwareApplication', name: 'Nava Player', operatingSystem: 'Windows 10, Windows 11', applicationCategory: 'MultimediaApplication',
         offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' } },
     };
@@ -162,31 +228,7 @@ for (const g of GUIDES) {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>${esc(c.title)} | ${t.home}</title>
-<meta name="robots" content="max-image-preview:large">
-<meta name="description" content="${esc(c.description)}">
-<meta name="color-scheme" content="dark light">
-<meta name="theme-color" content="#070B16">
-<link rel="canonical" href="${SITE}${path(lang, g.slug)}">
-<link rel="alternate" hreflang="en" href="${SITE}${path('en', g.slug)}">
-<link rel="alternate" hreflang="fa" href="${SITE}${path('fa', g.slug)}">
-<link rel="alternate" hreflang="x-default" href="${SITE}${path('en', g.slug)}">
-<link rel="icon" href="${root}favicon.ico" sizes="any">
-<link rel="icon" type="image/png" href="${root}img/logo-64.png">
-<link rel="apple-touch-icon" href="${root}img/apple-touch-icon.png">
-<meta property="og:type" content="article">
-<meta property="og:locale" content="${lang === 'fa' ? 'fa_IR' : 'en_US'}">
-<meta property="og:locale:alternate" content="${lang === 'fa' ? 'en_US' : 'fa_IR'}">
-<meta property="article:modified_time" content="${updated}">
-<meta property="og:image:alt" content="${esc(c.alt)}">
-<meta property="og:site_name" content="Nava Player">
-<meta property="og:title" content="${esc(c.title)}">
-<meta property="og:description" content="${esc(c.description)}">
-<meta property="og:url" content="${SITE}${path(lang, g.slug)}">
-<meta property="og:image" content="${image}">
-<meta property="og:image:width" content="${g.image.width}">
-<meta property="og:image:height" content="${g.image.height}">
-<meta name="twitter:card" content="summary_large_image">
+${head({ lang, paths: { en: path('en', g.slug), fa: path('fa', g.slug) }, title: `${c.title} | ${t.home}`, ogTitle: c.title, description: c.description, image: { path: `media/images/${g.image.file}`, ...g.image }, alt: c.alt, type: 'article', updated })}
 <link rel="stylesheet" href="${root}style.css">
 <script>
   try { var skin = localStorage.getItem('nava.skin'); if (skin) document.documentElement.dataset.skin = skin; } catch (e) { /* private mode */ }
@@ -217,8 +259,8 @@ ${body}
     <h2>${t.ctaTitle}</h2>
     <p>${t.ctaText}</p>
     <div class="guide-actions">
-      <a class="btn btn--primary" data-asset="setup" href="${files.setup}">${t.cta}</a>
-      <a class="btn btn--ghost" data-asset="zip" href="${files.zip}">${t.zip}</a>
+      <a class="btn btn--primary" data-rel-href="windows.setup" href="${FACTS[lang].href['windows.setup']}">${t.cta}</a>
+      <a class="btn btn--ghost" data-rel-href="windows.zip" href="${FACTS[lang].href['windows.zip']}">${t.zip}</a>
     </div>
     <a class="guide-check" href="${homeUrl}#download">${t.check}</a>
   </aside>
@@ -232,7 +274,7 @@ ${GUIDES.filter((o) => o !== g).map((o) => `      <li><a href="../${o.slug}/">${
 <footer class="foot"><div class="wrap guide-foot">
   <a href="${homeUrl}">${t.home}</a>
   <a href="https://github.com/basiliemami1-art/nava-player">${t.source}</a>
-  <a href="https://github.com/basiliemami1-art/nava-player/issues/new">${t.issue}</a>
+  <a href="https://github.com/basiliemami1-art/nava-player/issues/new/choose">${t.issue}</a>
 </div></footer>
 </body>
 </html>
@@ -241,7 +283,7 @@ ${GUIDES.filter((o) => o !== g).map((o) => `      <li><a href="../${o.slug}/">${
 }
 
 /* ------------------------------------------------------------------ sitemap */
-const entries = [['', 'fa/'], ...GUIDES.map((g) => [path('en', g.slug), path('fa', g.slug)])];
+const entries = [['', 'fa/'], [ANDROID.paths.en, ANDROID.paths.fa], ...GUIDES.map((g) => [path('en', g.slug), path('fa', g.slug)])];
 const alternates = ([en, faPath]) => [['en', en], ['fa', faPath], ['x-default', en]]
   .map(([lang, p]) => `    <xhtml:link rel="alternate" hreflang="${lang}" href="${SITE}${p}"/>`).join('\n');
 writeFileSync(join(out, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>
@@ -249,4 +291,4 @@ writeFileSync(join(out, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>
 ${entries.flatMap((pair) => pair.map((p) => `  <url>\n    <loc>${SITE}${p}</loc>\n${alternates(pair)}\n  </url>`)).join('\n')}
 </urlset>
 `);
-console.log(`pages: fa/, ${GUIDES.length * 2} guides, sitemap with ${entries.length * 2} addresses`);
+console.log(`pages: 2 home, 2 Android, ${GUIDES.length * 2} guides, sitemap with ${entries.length * 2} addresses`);

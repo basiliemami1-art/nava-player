@@ -1,33 +1,62 @@
-# Nava Player site counts
+# Visits, clicks and downloads
 
-Run commands at the repository root with Node 24 or newer. No package installation, login or API key is needed for public downloads.
+A small, private report for the project's owner, in Persian. It keeps three things apart:
 
-## گزارش خصوصی
+- **Clicks**: somebody pressed a download button on the website.
+- **Downloads**: what GitHub counts for each file, Windows and Android apart, by version and processor. Updates and repeated downloads count too.
+- **Installations**: nobody can count these, because Nava doesn't report them. The report never pretends otherwise.
 
-در ویندوز فایل [refresh.cmd](refresh.cmd) را باز کنید تا تعداد دریافت‌های گیت‌هاب به‌روز شود و گزارش فارسی را ببینید. هر بار اجرا، جمع همان روز را به‌روز می‌کند. برای مقایسهٔ روزها، در روزهای مختلف گزارش بگیرید. برنامه خودش در پس‌زمینه اجرا نمی‌شود.
+**Today only the downloads work.** The website sends nothing until you set up a counter (below). Until then the report says that it has no data, not that there were no visits.
 
-داده‌های واقعی در پوشهٔ `.nava-insights/player` در پوشهٔ خانگی حساب اجراکننده می‌مانند. اگر شمارنده روی سرور جداگانه اجرا می‌شود، گزارش سایت را همان‌جا بسازید. گزارش رایانهٔ شخصی مستقیماً به پایگاه دادهٔ سرور دسترسی ندارد.
+## گزارش فارسی روی رایانهٔ خودتان
 
-برای پیش‌نمایش محلی، [preview.cmd](preview.cmd) را اجرا کنید و نشانی سایت یا آمار آزمایشی را که در پنجره می‌بینید باز کنید. با بستن پنجره پیش‌نمایش متوقف می‌شود. دکمه‌های دانلود به فایل‌های واقعی گیت‌هاب می‌رسند.
+فایل [refresh.cmd](refresh.cmd) را باز کنید. تعداد دانلودهای امروز از گیت‌هاب گرفته می‌شود و گزارش باز می‌شود. گیت‌هاب فقط جمع کل را می‌دهد، پس برای دیدن رشد هفتگی و ماهانه دست‌کم هفته‌ای یک بار این کار را بکنید. اگر GitHub CLI با حساب خودتان وارد شده باشد (`gh auth login`)، بازدید صفحهٔ گیت‌هاب هم ثبت می‌شود؛ خود گیت‌هاب آن را فقط ۱۴ روز نگه می‌دارد.
 
-## Local test
+برای دیدن شمارنده در عمل، بدون اینترنت و بدون دست زدن به آمار واقعی، [preview.cmd](preview.cmd) را باز کنید.
 
-1. Run `pwsh -File .github/scripts/build-site.ps1 -Out _site`.
-2. Run `node tools/insights/insights.mjs preview`. Open [the Persian preview](http://127.0.0.1:7482/nava-player/fa/?utm_source=github) or [the English preview](http://127.0.0.1:7482/nava-player/). Reload [the local test report](http://127.0.0.1:7482/report) to inspect events. The preview overrides the configured counter URL. Download buttons still link to real releases.
-3. Run `node tools/insights/insights.mjs preview-report` to export a test-only HTML report. Stop the preview with Ctrl+C. Test data lives in the ignored checkout directory `.nava-insights`.
+داده‌ها و گزارش در پوشهٔ خانگی خودتان، در `.nava-insights/player`، می‌مانند. آن‌ها را منتشر نکنید.
 
-## Live deployment, separate from preview
+## Commands
 
-The static Pages build sends no counts unless configured. Keep the collector and its data **outside** the Pages artifact.
+From the repository root, with Node 24 or newer. There is nothing to install.
 
-1. From a private checkout on a persistent host run `node tools/insights/insights.mjs collect` under an unprivileged service account with Node 24+. It listens on 127.0.0.1:7483 by default (override PORT if needed). Keep that account's home directory on persistent storage.
-2. Reverse proxy only HTTPS POST /collect to the loopback listener. Preserve Origin, send Content-Length, limit request size and rate, disable request/access logs for that path, and review host log retention. The collector accepts the project's GitHub Pages origin. Update the exact origin in insights.mjs if moving to a custom domain. Browser-origin checks are not authentication. Automated or forged hits can distort public counters.
-3. In the GitHub repository set the Actions **variable** `NAVA_STATS_URL` to your public HTTPS collector URL ending in /collect, without credentials, query or fragment. Rebuild Website after approval. The URL is public. Never put secrets there. Remove the variable and rebuild to disable counts.
-4. On the collector host run `node tools/insights/insights.mjs snapshot` for the combined report or `node tools/insights/insights.mjs report` to regenerate it without fetching GitHub. Only the latest snapshot per UTC day is kept. The HTML is private and has no network dependencies. Do not publish the database or HTML. The report reads 30 days of web counts. Database rows are retained until the operator removes them.
+| Command | What it does |
+|---|---|
+| `node tools/insights/insights.mjs snapshot` | Saves GitHub's totals of today and writes the report |
+| `node tools/insights/insights.mjs pull` | Fetches the website's totals from your Worker and writes the report |
+| `node tools/insights/insights.mjs report` | Writes the report from what is already saved |
+| `node tools/insights/insights.mjs preview` | The site at `127.0.0.1:7482` with a test counter, and `/report` |
+| `node --test tools/insights/insights.test.mjs` | Tests the rules, the Worker and the report on this computer |
 
-## What gets counted
+A snapshot every Monday morning, if you want one (run this once in PowerShell, in this folder):
 
-- Each visible page load counts once. Each event type counts once per load, including setup/ZIP clicks, the copy button, tour playback, subtitle controls, picture comparison and the link to the repository. A click is not a completed download. GitHub totals include repeated requests and updates. Neither metric counts unique people.
-- The client sends only the page key, language, referral category and event name. The receiver adds the UTC date and increments a total. No cookies, fingerprint, visitor ID, raw referrer, page URL, query, free text or IP address is stored by this collector. Like any HTTP service, the host sees network addresses in transit.
-- The footer toggle stores an opt-out preference locally. DNT and Global Privacy Control suppress events. The referral category is carried through same-tab navigation via session storage. Use utm_source=github, google, bing, telegram, youtube, aparat, virgool, reddit, instagram or alternativeto. Unknown tags become "other". A missing referrer can appear as direct.
-- Check [Search Console](https://search.google.com/search-console) for search queries, impressions and indexing, and [GitHub Traffic](https://github.com/basiliemami1-art/nava-player/graphs/traffic) for repository visits. These private sources are separate from the local report.
+```powershell
+Register-ScheduledTask 'Nava report' -Trigger (New-ScheduledTaskTrigger -Weekly -DaysOfWeek Monday -At 9am) -Action (New-ScheduledTaskAction -Execute node -Argument "`"$PWD\insights.mjs`" snapshot")
+```
+
+## Counting the website: a free Cloudflare Worker
+
+This needs a Cloudflare account, so nobody can do it for you. The free plan is enough for a site of this size; [its limits](https://developers.cloudflare.com/workers/platform/pricing/) are on Cloudflare's own page.
+
+1. Create an account at cloudflare.com, then in `tools/insights` run `npx wrangler login`.
+2. `npx wrangler d1 create nava-insights`, and put the id it prints into [wrangler.toml](wrangler.toml).
+3. `npx wrangler d1 execute nava-insights --remote --file schema.sql`
+4. `npx wrangler secret put EXPORT_KEY`, and enter a long random password. It protects the totals.
+5. `npx wrangler deploy`. It prints an address such as `https://nava-insights.example.workers.dev`.
+6. On GitHub, under *Settings → Secrets and variables → Actions → Variables*, add `NAVA_STATS_URL` with that address and `/collect` at the end. Then run the *Website* workflow. From now on the site counts.
+7. On your computer, write `~/.nava-insights/player/worker.json`: `{"url": "https://nava-insights.example.workers.dev", "key": "the password of step 4"}`. Never commit this file.
+
+To stop, delete the variable and run *Website* again. If you'd rather use a server of your own, run `insights.mjs collect` there. It listens on `127.0.0.1:7483`; let your HTTPS proxy pass on only `POST /collect`, and turn off its request log for that path.
+
+## What is stored
+
+One row per day, page, language, source and event, with a number: for example *2026-12-28, android, fa, google, apk-arm64, 3*. Nothing else.
+
+- **Never stored:** addresses (IP), browsers, screen sizes, full links, search words, names or IDs. There are no cookies. Like every web server, Cloudflare sees a visitor's address while it answers; the Worker neither reads nor logs it.
+- **Visitors** are an estimate. The browser remembers the date of its last visit and says "my first page today", "this week" or "this month". Another browser or a private window counts again.
+- **Conversion** is the share of page views with at least one click on a download.
+- **Sources** are kinds of places, such as google, telegram or github. A link with `?utm_source=telegram` counts as Telegram. Without any hint it is *direct*.
+- Visitors who send *Do Not Track* or *Global Privacy Control* aren't counted. Everyone else can switch counting off at the foot of the page.
+- Anybody can send false counts to a public counter. Treat the numbers as a guide.
+
+What people searched for is in [Search Console](https://search.google.com/search-console), not here.

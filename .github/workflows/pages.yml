@@ -1,6 +1,8 @@
 name: Website
 
 # Publishes https://basiliemami1-art.github.io/nava-player/ from site/ plus the pictures in docs/.
+# Versions, sizes, dates and checksums come from the newest Windows and Android releases, so a release needs no edit here:
+# "Refresh download links" starts this workflow on main (the Pages environment doesn't accept a release's tag).
 on:
   push:
     branches: [main]
@@ -11,6 +13,8 @@ on:
       - ".github/scripts/build-site.ps1"
       - ".github/scripts/*.mjs"
       - ".github/workflows/pages.yml"
+  schedule:
+    - cron: "23 3 * * *" # once a day, for the download badges of the README
   workflow_dispatch:
 
 permissions:
@@ -32,8 +36,9 @@ jobs:
       - name: Assemble the site
         env:
           NAVA_STATS_URL: ${{ vars.NAVA_STATS_URL }}
+          GITHUB_TOKEN: ${{ github.token }}
         shell: pwsh
-        run: .github/scripts/build-site.ps1 -Out _site
+        run: .github/scripts/build-site.ps1 -Out _site -Live
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: _site
