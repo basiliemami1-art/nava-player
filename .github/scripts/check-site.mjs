@@ -54,7 +54,7 @@ for (const url of urls) {
 
   // every place that asks for a release fact shows it, and every download goes to the version in releases.json
   const { text, href } = facts(releases, fa ? 'fa' : 'en');
-  const unescape = (t) => t.replaceAll('&amp;', '&').replaceAll('&quot;', '"');
+  const unescape = (t) => t.replaceAll('&quot;', '"').replaceAll('&amp;', '&') /* & last, or &amp;quot; would lose two layers */;
   for (const [, key, shown] of html.matchAll(/\sdata-rel="([\w.]+)"[^>]*>([^<]*)</g)) assert.equal(unescape(shown), text[key], `${url}: ${key}`);
   for (const [tag, key] of html.matchAll(/<a\b[^>]*\sdata-rel-href="([\w.]+)"[^>]*>/g)) assert(tag.includes(`href="${href[key]}"`), `${url}: ${key}`);
   const wanted = { home: ['windows.setup', 'windows.zip', 'android.arm64', 'android.armv7', 'android.x86_64'], android: ['android.arm64', 'android.armv7', 'android.x86_64'], guide: ['windows.setup', 'windows.zip'] }[kind];

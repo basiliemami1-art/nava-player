@@ -7,7 +7,7 @@
 //   node tools/insights/insights.mjs collect          a collector on this computer, behind your own HTTPS proxy
 // Report and data stay in ~/.nava-insights/player, outside the site and the repository.
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { homedir } from 'node:os';
 import { extname, join, resolve, sep } from 'node:path';
@@ -81,6 +81,7 @@ async function pull() {
   if (!existsSync(file)) throw new Error(`First write the Worker's address and key to ${file} (see README.md).`);
   const { url, key } = JSON.parse(readFileSync(file, 'utf8'));
   if (!/^https:\/\/[a-z0-9.-]+$/.test(url)) throw new Error('worker.json: "url" should look like https://nava-insights.example.workers.dev');
+  // the key goes to the address the owner wrote beside it, over https, and never follows a redirect
   const res = await fetch(url + '/export', { headers: { Authorization: 'Bearer ' + key }, redirect: 'error', signal: AbortSignal.timeout(20000) });
   if (!res.ok) throw new Error(`The Worker answered ${res.status}. The earlier counts are unchanged.`);
   const rows = await res.json();
@@ -135,8 +136,8 @@ function serve() {
       if (path === '/report') return res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(html());
       if (!path.startsWith('/nava-player/')) return res.writeHead(404).end();
       const file = realpathSync(resolve(root, path.slice('/nava-player/'.length) + (path.endsWith('/') ? 'index.html' : '')));
-      if (!file.startsWith(root + sep) || !statSync(file).isFile()) return res.writeHead(404).end();
-      let bytes = readFileSync(file);
+      if (!file.startsWith(root + sep)) return res.writeHead(404).end();
+      let bytes = readFileSync(file); // a folder throws and ends as 404 below
       const ext = extname(file), type = { 'Content-Type': types[ext] || 'application/octet-stream' };
       if (ext === '.html') {
         // a preview never counts as a real visit, even if the site was built with the real address

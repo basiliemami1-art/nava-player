@@ -4,7 +4,7 @@
 //   node .github/scripts/releases.mjs local <file> <system> <version> <folder> [date]   from files on this computer, to prepare a release
 //   node .github/scripts/releases.mjs check <file>              does the file hold everything the site needs?
 import { createHash } from 'node:crypto';
-import { mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -30,8 +30,8 @@ async function main([mode, file, system, version, folder, date]) {
   const kept = JSON.parse(readFileSync(file, 'utf8'));
   if (mode === 'local') {
     const files = Object.fromEntries(Object.entries(SYSTEMS[system].files).map(([kind, name]) => {
-      const path = join(folder, name(version));
-      return [kind, { name: name(version), size: statSync(path).size, sha: createHash('sha256').update(readFileSync(path)).digest('hex') }];
+      const bytes = readFileSync(join(folder, name(version))); // size and checksum of the same bytes
+      return [kind, { name: name(version), size: bytes.length, sha: createHash('sha256').update(bytes).digest('hex') }];
     }));
     kept[system] = { version, date: date ?? new Date().toISOString().slice(0, 10), files };
     save(file, kept);
