@@ -104,7 +104,7 @@ fun SearchPage(bottom: Dp) {
             else if (f == null) {
                 if (settings.searches.isNotEmpty()) item("before") {
                     Section(t("جستجوهای پیش", "Earlier searches"), more = t("پاک کردن", "Clear")) { app.graph.settings.update { it.copy(searches = emptyList()) } }
-                    FlowRow(Modifier.padding(horizontal = 20.dp), Arrangement.spacedBy(8.dp), Arrangement.spacedBy(8.dp)) { settings.searches.forEach { q -> Chip(q, false, R.drawable.ic_history) { query = q; keys?.hide() } } }
+                    FlowRow(Modifier.padding(horizontal = 20.dp), Arrangement.spacedBy(8.dp), Arrangement.spacedBy(8.dp)) { settings.searches.forEach { q -> Chip(q, false, icon = R.drawable.ic_history) { query = q; keys?.hide() } } }
                 }
                 val years = content.titles.mapNotNull { it.year }.groupingBy { it }.eachCount().toList().sortedByDescending { it.first }.take(8)
                 if (years.size > 1) item("years") {

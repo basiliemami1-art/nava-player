@@ -5,6 +5,7 @@ import android.util.Log
 import android.view.Surface
 import dev.jdtech.mpv.MPVLib
 import nava.player.core.Net
+import nava.player.core.Note
 import java.io.File
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
@@ -102,7 +103,7 @@ class Mpv(context: Context, sessionId: Int, hardware: Boolean, private val liste
         videoChoice = id?.toString() ?: "auto"
         if (attached && wantsPicture) lib.setPropertyString("vid", videoChoice)
     }
-    private fun order(what: () -> Unit) = lane.submit { runCatching(what).onFailure { Log.w("Nava.mpv", "order: ${it.message}") } }
+    private fun order(what: () -> Unit) = lane.submit { runCatching(what).onFailure { Note.w("Nava.mpv", "order: ${it.message}") } }
 
     fun attach(surface: Surface, width: Int, height: Int) {
         if (attached) detach()
@@ -115,6 +116,10 @@ class Mpv(context: Context, sessionId: Int, hardware: Boolean, private val liste
             if (wantsPicture) lib.setPropertyString("vid", videoChoice)
         }
     }
+
+    private var nudge = false
+    /** Draws the frame that is on the screen once more. A hair's breadth of moving it is what makes the engine do so. */
+    fun redraw() { if (attached) order { nudge = !nudge; lib.setPropertyString("video-align-x", if (nudge) "0.0001" else "0") } }
 
     fun resize(width: Int, height: Int) { if (attached) order { lib.setPropertyString("android-surface-size", "${width}x$height") } }
 
@@ -131,7 +136,7 @@ class Mpv(context: Context, sessionId: Int, hardware: Boolean, private val liste
             lib.setOptionString("force-window", "no")
             lib.detachSurface()
         }
-        runCatching { done.get(1500, TimeUnit.MILLISECONDS) }.onFailure { Log.w("Nava.mpv", "the engine let go of the surface late") }
+        runCatching { done.get(1500, TimeUnit.MILLISECONDS) }.onFailure { Note.w("Nava.mpv", "the engine let go of the surface late") }
     }
 
     /** Whether the file has a picture worth decoding. It is decoded only while there is a surface to show it on. */

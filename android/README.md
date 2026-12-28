@@ -15,6 +15,9 @@ JDK 21 or newer and an Android SDK with platform 37 are needed.
 ./gradlew :app:assembleDebug            # app/build/outputs/apk/debug
 ./gradlew :app:assembleRelease          # shrunk by R8
 ./gradlew :app:testDebugUnitTest
+./gradlew :app:lintDebug
+python3 tools/check_texts.py            # every text in English and Persian
+python3 tools/ui_test.py <apk>          # walks through the app on an emulator; erases the app's data there
 ./gradlew -Pnava.abi=x86_64 :app:assembleRelease   # one processor only: quicker for an emulator
 ```
 

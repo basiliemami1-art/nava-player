@@ -15,7 +15,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import nava.player.core.Settings
-import nava.player.core.t
+import nava.player.core.Say
 import nava.player.subs.SubtitleParser
 import nava.player.subs.SubtitleSession
 import java.io.File
@@ -26,7 +26,8 @@ class VoiceOver(
     private val position: () -> Double, private val playing: () -> Boolean, private val duck: (Float) -> Unit,
 ) {
     var on by mutableStateOf(false); private set
-    var problem by mutableStateOf(""); private set
+    private var said by mutableStateOf<Say?>(null)
+    val problem: String get() = said?.text ?: ""
     private var job: Job? = null
     private var player: MediaPlayer? = null
     private val phone = PhoneVoice(context)
@@ -39,7 +40,7 @@ class VoiceOver(
     private fun quiet() { runCatching { player?.release() }; player = null; duck(1f) }
 
     private fun start() {
-        on = true; problem = ""
+        on = true; said = null
         job = scope.launch {
             val ready = HashMap<Int, File>(); var spoken = -1; var last = position(); var failures = 0; var own = false
             val maker = launch {
@@ -50,13 +51,13 @@ class VoiceOver(
                     try {
                         val f = File(dir, if (own) "$next.wav" else "$next.mp3")
                         if (own) phone.speak(line(next)!!, f)
-                        else { val mp3 = NeuralVoice.speak(line(next)!!, subs.target.voices[if (settings().voiceMale) 1 else 0]); withContext(Dispatchers.IO) { f.writeBytes(mp3) }; problem = "" }
+                        else { val mp3 = NeuralVoice.speak(line(next)!!, subs.target.voices[if (settings().voiceMale) 1 else 0]); withContext(Dispatchers.IO) { f.writeBytes(mp3) }; said = null }
                         ready[next] = f; failures = 0
                     } catch (e: CancellationException) { throw e } catch (e: Exception) {
-                        val why = e.message ?: ""
+                        val why = (e as? VoiceError)?.say ?: Say("گویندهٔ آنلاین جواب نداد", "The online voice didn't answer")
                         // the online voice is a favour of its maker: when it says no, the phone's own voice takes over
-                        if (!own && phone.ready(subs.target.code)) { own = true; problem = t("گویندهٔ خود گوشی می‌خواند.", "The phone's own voice is reading."); continue }
-                        problem = if (own) t("گویندهٔ گوشی این خط را نخواند.", "The phone's voice couldn't read this line.") else why + t("؛ گوشی هم گویندهٔ ${subs.target.label} ندارد.", ", and the phone has no ${subs.target.label} voice.")
+                        if (!own && phone.ready(subs.target.code)) { own = true; said = Say("گویندهٔ خود گوشی می‌خواند.", "The phone's own voice is reading."); continue }
+                        said = if (own) Say("گویندهٔ گوشی این خط را نخواند.", "The phone's voice couldn't read this line.") else why + Say("؛ گوشی هم گویندهٔ ${subs.target.fa} ندارد.", ", and the phone has no ${subs.target.name} voice.")
                         if (!own || ++failures > 3) { on = false; quiet(); return@launch }
                         delay(1500)
                     }

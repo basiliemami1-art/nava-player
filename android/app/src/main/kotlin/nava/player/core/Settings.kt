@@ -61,6 +61,8 @@ data class Settings(
     // picture and sound
     val enhance: String = "off",
     val enhanceShows: Map<String, String> = emptyMap(),
+    /** The viewer's own mode. */
+    val look: nava.player.playback.Look = nava.player.playback.Enhance.OWN,
     val dialogue: String = "off",
     val loudness: String = "off",
     val equalizer: List<Float> = emptyList(),
@@ -75,9 +77,18 @@ data class Settings(
     // television
     val tvSources: List<TvSource> = emptyList(),
     val tvSource: String = "",
+    /** What 1.1.0 knew: automatic or highest. Read once, when [quality] is still empty. */
     val highestLiveQuality: Boolean = false,
+    /** The wish for every station: "auto", "high" or a quality such as "720"; and what was chosen for single ones. */
+    val quality: String = "",
+    val qualityOf: Map<String, String> = emptyMap(),
     val tvFavorites: Set<String> = emptySet(),
     val tvRecent: List<String> = emptyList(),
+    /** "grid" or "list"; "list", "name" or "recent". */
+    val tvView: String = "grid",
+    val tvSort: String = "list",
+    /** Addresses of television guides the viewer gave, by the address of their list. */
+    val tvGuides: Map<String, String> = emptyMap(),
 )
 
 @Serializable

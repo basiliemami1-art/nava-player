@@ -25,7 +25,7 @@ import nava.player.core.Languages
 import nava.player.core.Secrets
 import nava.player.core.Settings
 import nava.player.core.TargetLang
-import nava.player.core.t
+import nava.player.core.Say
 import java.io.File
 import java.security.MessageDigest
 
@@ -43,7 +43,8 @@ class SubtitleSession(private val context: Context, private val scope: Coroutine
     var liveText by mutableStateOf(""); private set
     var liveTranslation by mutableStateOf(""); private set
     /** What the translation is doing, in the viewer's words; empty when there is nothing to say. */
-    var status by mutableStateOf(""); private set
+    private var said by mutableStateOf<Say?>(null)
+    val status: String get() = said?.text ?: ""
     var failed by mutableStateOf(false); private set
     /** The text is already in the language the viewer reads. */
     var needsNone by mutableStateOf(false); private set
@@ -61,7 +62,7 @@ class SubtitleSession(private val context: Context, private val scope: Coroutine
         }
     }
 
-    fun clear() { work?.cancel(); live?.cancel(); mode = Mode.None; cues = emptyList(); translated.clear(); liveText = ""; liveTranslation = ""; status = ""; failed = false; needsNone = false }
+    fun clear() { work?.cancel(); live?.cancel(); mode = Mode.None; cues = emptyList(); translated.clear(); liveText = ""; liveTranslation = ""; said = null; failed = false; needsNone = false }
 
     fun native() { clear(); mode = Mode.Native }
 
@@ -87,7 +88,7 @@ class SubtitleSession(private val context: Context, private val scope: Coroutine
     }
 
     private fun begin() {
-        work?.cancel(); translated.clear(); status = ""; failed = false
+        work?.cancel(); translated.clear(); said = null; failed = false
         needsNone = inTarget()
         if (!settings.value.translate || needsNone || cues.isEmpty()) return
         val s = settings.value; val lang = target
@@ -105,10 +106,10 @@ class SubtitleSession(private val context: Context, private val scope: Coroutine
         while (scope.isActive) {
             val batch = pick(list, if (first) 14 else 40)
             if (batch.isEmpty()) {
-                status = if (translated.size >= list.size) t("ترجمه آماده است", "Translation is ready") else t("ترجمه جلوتر از فیلم است", "Translated ahead of the film")
+                said = if (translated.size >= list.size) Say("ترجمه آماده است", "Translation is ready") else Say("ترجمه جلوتر از فیلم است", "Translated ahead of the film")
                 delay(700); continue
             }
-            status = if (useGoogle) t("ترجمه با گوگل…", "Translating with Google…") else t("ترجمه با جمینای…", "Translating with Gemini…")
+            said = if (useGoogle) Say("ترجمه با گوگل…", "Translating with Google…") else Say("ترجمه با جمینای…", "Translating with Gemini…")
             try {
                 val texts = batch.map { list[it].text }
                 val out = if (useGoogle) GoogleTranslate.translate(texts, lang)
@@ -118,11 +119,11 @@ class SubtitleSession(private val context: Context, private val scope: Coroutine
                 save(file)
                 if (useGoogle) delay(120)
             } catch (e: CancellationException) { throw e } catch (e: Exception) {
-                Log.w("Nava", "translation: ${e.message}")
+                nava.player.core.Note.w("Nava", "translation: ${e.message}")
                 failures++
-                if (!useGoogle) { useGoogle = true; status = (e.message ?: "") + t(" — گوگل ادامه می‌دهد", ", so Google carries on"); delay(1500); continue }
+                if (!useGoogle) { useGoogle = true; said = ((e as? TranslationError)?.say ?: Say("جمینای جواب نداد", "Gemini didn't answer")) + Say("؛ گوگل ادامه می‌دهد", ", so Google carries on"); delay(1500); continue }
                 failed = true
-                status = if (e is TranslationError) e.message ?: "" else t("به سرویس ترجمه وصل نشد؛ دوباره امتحان می‌کنم", "Couldn't reach the translation service; trying again")
+                said = if (e is TranslationError) e.say else Say("به سرویس ترجمه وصل نشد؛ دوباره امتحان می‌کنم", "Couldn't reach the translation service; trying again")
                 delay((2000L * failures).coerceAtMost(20_000))
             }
         }

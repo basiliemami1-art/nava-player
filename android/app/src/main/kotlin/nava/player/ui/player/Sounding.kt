@@ -31,7 +31,6 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.progressBarRangeInfo
@@ -39,7 +38,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.LayoutDirection
+import nava.player.ui.components.rtl
 import androidx.compose.ui.unit.dp
 import nava.player.core.Fa
 import nava.player.core.t
@@ -86,27 +85,29 @@ fun Modifier.echoes(wave: Wave?, clock: State<Float>, one: Color, two: Color, co
 fun WaveSeek(player: PlayerController, state: PlayerState, position: State<Double>, wave: Wave?, modifier: Modifier = Modifier, height: Dp = 68.dp) {
     val c = Nava.c; var drag by remember { mutableStateOf<Float?>(null) }; val whole by rememberUpdatedState(state.duration); val held by animateFloatAsState(if (drag != null) 1f else 0f, Motion.quick(), label = "held")
     val rise = remember { Animatable(0f) }; val moves = LocalMotion.current; LaunchedEffect(wave != null) { if (wave == null) rise.snapTo(0f) else { if (moves) rise.animateTo(1f, Motion.soft()) else rise.snapTo(1f) } }
-    var last by remember { mutableFloatStateOf(0.5f) }
-    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+    var last by remember { mutableFloatStateOf(0.5f) }; val turned = rtl
+    run {
         BoxWithConstraints(modifier.fillMaxWidth()) {
             val n = with(LocalDensity.current) { (maxWidth.toPx() / 4.6.dp.toPx()).toInt().coerceIn(20, 220) }; val strokes = remember(wave, n) { wave?.strokes(n) }
             Spacer(
                 Modifier.fillMaxWidth().height(height)
                     .semantics { contentDescription = t("زمان آهنگ", "Position"); stateDescription = Fa.time(position.value); progressBarRangeInfo = ProgressBarRangeInfo((position.value / whole.coerceAtLeast(1.0)).toFloat().coerceIn(0f, 1f), 0f..1f); setProgress { player.seek(it * whole); true } }
-                    .pointerInput(Unit) {
-                        fun at(x: Float) = (x / size.width).coerceIn(0f, 1f).also { last = it }
+                    .pointerInput(turned) {
+                        fun at(x: Float) = (x / size.width).coerceIn(0f, 1f).let { if (turned) 1 - it else it }.also { last = it }
                         awaitEachGesture { val d = awaitFirstDown(); if (whole <= 0) return@awaitEachGesture; d.consume(); drag = at(d.position.x); horizontalDrag(d.id) { it.consume(); drag = at(it.position.x) }; player.seek(drag!! * whole); drag = null }
                     }
                     .drawBehind {
                         val now = drag ?: if (whole > 0) (position.value / whole).toFloat().coerceIn(0f, 1f) else 0f
                         val step = size.width / n; val w = step * 0.58f; val mid = size.height / 2; val r = CornerRadius(w / 2); val rest = c.text.copy(alpha = 0.26f); val k = rise.value
+                        // the strokes are counted from where the song begins; [place] is where they stand on the page
+                        fun place(x: Float) = if (turned) size.width - x else x
                         for (i in 0 until n) {
                             val x = (i + 0.5f) * step; val near = (x / size.width - last) * size.width / 30.dp.toPx(); val lens = 1f + 0.42f * held * exp(-near * near)
                             val h = (w + (size.height * 0.68f - w) * (strokes?.get(i) ?: 0f) * k) * lens; val past = ((now * size.width - (x - step / 2)) / step).coerceIn(0f, 1f)
-                            drawRoundRect(if (past <= 0f) rest else lerp(rest, lerp(c.accent, c.accent2, x / size.width), past), Offset(x - w / 2, mid - h / 2), Size(w, h), r)
+                            drawRoundRect(if (past <= 0f) rest else lerp(rest, lerp(c.accent, c.accent2, x / size.width), past), Offset(place(x) - w / 2, mid - h / 2), Size(w, h), r)
                         }
                         // the place itself, for the eye that looks for it
-                        val x = now * size.width; val h = size.height * (0.80f + 0.12f * held); drawRoundRect(c.text, Offset(x - 1.dp.toPx(), mid - h / 2), Size(2.dp.toPx(), h), CornerRadius(1.dp.toPx()))
+                        val x = place(now * size.width); val h = size.height * (0.80f + 0.12f * held); drawRoundRect(c.text, Offset(x - 1.dp.toPx(), mid - h / 2), Size(2.dp.toPx(), h), CornerRadius(1.dp.toPx()))
                     },
             )
         }

@@ -67,6 +67,17 @@ object Fa {
 
     fun count(n: Int, fa: String, one: String, many: String = one + "s"): String = if (Lang.fa) digits("$n") + " " + fa else "$n " + if (n == 1) one else many
 
+    /** A name out of a file inside a sentence of ours: it keeps its own direction and does not turn what stands around it. */
+    fun own(s: String): String {
+        val first = s.firstOrNull { it.isLetter() }
+        // Android draws the numbers of a name in the wrong place when it is shut off inside text of the same direction: a mark at each end is enough there
+        val mark = if (Lang.fa) '\u200F' else '\u200E'
+        return if (first == null || isRtl(first) == Lang.fa) "$mark$s$mark" else "\u2068$s\u2069"
+    }
+
+    /** The time of day, as a clock on the wall shows it. */
+    fun clock(epochMs: Long): String = Instant.ofEpochMilli(epochMs).atZone(ZoneId.systemDefault()).let { ltr(digits(String.format(Locale.ROOT, "%02d:%02d", it.hour, it.minute))) }
+
     fun ago(epochMs: Long): String {
         val min = (System.currentTimeMillis() - epochMs) / 60_000; val h = min / 60; val d = h / 24
         return when {

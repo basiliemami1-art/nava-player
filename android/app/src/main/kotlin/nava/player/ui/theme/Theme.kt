@@ -13,6 +13,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
@@ -79,8 +80,9 @@ fun NavaTheme(skinId: String, content: @Composable () -> Unit) {
     )
     val moves = remember { Global.getFloat(context.contentResolver, Global.ANIMATOR_DURATION_SCALE, 1f) != 0f }
     val type = remember { Typography(bodyLarge = Type.body, bodyMedium = Type.body, bodySmall = Type.small, labelLarge = Type.label, labelMedium = Type.small, labelSmall = Type.tiny, titleLarge = Type.headline, titleMedium = Type.title, titleSmall = Type.item, headlineMedium = Type.display) }
+    val config = LocalConfiguration.current; val own = remember(context, config, Lang.fa) { Lang.wrap(context) }
     CompositionLocalProvider(
-        LocalTokens provides tokens, LocalMotion provides moves,
+        LocalContext provides own, LocalConfiguration provides own.resources.configuration, LocalTokens provides tokens, LocalMotion provides moves,
         LocalLayoutDirection provides if (Lang.fa) LayoutDirection.Rtl else LayoutDirection.Ltr,
     ) { MaterialTheme(colorScheme = scheme, typography = type, content = content) }
 }

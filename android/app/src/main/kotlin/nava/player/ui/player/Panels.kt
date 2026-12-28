@@ -46,9 +46,13 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import kotlinx.coroutines.launch
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import nava.player.R
 import nava.player.core.Fa
 import nava.player.core.Languages
+import nava.player.core.Say
 import nava.player.core.t
 import nava.player.media.Kind
 import nava.player.playback.Enhance
@@ -56,6 +60,7 @@ import nava.player.playback.PlayerState
 import nava.player.subs.OnlineSubtitles
 import nava.player.subs.SubtitleParser
 import nava.player.subs.SubtitleSession
+import nava.player.ui.home.ChannelLogo
 import nava.player.ui.AppUi
 import nava.player.ui.components.Chip
 import nava.player.ui.components.Cover
@@ -81,16 +86,17 @@ import nava.player.ui.theme.Type
 import java.util.Locale
 
 enum class Panel(val icon: Int) {
-    Text(R.drawable.ic_book), Subtitles(R.drawable.ic_captions), Sound(R.drawable.ic_equalizer), Picture(R.drawable.ic_sparkle_line), Pace(R.drawable.ic_speed), Queue(R.drawable.ic_queue), Info(R.drawable.ic_info);
+    Quality(R.drawable.ic_signal), Text(R.drawable.ic_book), Subtitles(R.drawable.ic_captions), Sound(R.drawable.ic_equalizer), Picture(R.drawable.ic_sparkle_line), Pace(R.drawable.ic_speed), Queue(R.drawable.ic_queue), Info(R.drawable.ic_info);
     fun title(live: Boolean) = if (live && this == Queue) t("شبکه‌ها", "Channels") else label
     val label: String get() = when (this) {
-        Text -> t("متن فیلم", "Script"); Subtitles -> t("زیرنویس", "Subtitles"); Sound -> t("صدا", "Sound"); Picture -> t("تصویر", "Picture"); Pace -> t("سرعت و زمان", "Speed and time"); Queue -> t("صف پخش", "Queue"); Info -> t("مشخصات", "File details")
+        Quality -> t("کیفیت", "Quality"); Text -> t("متن فیلم", "Script"); Subtitles -> t("زیرنویس", "Subtitles"); Sound -> t("صدا", "Sound"); Picture -> t("تصویر", "Picture"); Pace -> t("سرعت و زمان", "Speed and time"); Queue -> t("صف پخش", "Queue"); Info -> t("مشخصات", "File details")
     }
 }
 
 /** The tools that make sense for what is playing now. */
 fun panelsFor(s: PlayerState, subs: SubtitleSession): List<Panel> = buildList {
     if (s.isLive && s.queue.size > 1) add(Panel.Queue)
+    if (s.isVideo && (s.isLive || s.qualities.size > 1)) add(Panel.Quality)
     if (subs.mode == SubtitleSession.Mode.Cues) add(Panel.Text)
     if (s.isVideo) { add(Panel.Subtitles) }
     add(Panel.Sound)
@@ -106,7 +112,7 @@ fun PanelBody(panel: Panel, app: AppUi, state: PlayerState, position: State<Doub
         Panel.Text -> Script(app, position, modifier, below)
         Panel.Queue -> Queue(app, state, modifier, below)
         else -> Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = below + 24.dp)) {
-            when (panel) { Panel.Subtitles -> SubtitleTools(app, state); Panel.Sound -> SoundPanel(app, state); Panel.Picture -> PicturePanel(app, state); Panel.Pace -> PacePanel(app, state); else -> InfoPanel(app, state) }
+            when (panel) { Panel.Quality -> QualityPanel(app, state); Panel.Subtitles -> SubtitleTools(app, state); Panel.Sound -> SoundPanel(app, state); Panel.Picture -> PicturePanel(app, state); Panel.Pace -> PacePanel(app, state); else -> InfoPanel(app, state) }
         }
     }
 }
@@ -116,7 +122,7 @@ private fun SubtitleTools(app: AppUi, state: PlayerState) {
     val player = app.graph.player; val subs = player.subs; val s by app.graph.settings.state.collectAsState(); val scope = rememberCoroutineScope()
     var searching by remember { mutableStateOf(false) }; val target = Languages.target(s)
     if (searching) { Online(app, state) { searching = false }; return }
-    Group {
+    Group(null) {
         Line(t("ترجمه به ${target.label}", "Translate into ${target.label}"), line = when { subs.needsNone -> t("این زیرنویس از پیش به همین زبان است.", "These subtitles are already in that language."); subs.status.isNotEmpty() && s.translate -> subs.status; subs.mode == SubtitleSession.Mode.Native && !s.translate -> t("با روشن شدن، نوا خودش زیرنویس را می‌نویسد.", "Nava draws the subtitles itself once this is on."); else -> null }, icon = R.drawable.ic_translate, on = s.translate) {
             app.graph.settings.update { it.copy(translate = !it.translate) }; state.subTracks.firstOrNull { it.id == state.sub }?.let { player.subtitle(it.id) }
         }
@@ -150,8 +156,8 @@ private fun Delay(now: Float, step: Float, onShift: (Float) -> Unit) = Row(Modif
 @Composable
 private fun Online(app: AppUi, state: PlayerState, onDone: () -> Unit) {
     val scope = rememberCoroutineScope(); val s by app.graph.settings.state.collectAsState(); val target = Languages.target(s)
-    var query by remember { mutableStateOf(state.entry?.title ?: "") }; var found by remember { mutableStateOf<List<OnlineSubtitles.Found>?>(null) }; var busy by remember { mutableStateOf(false) }; var problem by remember { mutableStateOf("") }; var getting by remember { mutableStateOf("") }
-    fun search() { scope.launch { busy = true; problem = ""; runCatching { OnlineSubtitles.search(query, state.entry, app.graph.player.fingerprint(), target) }.onSuccess { found = it }.onFailure { problem = t("OpenSubtitles جواب نداد؛ کمی بعد دوباره امتحان کنید.", "OpenSubtitles didn't answer. Try again in a moment.") }; busy = false } }
+    var query by remember { mutableStateOf(state.entry?.title ?: "") }; var found by remember { mutableStateOf<List<OnlineSubtitles.Found>?>(null) }; var busy by remember { mutableStateOf(false) }; var problem by remember { mutableStateOf<Say?>(null) }; var getting by remember { mutableStateOf("") }
+    fun search() { scope.launch { busy = true; problem = null; runCatching { OnlineSubtitles.search(query, state.entry, app.graph.player.fingerprint(), target) }.onSuccess { found = it }.onFailure { problem = Say("OpenSubtitles جواب نداد؛ کمی بعد دوباره امتحان کنید.", "OpenSubtitles didn't answer. Try again in a moment.") }; busy = false } }
     LaunchedEffect(Unit) { search() }
     Column(Modifier.padding(horizontal = 16.dp), Arrangement.spacedBy(10.dp)) {
         Row(Modifier.press(scale = 0.98f, onClick = onDone).padding(vertical = 8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) { Ic(R.drawable.ic_back, Nava.c.ink, 17.dp); Txt(t("برگشت به زیرنویس‌ها", "Back to subtitles"), Type.label, Nava.c.ink) }
@@ -159,13 +165,13 @@ private fun Online(app: AppUi, state: PlayerState, onDone: () -> Unit) {
     }
     when {
         busy -> Box(Modifier.fillMaxWidth().height(140.dp), Alignment.Center) { NavaWave(Modifier.size(64.dp, 34.dp)) }
-        problem.isNotEmpty() -> Txt(problem, Type.body, Nava.c.dim, Modifier.padding(22.dp))
+        problem != null -> Txt(problem?.text ?: "", Type.body, Nava.c.dim, Modifier.padding(22.dp))
         found?.isEmpty() == true -> Txt(t("زیرنویسی پیدا نشد. نام فیلم را کوتاه‌تر بنویسید.", "No subtitles found. Try a shorter name."), Type.body, Nava.c.dim, Modifier.padding(22.dp))
         else -> found?.let { list ->
-            Group {
+            Group(null) {
                 list.take(40).forEach { f ->
                     Line(f.name, line = listOfNotNull(Languages.nameOf(f.language) ?: f.languageName, if (f.exact) t("برای همین فایل", "Made for this file") else null, Fa.count(f.downloads, "دانلود", "download")).joinToString(Fa.SEP), chosen = f.exact, raw = true, trailing = if (getting == f.url) ({ NavaWave(Modifier.size(22.dp, 16.dp), 4) }) else null) {
-                        scope.launch { getting = f.url; runCatching { app.graph.player.addOnline(f) }.onSuccess { onDone() }.onFailure { problem = t("دانلود نشد؛ دوباره امتحان کنید.", "It couldn't be downloaded. Try again.") }; getting = "" }
+                        scope.launch { getting = f.url; runCatching { app.graph.player.addOnline(f) }.onSuccess { onDone() }.onFailure { problem = Say("دانلود نشد؛ دوباره امتحان کنید.", "It couldn't be downloaded. Try again.") }; getting = "" }
                     }
                 }
             }
@@ -177,7 +183,7 @@ private fun Online(app: AppUi, state: PlayerState, onDone: () -> Unit) {
 private fun SoundPanel(app: AppUi, state: PlayerState) {
     val player = app.graph.player; val s by app.graph.settings.state.collectAsState(); var boost by remember { mutableFloatStateOf(player.boosted.toFloat()) }
     if (state.audioTracks.size > 1) Group(t("صدای فیلم", "Audio track")) { state.audioTracks.forEach { x -> Line(x.label, line = listOfNotNull(Fa.ltr(x.codec.uppercase()), when (x.channels) { 0 -> null; 1 -> t("تک‌کاناله", "Mono"); 2 -> t("استریو", "Stereo"); else -> Fa.ltr("${x.channels - 1}.1") }).joinToString(Fa.SEP), chosen = state.audio == x.id, raw = true) { player.audioTrack(x.id) } } }
-    Group {
+    Group(null) {
         Labelled(t("تقویت صدا", "Louder than the file"), Fa.percent(boost / 100.0)) { Slide(boost, { boost = it; player.boost(it.toDouble()) }, range = 50f..150f, label = t("تقویت صدا", "Louder than the file")) }
         SoundControls(s, false) { app.graph.settings.update(it) }
     }
@@ -187,38 +193,26 @@ private fun SoundPanel(app: AppUi, state: PlayerState) {
 @Composable
 private fun PicturePanel(app: AppUi, state: PlayerState) {
     val player = app.graph.player; val c = Nava.c
-    if (state.isLive) {
-        val settings by app.graph.settings.state.collectAsState()
-        val active = state.variants.firstOrNull { it.id == state.videoId }
-        val h = active?.height?.takeIf { it > 0 } ?: state.height
-        val resolution = if (h > 0) Fa.ltr(Fa.num(h) + "p") else ""
-        Group(t("کیفیت پخش زنده", "Live quality")) {
-            Choice(t("کیفیت", "Quality"), listOf("auto" to t("خودکار", "Auto"), "high" to t("بالاترین", "Highest")),
-                if (settings.highestLiveQuality) "high" else "auto") { player.liveQuality(it == "high") }
-            val note = when {
-                state.variants.size < 2 -> t("فقط یک کیفیت در دسترس است. انتخاب شما برای شبکه‌های دیگر ذخیره می‌شود.", "Only one quality available. Your choice is saved for other channels.")
-                settings.highestLiveQuality -> t("اگر پخش مکث کرد، حالت خودکار را امتحان کنید.", "If playback stalls, try Auto.")
-                else -> t("انتخاب کیفیت با پخش‌کننده است.", "The player selects the stream.")
-            }
-            Line(resolution.ifEmpty { t("پخش زنده", "Live") }, line = note)
-        }
-    }
     if (player.enhance != Enhance.Off || player.adjustments.any { it.value != 0 }) {
         // held down, the film shows itself as it is
-        Row(Modifier.padding(horizontal = 16.dp, vertical = 6.dp).fillMaxWidth().clip(RoundedCornerShape(50)).background(if (player.comparing) c.soft else c.glass).pointerInput(Unit) { awaitEachGesture { awaitFirstDown().consume(); player.compare(true); waitForUpOrCancellation(); player.compare(false) } }.heightIn(min = 50.dp).padding(horizontal = 20.dp), Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) {
+        Row(Modifier.padding(horizontal = 16.dp, vertical = 6.dp).fillMaxWidth().clip(RoundedCornerShape(50)).background(if (player.comparing) c.soft else c.glass).pointerInput(Unit) { awaitEachGesture { awaitFirstDown().consume(); player.compare(true); waitForUpOrCancellation(); player.compare(false) } }.semantics(mergeDescendants = true) { role = androidx.compose.ui.semantics.Role.Button; onClick { player.compare(!player.comparing); true } }.heightIn(min = 50.dp).padding(horizontal = 20.dp), Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) {
             Ic(R.drawable.ic_compare, if (player.comparing) c.ink else c.text, 20.dp); Txt(if (player.comparing) t("تصویر اصلی", "The original") else t("نگه دارید تا تصویر اصلی را ببینید", "Hold to see the original"), Type.item, if (player.comparing) c.ink else c.text)
         }
     }
+    if (player.enhance != Enhance.Off) PictureNow(player, state)
+    Group(t("بهبود تصویر", "Enhance")) {
+        Enhance.entries.filter { !it.special }.forEach { e -> Line(e.label, line = e.hint, chosen = player.enhance == e) { player.enhance(e) } }
+    }
+    if (player.enhance == Enhance.Manual) { val s by app.graph.settings.state.collectAsState(); OwnLook(s.look) { l -> app.graph.settings.update { it.copy(look = l) } } }
+    Group(t("برای نقاشی متحرک و فیلم کهنه", "For animation and old films")) { Enhance.entries.filter { it.special }.forEach { e -> Line(e.label, line = e.hint, chosen = player.enhance == e) { player.enhance(e) } } }
     Group(t("اندازهٔ تصویر", "Size")) { Choice(t("قاب", "Fit"), listOf("fit" to t("کامل", "Whole"), "fill" to t("پر کردن صفحه", "Fill"), "stretch" to t("کشیده", "Stretch")), player.zoom) { player.zoom(it) } }
-    Group(t("بهبود تصویر", "Enhance")) { Enhance.entries.forEach { e -> Line(e.label, line = e.hint, chosen = player.enhance == e) { player.enhance(e) } } }
     Group(t("نور و رنگ", "Light and colour")) {
         for ((id, name) in listOf("brightness" to t("روشنایی", "Brightness"), "contrast" to t("کنتراست", "Contrast"), "saturation" to t("شدت رنگ", "Saturation"), "gamma" to t("گاما", "Gamma"))) {
             val v = player.adjustments[id] ?: 0
             Labelled(name, Fa.ltr(Fa.digits(if (v > 0) "+$v" else "$v"))) { Slide(v.toFloat(), { player.adjust(id, it.toInt()) }, range = -50f..50f, label = name, mark = 0.5f) }
         }
-        var smooth by remember { mutableStateOf(false) }
-        Line(t("صاف کردن پله‌های رنگ", "Smooth colour banding"), line = t("برای آسمان‌ها و سایه‌های پله‌پله", "For skies and shadows that show steps"), on = smooth) { smooth = !smooth; player.deband(smooth) }
-        Line(t("برگشت به حالت اول", "Back to normal"), icon = R.drawable.ic_restart) { smooth = false; player.deband(false); player.resetPicture() }
+        Line(t("صاف کردن پله‌های رنگ", "Smooth colour banding"), line = t("برای آسمان‌ها و سایه‌های پله‌پله", "For skies and shadows that show steps"), on = player.smooth) { player.deband(!player.smooth) }
+        Line(t("برگشت به حالت اول", "Back to normal"), icon = R.drawable.ic_restart) { player.resetPicture() }
     }
 }
 
@@ -226,7 +220,7 @@ private fun PicturePanel(app: AppUi, state: PlayerState) {
 private fun PacePanel(app: AppUi, state: PlayerState) {
     val player = app.graph.player; var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(player.sleepAt) { while (player.sleepAt != null) { now = System.currentTimeMillis(); kotlinx.coroutines.delay(5000) } }
-    Group {
+    Group(null) {
         Labelled(t("سرعت پخش", "Speed"), Fa.num(state.speed, 2) + "×") { Slide(state.speed.toFloat(), { player.speed((it * 20).toInt() / 20.0) }, range = 0.25f..3f, label = t("سرعت پخش", "Speed")) }
         Choice(t("سرعت‌های آماده", "Presets"), listOf(0.75, 1.0, 1.25, 1.5, 2.0).map { it to Fa.num(it, 2) + "×" }, state.speed) { player.speed(it) }
     }
@@ -252,10 +246,12 @@ private fun InfoPanel(app: AppUi, state: PlayerState) {
         if (state.codec.isNotEmpty()) add(t("کدک", "Codec") to state.codec)
         if (state.isVideo) add(t("رمزگشایی", "Decoding") to if (state.hardware.isEmpty() || state.hardware == "no") t("نرم‌افزاری", "Software") else t("سخت‌افزاری", "Hardware") + " (${state.hardware})")
         state.audioTracks.firstOrNull { it.id == state.audio }?.let { add(t("صدا", "Audio") to it.codec.uppercase() + if (it.channels > 0) "  ${it.channels}ch" else "") }
+        if (state.isLive) add(t("نوع پخش", "Kind of stream") to t("زنده", "Live") + if (state.window > 0) t("، با ${Fa.duration(state.window)} گذشته", ", with the last ${Fa.duration(state.window)}") else "")
+        if (state.isLive && state.behind > 0) add(t("فاصله تا لحظهٔ پخش", "Behind the station") to Fa.duration(state.behind))
         if (state.duration > 0) add(t("مدت", "Length") to Fa.time(state.duration))
         if (e.size > 0) add(t("حجم", "Size") to Fa.size(e.size))
     }
-    Group { rows.forEach { (k, v) -> Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) { Txt(k, Type.tiny, Nava.c.dim); Txt(v, Type.item, raw = true, modifier = Modifier.fillMaxWidth()) } } }
+    Group(null) { rows.forEach { (k, v) -> Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) { Txt(k, Type.tiny, Nava.c.dim); Txt(v, Type.item, raw = true, modifier = Modifier.fillMaxWidth()) } } }
 }
 
 @Composable
@@ -265,11 +261,15 @@ private fun Queue(app: AppUi, state: PlayerState, modifier: Modifier, below: Dp)
         itemsIndexed(state.queue, { i, e -> "$i:${e.uri}" }) { i, e ->
             val on = i == state.index
             Row(Modifier.fillMaxWidth().press(scale = 0.985f) { app.graph.player.jump(i) }.padding(horizontal = 12.dp, vertical = 3.dp).clip(RoundedCornerShape(14.dp)).background(if (on) c.soft else androidx.compose.ui.graphics.Color.Transparent).padding(8.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-                if (e.kind == Kind.Audio) Cover(e, 46.dp) else Box(Modifier.size(78.dp, 46.dp).clip(RoundedCornerShape(9.dp)).background(c.raised)) { Picture(artOf(e), "q:" + e.uri, Modifier.fillMaxSize().then(if (e.kind == Kind.Channel) Modifier.padding(6.dp) else Modifier), if (e.kind == Kind.Channel) androidx.compose.ui.layout.ContentScale.Fit else androidx.compose.ui.layout.ContentScale.Crop) { NamePlate(e.title, R.drawable.ic_play) } }
+                when (e.kind) {
+                    Kind.Audio -> Cover(e, 46.dp)
+                    Kind.Channel -> ChannelLogo(e, Modifier.size(78.dp, 46.dp), inset = 7.dp)
+                    else -> Box(Modifier.size(78.dp, 46.dp).clip(RoundedCornerShape(9.dp)).background(c.raised)) { Picture(artOf(e), "q:" + e.uri, Modifier.fillMaxSize()) { NamePlate(e.title, R.drawable.ic_play) } }
+                }
                 Column(Modifier.weight(1f)) {
                     val p = e.parsed
                     Txt(if (p?.isSeries == true) p.episodeTitle ?: nava.player.media.MediaEntry.episodeLabel(p) else e.title, Type.item, if (on) c.ink else c.text, lines = 1, raw = true, modifier = Modifier.fillMaxWidth())
-                    Txt(if (p?.isSeries == true && p.episodeTitle != null) nava.player.media.MediaEntry.episodeLabel(p) else e.subtitle, Type.small, c.dim, lines = 1, modifier = Modifier.fillMaxWidth())
+                    Txt(if (p?.isSeries == true && p.episodeTitle != null) nava.player.media.MediaEntry.episodeLabel(p) else underName(app, e), Type.small, c.dim, lines = 1, modifier = Modifier.fillMaxWidth())
                 }
                 if (on && !state.paused) NavaWave(Modifier.size(18.dp, 15.dp), 4) else if (e.seconds > 0) Txt(Fa.time(e.seconds), Type.small, c.dim)
             }

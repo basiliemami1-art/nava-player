@@ -14,11 +14,17 @@ android {
     defaultConfig {
         applicationId = "io.github.basiliemami1_art.nava"
         minSdk = 26
+        // Android 17 (37) puts stations and shares in the home network behind a permission of its own: that waits until it was tried on such a phone
+        //noinspection OldTargetApi
         targetSdk = 36
-        versionCode = 2
-        versionName = "1.1.0"
+        versionCode = 3
+        versionName = "1.2.0"
     }
 
+    // The app's two languages are always both on the phone: they can be changed inside the app
+    bundle { language { enableSplit = false } }
+
+    testOptions { unitTests.isReturnDefaultValues = true }
     buildFeatures { buildConfig = true }
 
     // One file per processor: a phone downloads a third of what a universal file weighs.

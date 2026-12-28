@@ -6,7 +6,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeout
 import nava.player.core.Net
-import nava.player.core.t
+import nava.player.core.Say
 import okhttp3.Request
 import okhttp3.Response
 import okhttp3.WebSocket
@@ -21,6 +21,9 @@ import java.util.Locale
 import java.util.TimeZone
 import java.util.UUID
 import kotlin.math.abs
+
+/** Why there is no voice, in words for the viewer. */
+class VoiceError(val say: Say) : IOException("voice service")
 
 /**
  * Microsoft Edge's online "read aloud" voices, as in the Windows app: no key and no account. One connection carries one
@@ -50,7 +53,7 @@ object NeuralVoice {
             } catch (e: Exception) {
                 drop()
                 if (e is kotlinx.coroutines.CancellationException && e !is TimeoutCancellationException) throw e
-                if (!kept || attempt > 0) throw IOException(e.message ?: t("سرویس صدا پاسخ نداد", "The voice service didn't answer"))
+                if (!kept || attempt > 0) throw e as? VoiceError ?: VoiceError(Say("سرویس صدا پاسخ نداد", "The voice service didn't answer"))
             }
         }
         throw IOException("voice")
@@ -84,7 +87,7 @@ object NeuralVoice {
                 // a wrong phone clock spoils the signature: the server's own time corrects it
                 val server = date?.let { runCatching { SimpleDateFormat("EEE, dd MMM yyyy HH:mm:ss z", Locale.US).parse(it)!!.time }.getOrNull() }
                 if (status == 403 && server != null && attempt == 0) { val s = (server - System.currentTimeMillis()) / 1000.0; if (abs(s - skew) > 60) { skew = s; continue } }
-                throw IOException(if (status == 403) t("سرویس صدای مایکروسافت درخواست را نپذیرفت", "Microsoft's voice service refused the request") else t("به سرویس صدای مایکروسافت وصل نشد", "Couldn't connect to Microsoft's voice service"))
+                throw VoiceError(if (status == 403) Say("سرویس صدای مایکروسافت درخواست را نپذیرفت", "Microsoft's voice service refused the request") else Say("به سرویس صدای مایکروسافت وصل نشد", "Couldn't connect to Microsoft's voice service"))
             }
             ws.send("X-Timestamp:${stamp()}\r\nContent-Type:application/json; charset=utf-8\r\nPath:speech.config\r\n\r\n{\"context\":{\"synthesis\":{\"audio\":{\"metadataoptions\":{\"sentenceBoundaryEnabled\":\"false\",\"wordBoundaryEnabled\":\"false\"},\"outputFormat\":\"audio-24khz-48kbitrate-mono-mp3\"}}}}")
             socket = ws

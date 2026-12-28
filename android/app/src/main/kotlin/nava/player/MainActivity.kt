@@ -1,5 +1,6 @@
 package nava.player
 
+import androidx.core.net.toUri
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.combine
 import androidx.compose.runtime.snapshotFlow
@@ -53,14 +54,14 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         app = AppUi(graph, applicationContext).apply {
             askPermission = { permission.launch(graph.library.permissions) }
-            askAllFiles = { if (Build.VERSION.SDK_INT >= 30) runCatching { startActivity(Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:$packageName"))) }.onFailure { startActivity(Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)) } }
+            askAllFiles = { if (Build.VERSION.SDK_INT >= 30) runCatching { startActivity(Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, "package:$packageName".toUri())) }.onFailure { startActivity(Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)) } }
             pickFiles = { files.launch(arrayOf("video/*", "audio/*", "application/x-matroska", "application/octet-stream")) }
             pickFolder = { folder.launch(null) }
             pickSubtitle = { subtitle.launch(arrayOf("*/*")) }
             pickList = { list.launch(arrayOf("*/*")) }
             enterPip = ::enterPip
             share = { uri, type -> startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType(type).putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), null)) }
-            browse = { url -> runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } }
+            browse = { url -> runCatching { startActivity(Intent(Intent.ACTION_VIEW, url.toUri())) } }
             clipboard = { getSystemService(ClipboardManager::class.java).primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(this@MainActivity)?.toString() }
         }
         if (graph.library.canReadVideo || graph.library.canReadAudio) graph.library.refresh()
@@ -68,8 +69,11 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch {
             graph.player.state.map { it.entry != null && !it.paused }.distinctUntilChanged().collect { on ->
                 if (on && Build.VERSION.SDK_INT >= 33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED && graph.settings.value.background && !asked) { asked = true; notify.launch(android.Manifest.permission.POST_NOTIFICATIONS) }
-                if (Build.VERSION.SDK_INT >= 31) setPictureInPictureParams(pipParams(on))
             }
+        }
+        if (Build.VERSION.SDK_INT >= 31) lifecycleScope.launch {
+            combine(graph.player.state.map { Triple(it.entry != null && !it.paused, it.isVideo, it.aspect) }.distinctUntilChanged(), graph.player.place, snapshotFlow { app.playerOpen }, graph.settings.state.map { it.autoPip }.distinctUntilChanged()) { now, _, _, _ -> now.first }
+                .collect { on -> runCatching { setPictureInPictureParams(pipParams(on)) } }
         }
         lifecycleScope.launch {
             combine(graph.player.state.map { if (it.isVideo && !it.isLive && it.fps > 0) it.fps * it.speed else null }.distinctUntilChanged(), snapshotFlow { app.playerOpen }) { film, open -> if (open) film else null }.distinctUntilChanged().collect(::rhythm)
@@ -115,13 +119,13 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun openAppSettings() = startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
+    private fun openAppSettings() = startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, "package:$packageName".toUri()))
 
     // ------------------------------------------------------------------ the floating window
 
     private fun pipParams(playing: Boolean): PictureInPictureParams {
         val s = graph.player.state.value; val ratio = s.aspect.coerceIn(0.42f, 2.38f)
-        return PictureInPictureParams.Builder().setAspectRatio(Rational((ratio * 1000).toInt(), 1000)).apply { if (Build.VERSION.SDK_INT >= 31) { setAutoEnterEnabled(playing && s.isVideo && app.playerOpen && graph.settings.value.autoPip); setSeamlessResizeEnabled(true) } }.build()
+        return PictureInPictureParams.Builder().setAspectRatio(Rational((ratio * 1000).toInt(), 1000)).setSourceRectHint(graph.player.place.value?.takeIf { app.playerOpen }).apply { if (Build.VERSION.SDK_INT >= 31) { setAutoEnterEnabled(playing && s.isVideo && app.playerOpen && graph.settings.value.autoPip); setSeamlessResizeEnabled(true) } }.build()
     }
 
     private fun enterPip() { if (packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)) runCatching { enterPictureInPictureMode(pipParams(true)) } }

@@ -9,7 +9,7 @@ its own licence. The licence texts of the shaders and the font are inside the ap
 | [FFmpeg](https://ffmpeg.org) and [libass](https://github.com/libass/libass), inside libmpv | formats and subtitle drawing | LGPL/GPL; ISC |
 | [Anime4K](https://github.com/bloc97/Anime4K) | shaders for cartoon and anime | MIT, © bloc97 |
 | [ArtCNN](https://github.com/Artoriuz/ArtCNN), [CfL Prediction](https://github.com/Artoriuz/glsl-chroma-from-luma-prediction) | detail and colour shaders | MIT, © João Chrisóstomo |
-| [RAVU](https://github.com/bjin/mpv-prescalers) | live-action upscaling | LGPL 3 or later, © bjin |
+| [FidelityFX Super Resolution 1.0](https://github.com/GPUOpen-Effects/FidelityFX-FSR) | the model for Nava's own scaling and sharpening shaders | MIT, © Advanced Micro Devices, Inc. |
 | [Jetpack Compose, Media3, Navigation 3, DataStore](https://developer.android.com/jetpack) | interface, media session, storage | Apache 2.0 |
 | [Kotlin, coroutines, serialization](https://kotlinlang.org) | language and libraries | Apache 2.0 |
 | [Coil](https://coil-kt.github.io/coil/), [OkHttp](https://square.github.io/okhttp/), [Haze](https://github.com/chrisbanes/haze) | pictures, network, glass blur | Apache 2.0 |

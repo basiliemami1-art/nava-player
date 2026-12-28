@@ -130,7 +130,7 @@ fun MusicPage(bottom: Dp) {
                         "albums" -> items(albums.chunked(2), { it[0][0].albumId }, { "albums" }) { pair -> Row(Modifier.padding(horizontal = 20.dp, vertical = 9.dp), Arrangement.spacedBy(16.dp)) { pair.forEach { AlbumCard(app, it, Modifier.weight(1f)) }; if (pair.size == 1) Spacer(Modifier.weight(1f)) } }
                         else -> items(artists, { it.first }, { "artist" }) { (name, list) ->
                             Row(Modifier.fillMaxWidth().press(scale = 0.98f) { app.go(Screen.Artist(name)) }.padding(horizontal = 20.dp, vertical = 8.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
-                                Cover(list[0], 58.dp, radius = 29.dp); Column(Modifier.weight(1f)) { Txt(name, Type.item, lines = 1, raw = true, modifier = Modifier.fillMaxWidth()); Txt(Fa.count(list.size, "آهنگ", "song"), Type.small, Nava.c.dim) }; Ic(R.drawable.ic_forward, Nava.c.dim, 17.dp, mirror = true)
+                                Cover(list[0], 58.dp, radius = 29.dp); Column(Modifier.weight(1f)) { Txt(name, Type.item, lines = 1, raw = true, modifier = Modifier.fillMaxWidth()); Txt(Fa.count(list.size, "آهنگ", "song"), Type.small, Nava.c.dim) }; Ic(R.drawable.ic_forward, Nava.c.dim, 17.dp)
                             }
                         }
                     }

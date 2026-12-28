@@ -9,6 +9,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.core.net.toUri
 import androidx.navigation3.runtime.NavKey
 import dev.chrisbanes.haze.HazeState
 import kotlinx.coroutines.launch
@@ -104,8 +105,8 @@ class AppUi(val graph: AppGraph, val appContext: android.content.Context) {
 
     fun openLink(raw: String) {
         val url = raw.trim(); if (!url.matches(Regex("(?i)(https?|rtsp|rtmp|mms)://\\S+"))) { say(t("این یک لینک پخش نیست.", "That isn't an address Nava can play."), nava.player.R.drawable.ic_warning); return }
-        if (url.contains(".m3u", true) && !url.contains(".m3u8", true)) { graph.television.add("", url); go(Screen.Tv); return }
-        val name = Uri.decode(url.substringBefore('?').trimEnd('/').substringAfterLast('/')).ifEmpty { Uri.parse(url).host ?: url }
+        if (Regex("(?i)\\.m3u(?!8)|[?&]type=m3u").containsMatchIn(url)) { graph.television.add("", url); go(Screen.Tv); return }
+        val name = Uri.decode(url.substringBefore('?').trimEnd('/').substringAfterLast('/')).ifEmpty { url.toUri().host ?: url }
         play(listOf(MediaEntry(url, name, if (Library.kindOf(name) == Kind.Audio) Kind.Audio else if (Library.kindOf(name) == Kind.Video) Kind.Video else Kind.Stream, name, agent = Net.AGENT)))
     }
 

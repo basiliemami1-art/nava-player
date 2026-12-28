@@ -25,6 +25,14 @@ object Lang {
         fa = code == "fa"
     }
 
+    /** A context whose own texts (Material's, the notification's) are in the app's language, whatever the phone speaks. */
+    fun wrap(context: Context): Context {
+        val config = context.resources.configuration
+        if (config.locales[0].language == (if (fa) "fa" else "en")) return context
+        val own = android.content.res.Configuration(config).apply { setLocale(locale); setLayoutDirection(locale) }
+        return android.view.ContextThemeWrapper(context, 0).apply { applyOverrideConfiguration(own) }
+    }
+
     fun set(context: Context, code: String) {
         fa = code == "fa"
         if (Build.VERSION.SDK_INT >= 33) {
@@ -34,3 +42,11 @@ object Lang {
 }
 
 fun t(fa: String, en: String): String = if (Lang.fa) fa else en
+
+/** A phrase that is kept for a while: it is read in the language of the moment it is shown, not of the moment it was made. */
+class Say(private val fa: String, private val en: String) {
+    val text: String get() = t(fa, en)
+    override fun equals(other: Any?) = other is Say && other.fa == fa && other.en == en
+    override fun hashCode() = en.hashCode()
+    operator fun plus(more: Say) = Say(fa + more.fa, en + more.en)
+}

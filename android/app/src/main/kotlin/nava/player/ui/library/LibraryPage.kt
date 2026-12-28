@@ -2,6 +2,7 @@ package nava.player.ui.library
 
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.core.net.toUri
 import nava.player.ui.components.rememberInfo
 import nava.player.ui.components.pinchSteps
 import nava.player.ui.components.artOf
@@ -177,7 +178,7 @@ private fun FolderRow(name: String, files: List<MediaEntry>, onClick: () -> Unit
         } }
     }
     Column(Modifier.weight(1f)) { Txt(name.ifEmpty { t("حافظهٔ اصلی", "Main storage") }, Type.title, lines = 1, raw = true, modifier = Modifier.fillMaxWidth()); Txt(Fa.count(files.size, "ویدیو", "video") + t("، ", ", ") + Fa.size(files.sumOf { it.size }), Type.small, c.dim) }
-    Ic(R.drawable.ic_forward, c.dim, 18.dp, mirror = true)
+    Ic(R.drawable.ic_forward, c.dim, 18.dp)
 }
 
 private fun summary(titles: List<Title>): String = listOfNotNull(
@@ -201,7 +202,7 @@ fun EntrySheet(e: MediaEntry, past: HistoryEntry? = null, title: Title? = null, 
         if (title != null) Line(t("جزئیات", "Details"), icon = R.drawable.ic_info) { onClose(); app.go(Screen.Details(title.key)) }
         if (e.kind == Kind.Video && past?.finished != true) Line(t("دیده‌ام", "Mark as watched"), icon = R.drawable.ic_check) { onClose(); app.mark(e, true) }
         if (past?.finished == true) Line(t("هنوز ندیده‌ام", "Mark as not watched"), icon = R.drawable.ic_eye) { onClose(); app.mark(e, false) }
-        if (e.uri.startsWith("content")) Line(t("هم‌رسانی فایل", "Share the file"), icon = R.drawable.ic_share) { onClose(); app.share(android.net.Uri.parse(e.uri), if (e.kind == Kind.Audio) "audio/*" else "video/*") }
+        if (e.uri.startsWith("content")) Line(t("هم‌رسانی فایل", "Share the file"), icon = R.drawable.ic_share) { onClose(); app.share(e.uri.toUri(), if (e.kind == Kind.Audio) "audio/*" else "video/*") }
         if (past != null) Line(t("پاک کردن از تاریخچه", "Remove from history"), icon = R.drawable.ic_delete, danger = true) { onClose(); app.forget(e) }
     }
 }

@@ -1,9 +1,12 @@
 package nava.player.ui.settings
 
+import nava.player.ui.player.OwnLook
 import nava.player.ui.theme.Tokens
 import nava.player.ui.theme.Orosi
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.Dispatchers
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -88,15 +91,16 @@ import kotlin.math.roundToInt
 fun SettingsPage(bottom: Dp) {
     val app = LocalApp.current; val s by app.graph.settings.state.collectAsState(); val target = Languages.target(s)
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).statusBarsPadding().padding(bottom = bottom)) {
-        PageHeader(t("تنظیمات", "Settings"))
+        PageHeader(t("تنظیمات", "Settings"), null)
         SkinRow(app, s)
-        Group {
+        Group(null) {
             Line(t("زبان برنامه", "Interface language"), icon = R.drawable.ic_language, value = if (Lang.fa) "فارسی" else "English") { app.go(Screen.Section("language")) }
             Line(t("زیرنویس و ترجمه", "Subtitles and translation"), if (s.translate) t("ترجمه به ${target.label} روشن است", "Translating into ${target.label}") else t("ظاهر، ترجمهٔ هوشمند، جستجوی آنلاین", "Look, translation, online search"), icon = R.drawable.ic_captions) { app.go(Screen.Section("subtitles")) }
             Line(t("پخش و لمس", "Playback and gestures"), t("ادامه از همان‌جا، پرش، پخش در پس‌زمینه", "Resuming, skipping, background play"), icon = R.drawable.ic_play_line) { app.go(Screen.Section("playback")) }
             Line(t("تصویر و صدا", "Picture and sound"), t("بهبود تصویر، گفتار واضح، حالت شب", "Enhancement, clear dialogue, night mode"), icon = R.drawable.ic_sparkle_line) { app.go(Screen.Section("picture")) }
             Line(t("کتابخانه", "Library"), t("پوستر و امتیاز، دسترسی به فایل‌ها", "Posters and ratings, access to files"), icon = R.drawable.ic_library) { app.go(Screen.Section("library")) }
             Line(t("حریم خصوصی", "Privacy"), t("چه چیزی از گوشی بیرون می‌رود، و پاک کردن رد پاها", "What leaves this phone, and clearing your traces"), icon = R.drawable.ic_shield) { app.go(Screen.Section("privacy")) }
+            Line(t("راهنما", "Guide"), t("حرکت‌های انگشت، زیرنویس، شبکه‌ها، بهبود تصویر", "Gestures, subtitles, channels, enhancement"), icon = R.drawable.ic_book) { app.go(Screen.Section("guide")) }
             Line(t("دربارهٔ نوا", "About Nava"), icon = R.drawable.ic_info, value = Fa.ltr(BuildConfig.VERSION_NAME)) { app.go(Screen.Section("about")) }
         }
     }
@@ -137,17 +141,18 @@ private fun SkinCard(skin: Skin, on: Boolean, onClick: () -> Unit) {
 fun SectionPage(id: String, bottom: Dp) {
     val app = LocalApp.current; val s by app.graph.settings.state.collectAsState(); val context = LocalContext.current
     fun set(change: (Settings) -> Settings) = app.graph.settings.update(change)
-    val title = when (id) { "language" -> t("زبان برنامه", "Interface language"); "subtitles" -> t("زیرنویس و ترجمه", "Subtitles and translation"); "playback" -> t("پخش و لمس", "Playback and gestures"); "picture" -> t("تصویر و صدا", "Picture and sound"); "library" -> t("کتابخانه", "Library"); "privacy" -> t("حریم خصوصی", "Privacy"); else -> t("دربارهٔ نوا", "About Nava") }
+    val title = when (id) { "language" -> t("زبان برنامه", "Interface language"); "subtitles" -> t("زیرنویس و ترجمه", "Subtitles and translation"); "playback" -> t("پخش و لمس", "Playback and gestures"); "picture" -> t("تصویر و صدا", "Picture and sound"); "library" -> t("کتابخانه", "Library"); "privacy" -> t("حریم خصوصی", "Privacy"); "guide" -> t("راهنما", "Guide"); else -> t("دربارهٔ نوا", "About Nava") }
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
-        PageHeader(title, onBack = app::back)
+        PageHeader(title, null, onBack = app::back)
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = bottom)) {
             when (id) {
-                "language" -> Group { Line("فارسی", chosen = Lang.fa) { set { it.copy(language = "fa") }; Lang.set(context, "fa") }; Line("English", chosen = !Lang.fa) { set { it.copy(language = "en") }; Lang.set(context, "en") } }
+                "language" -> Group(null) { Line("فارسی", chosen = Lang.fa) { set { Languages.settle(it, Lang.fa).copy(language = "fa") }; Lang.set(context, "fa") }; Line("English", chosen = !Lang.fa) { set { Languages.settle(it, Lang.fa).copy(language = "en") }; Lang.set(context, "en") } }
                 "subtitles" -> Subtitles(app, s, ::set)
                 "playback" -> Playback(s, ::set)
                 "picture" -> PictureAndSound(app, s, ::set)
                 "library" -> LibrarySettings(app, s, ::set)
                 "privacy" -> Privacy(app)
+                "guide" -> Guide(s)
                 else -> About(app)
             }
         }
@@ -162,9 +167,9 @@ private fun ColumnScope.Subtitles(app: AppUi, s: Settings, set: ((Settings) -> S
         Labelled(t("اندازه", "Size"), Fa.percent(s.subScale.toDouble())) { Slide(s.subScale, { v -> set { it.copy(subScale = v) } }, range = 0.6f..1.9f, label = t("اندازه", "Size"), shown = Fa.percent(s.subScale.toDouble())) }
         Labelled(t("زمینهٔ تیره", "Dark backing"), Fa.percent(s.subBackground.toDouble())) { Slide(s.subBackground, { v -> set { it.copy(subBackground = v) } }, label = t("زمینهٔ تیره", "Dark backing")) }
         Labelled(t("فاصله از پایین", "Distance from the bottom"), Fa.percent(s.subBottom.toDouble())) { Slide(s.subBottom, { v -> set { it.copy(subBottom = v) } }, range = 0f..0.35f, label = t("فاصله از پایین", "Distance from the bottom")) }
-        Row(Modifier.padding(horizontal = 16.dp, vertical = 10.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+        Row(Modifier.padding(horizontal = 16.dp, vertical = 10.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
             Txt(t("رنگ", "Colour"), Type.item, modifier = Modifier.weight(1f))
-            for (v in longArrayOf(0xFFFFFFFF, 0xFFFFE9A8, 0xFFFFD54A, 0xFFA8F0E6, 0xFFBFD4FF)) Box(Modifier.press(scale = 0.85f, focus = CircleShape) { set { it.copy(subColor = v) } }.size(34.dp).clip(CircleShape).background(Color(v)).border(if (s.subColor == v) 3.dp else 1.dp, if (s.subColor == v) Nava.c.gradient else SolidColor(Nava.c.stroke), CircleShape))
+            for ((v, name) in listOf(0xFFFFFFFF to t("سفید", "White"), 0xFFFFE9A8 to t("کرم", "Cream"), 0xFFFFD54A to t("زرد", "Yellow"), 0xFFA8F0E6 to t("فیروزه‌ای روشن", "Light turquoise"), 0xFFBFD4FF to t("آبی روشن", "Light blue"))) Box(Modifier.semantics { selected = s.subColor == v }.press(scale = 0.85f, label = name, focus = CircleShape) { set { it.copy(subColor = v) } }.size(34.dp).clip(CircleShape).background(Color(v)).border(if (s.subColor == v) 3.dp else 1.dp, if (s.subColor == v) Nava.c.gradient else SolidColor(Nava.c.stroke), CircleShape))
         }
     }
     Group(t("ترجمهٔ هوشمند", "Translation")) {
@@ -200,7 +205,7 @@ private fun KeyField(sealed: String, hint: String, where: String, onSave: (Strin
         if (sealed.isEmpty()) {
             Field(text, { text = it }, hint, icon = R.drawable.ic_key, secret = true)
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { MainButton(t("ذخیره", "Save"), null, Modifier.weight(1f), text.trim().length > 15) { onSave(Secrets.seal(text)); text = "" }; GlassButton(t("گرفتن کلید", "Get a key"), R.drawable.ic_open, Modifier.weight(1f)) { app.browse(where) } }
-        } else Row(verticalAlignment = Alignment.CenterVertically) { Ic(R.drawable.ic_lock, Nava.c.good, 18.dp); Spacer(Modifier.width(10.dp)); Txt(t("کلید رمزشده روی همین گوشی است.", "Your key is encrypted on this phone."), Type.small, Nava.c.dim, Modifier.weight(1f)); GlassButton(t("حذف", "Remove")) { onSave("") } }
+        } else Row(verticalAlignment = Alignment.CenterVertically) { Ic(R.drawable.ic_lock, Nava.c.good, 18.dp); Spacer(Modifier.width(10.dp)); Txt(t("کلید رمزشده روی همین گوشی است.", "Your key is encrypted on this phone."), Type.small, Nava.c.dim, Modifier.weight(1f)); GlassButton(t("حذف", "Remove"), null) { onSave("") } }
     }
 }
 
@@ -230,6 +235,7 @@ fun <T> Choice(title: String, options: List<Pair<T, String>>, now: T, over: Bool
 @Composable
 private fun PictureAndSound(app: AppUi, s: Settings, set: ((Settings) -> Settings) -> Unit) {
     Group(t("بهبود تصویر", "Picture enhancement")) { Enhance.entries.forEach { e -> Line(e.label, line = e.hint, chosen = Enhance.of(s.enhance) == e) { set { it.copy(enhance = e.id) } } } }
+    if (Enhance.of(s.enhance) == Enhance.Manual) OwnLook(s.look) { l -> set { it.copy(look = l) } }
     Group(t("نور فضا", "Ambient light")) { Line(t("نور فیلم دور تصویر", "The film's light around the picture"), icon = R.drawable.ic_sparkle_line, on = s.ambient) { set { it.copy(ambient = !it.ambient) } } }
     Group(t("صدا", "Sound")) { SoundControls(s, false, set) }
 }
@@ -243,7 +249,7 @@ fun SoundControls(s: Settings, over: Boolean, set: ((Settings) -> Settings) -> U
         SoundTools.BANDS.forEachIndexed { i, f ->
             Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                 Band(s.equalizer.getOrNull(i) ?: 0f, over) { v -> set { val now = it.equalizer.ifEmpty { List(10) { 0f } }; it.copy(equalizer = now.mapIndexed { j, x -> if (j == i) v else x }) } }
-                Txt(if (f >= 1000) Fa.ltr("${(f / 1000).toInt()}k") else Fa.num(f.toInt()), Type.tiny, if (over) nava.player.ui.theme.Over.dim else Nava.c.dim)
+                Txt(if (f >= 1000) Fa.num((f / 1000).toInt()) + t(" ک", "k") else Fa.num(f.toInt()), Type.tiny, if (over) nava.player.ui.theme.Over.dim else Nava.c.dim)
             }
         }
     }
@@ -278,8 +284,45 @@ private fun Privacy(app: AppUi) {
     if (sure) Sheet({ sure = false }, t("تاریخچه پاک شود؟", "Clear the history?"), t("جای توقف همهٔ فیلم‌ها فراموش می‌شود. خود فیلم‌ها دست نمی‌خورند.", "Nava forgets where you stopped in every film. The films themselves aren't touched.")) {
         Row(Modifier.padding(horizontal = 20.dp, vertical = 10.dp), Arrangement.spacedBy(10.dp)) {
             MainButton(t("پاک شود", "Clear"), R.drawable.ic_delete, Modifier.weight(1f)) { app.graph.history.update { History() }; java.io.File(context.filesDir, "frames").deleteRecursively(); sure = false; app.say(t("تاریخچه پاک شد.", "History cleared."), R.drawable.ic_check) }
-            GlassButton(t("بماند", "Keep it"), modifier = Modifier.weight(1f)) { sure = false }
+            GlassButton(t("بماند", "Keep it"), null, Modifier.weight(1f)) { sure = false }
         }
+    }
+}
+
+/** How things are done, in the direction the interface runs. */
+@Composable
+private fun Guide(s: Settings) {
+    @Composable fun Tip(icon: Int, title: String, text: String) = Row(Modifier.padding(horizontal = 16.dp, vertical = 11.dp), Arrangement.spacedBy(14.dp)) {
+        Ic(icon, Nava.c.ink, 22.dp, Modifier.padding(top = 2.dp))
+        Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) { Txt(title, Type.item, modifier = Modifier.fillMaxWidth()); Txt(text, Type.small, Nava.c.dim, Modifier.fillMaxWidth()) }
+    }
+    val step = Fa.num(s.seekStep)
+    Group(t("دست روی تصویر", "Fingers on the picture")) {
+        Tip(R.drawable.ic_play_line, t("یک ضربه", "One tap"), t("دکمه‌ها را نشان می‌دهد یا پنهان می‌کند.", "Shows or hides the buttons."))
+        // forward is on the side the film runs to
+        Tip(R.drawable.ic_skip_forward, t("دو ضربه در کنار تصویر", "Two taps at the side"), t("سمت چپ $step ثانیه جلو و سمت راست $step ثانیه عقب می‌رود. ضربه‌های بعدی بیشتر می‌برند.", "The right side goes $step seconds forward, the left side $step seconds back. More taps go further."))
+        Tip(R.drawable.ic_history, t("کشیدن به چپ یا راست", "Dragging sideways"), t("به چپ جلو و به راست عقب می‌رود، همان‌طور که نوار زمان پر می‌شود.", "Right goes forward and left goes back, the way the time line fills."))
+        Tip(R.drawable.ic_brightness, t("کشیدن به بالا یا پایین", "Dragging up or down"), t("نیمهٔ چپ تصویر نور صفحه است و نیمهٔ راست صدا.", "The left half is the screen's brightness, the right half is the volume."))
+        Tip(R.drawable.ic_speed, t("نگه داشتن انگشت", "Holding a finger"), t("تا وقتی انگشت روی تصویر است، فیلم با سرعت ${Fa.num(s.holdSpeed.toDouble(), 1)}× پخش می‌شود.", "The film plays at ${Fa.num(s.holdSpeed.toDouble(), 1)}× for as long as you hold."))
+        Tip(R.drawable.ic_fullscreen, t("باز کردن دو انگشت", "Spreading two fingers"), t("تصویر کل صفحه را می‌گیرد؛ جمع کردن دو انگشت همهٔ کادر را نشان می‌دهد.", "The picture fills the screen; pinching shows the whole frame again."))
+    }
+    Group(t("زیرنویس و ترجمه", "Subtitles and translation")) {
+        Tip(R.drawable.ic_translate, t("ترجمه هنگام تماشا", "Translation while you watch"), t("هنگام پخش، دکمهٔ زیرنویس را بزنید و ترجمه را روشن کنید. زبان ترجمه از زبان برنامه جداست.", "While a film plays, open the subtitles and turn translation on. Its language is separate from the app's."))
+        Tip(R.drawable.ic_text, t("دو زبان با هم", "Two languages at once"), t("«نمایش متن اصلی زیر ترجمه» هر دو خط را کنار هم نشان می‌دهد.", "“Show the original under the translation” keeps both lines on the screen."))
+        Tip(R.drawable.ic_sync, t("زیرنویس جلو یا عقب است", "Subtitles are early or late"), t("در بخش زیرنویس، زمان آن را جابه‌جا کنید.", "Move their timing in the subtitles panel."))
+        Tip(R.drawable.ic_book, t("متن کامل", "The whole script"), t("همهٔ گفتگوها را پشت سر هم می‌بینید؛ با لمس هر خط، فیلم به همان‌جا می‌رود.", "Every line of dialogue in one list; tap one and the film goes there."))
+    }
+    Group(t("تلویزیون و لینک", "Live TV and links")) {
+        Tip(R.drawable.ic_link, t("پخش از لینک", "Playing a link"), t("در صفحهٔ خانه «لینک» را بزنید و نشانی فیلم، پخش زنده یا فهرست M3U را بچسبانید.", "Tap “Link” on the home page and paste the address of a film, a live stream or an M3U list."))
+        Tip(R.drawable.ic_add, t("فهرست خودتان", "Your own list"), t("در صفحهٔ تلویزیون، فهرست‌ها را باز کنید و «افزودن فهرست خودم» را بزنید.", "On the Live TV page, open the lists and tap “Add my own list”."))
+        Tip(R.drawable.ic_heart, t("دلخواه‌ها", "Favourites"), t("انگشت را روی یک شبکه نگه دارید.", "Hold a finger on a channel."))
+        Tip(R.drawable.ic_sparkle_line, t("کیفیت پخش زنده", "Quality of a live stream"), t("هنگام پخش، بخش کیفیت همهٔ کیفیت‌های شبکه را نشان می‌دهد. «خودکار» با سرعت اینترنت عوض می‌شود و تعویض، پخش را قطع نمی‌کند.", "While a channel plays, the quality panel lists every quality it has. “Auto” follows the speed of the internet, and a change does not interrupt the picture."))
+        Tip(R.drawable.ic_history, t("برنامهٔ شبکه‌ها", "Programme guide"), t("اگر فهرست شما راهنمای برنامه (EPG) داشته باشد، برنامهٔ الان و بعدی زیر نام هر شبکه نوشته می‌شود.", "If your list comes with a programme guide (EPG), what is on now and next is written under each channel."))
+    }
+    Group(t("تصویر", "Picture")) {
+        Tip(R.drawable.ic_sparkle_line, t("بهبود تصویر", "Enhancement"), t("هنگام پخش، بخش تصویر را باز کنید. «خودکار» با کیفیت فیلم و توان گوشی هماهنگ می‌شود و اگر گوشی داغ شود یا فریمی عقب بماند، خودش سبک‌تر می‌شود.", "Open the picture panel while a film plays. “Auto” follows the film's quality and the phone's power, and becomes lighter by itself when the phone gets hot or frames are lost."))
+        Tip(R.drawable.ic_compare, t("مقایسه با تصویر اصلی", "Comparing with the original"), t("دکمهٔ بالای بخش تصویر را نگه دارید؛ تا وقتی انگشت روی آن است، فیلم بدون هیچ تغییری دیده می‌شود.", "Hold the button at the top of the picture panel: the film is shown untouched for as long as your finger rests there."))
+        Tip(R.drawable.ic_pip, t("پنجرهٔ شناور", "Floating window"), t("با بیرون رفتن از برنامه، فیلم در پنجره‌ای کوچک ادامه می‌یابد.", "Leave the app and the film goes on in a small window."))
     }
 }
 
@@ -289,7 +332,7 @@ private fun About(app: AppUi) {
         EchoMark(Modifier.size(132.dp)); Spacer(Modifier.height(14.dp)); Txt(t("نوا", "Nava"), Type.hero); Txt(t("نسخهٔ ", "Version ") + Fa.ltr(BuildConfig.VERSION_NAME), Type.small, Nava.c.dim)
         Txt(t("هر فیلمی، به زبان خودتان", "Any film, in your own language"), Type.body, Nava.c.dim, Modifier.padding(top = 8.dp))
     }
-    Group {
+    Group(null) {
         Line(t("صفحهٔ برنامه در گیت‌هاب", "Nava on GitHub"), icon = R.drawable.ic_globe) { app.browse("https://github.com/basiliemami1-art/nava-player") }
         Line(t("ساخته شده با", "Built with"), Modifier, line = Fa.ltr("mpv, FFmpeg, libass, Anime4K, ArtCNN, FSRCNNX, Vazirmatn, Fluent UI System Icons"), icon = R.drawable.ic_heart)
         Line(t("مجوزها و کد برنامه", "Licences and source code"), icon = R.drawable.ic_text, line = t("نرم‌افزار آزاد با مجوز ", "Free software under the ") + Fa.ltr("GNU GPL v3")) { app.browse("https://github.com/basiliemami1-art/nava-player/blob/main/android/THIRD-PARTY-NOTICES.md") }

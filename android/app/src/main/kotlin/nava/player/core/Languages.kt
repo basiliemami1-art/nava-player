@@ -38,7 +38,10 @@ object Languages {
         l("ko", "Korean", "한국어", "کره‌ای", "ko kor", "ko-KR-SunHi ko-KR-InJoon"),
     )
 
-    /** The chosen language; when none was chosen, the interface language. */
+    /** Settles the language of the translation before the interface gets another one: the two are chosen apart. */
+    fun settle(settings: Settings, fa: Boolean): Settings = if (settings.translateTo.isEmpty()) settings.copy(translateTo = if (fa) "fa" else "en") else settings
+
+    /** The chosen language; before the first choice, the interface language. */
     fun target(settings: Settings): TargetLang {
         val code = settings.translateTo.ifEmpty { if (Lang.fa) "fa" else "en" }
         return all.firstOrNull { it.code == code } ?: all[0]

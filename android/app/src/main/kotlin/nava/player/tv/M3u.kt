@@ -9,6 +9,8 @@ import nava.player.media.MediaEntry
 data class Channel(
     val url: String, val name: String, val logo: String = "", val group: String = "", val quality: String = "",
     val geoBlocked: Boolean = false, val notAlways: Boolean = false, val agent: String = "", val referer: String = "", val number: Int = 0,
+    /** The name of the station in television guides. */
+    val id: String = "",
 ) {
     val groupName: String get() = Groups.name(group)
     fun entry() = MediaEntry(url, name, Kind.Channel, folder = group, logo = logo, agent = agent, referer = referer)
@@ -19,6 +21,11 @@ object M3u {
     private val attr = Regex("([\\w-]+)=\"([^\"]*)\"")
     private val tags = Regex("\\s*[\\[(]([^\\])]{1,30})[\\])]\\s*")
     private val size = Regex("^\\d{3,4}[pi]$")
+
+    /** The address of the television guide that belongs to the list, when its first line names one. */
+    fun guide(text: String): String = text.removePrefix("\uFEFF").lineSequence().map { it.trim() }.firstOrNull { it.isNotEmpty() }?.takeIf { it.startsWith("#EXTM3U", true) }
+        ?.let { l -> attr.findAll(l).firstOrNull { it.groupValues[1].lowercase() in GUIDES }?.groupValues?.get(2) }?.split(',')?.map { it.trim() }?.firstOrNull { it.startsWith("http", true) } ?: ""
+    private val GUIDES = setOf("url-tvg", "x-tvg-url", "tvg-url")
 
     fun parse(text: String): List<Channel> {
         val out = ArrayList<Channel>(); val seen = HashSet<String>()
@@ -45,13 +52,16 @@ object M3u {
                 !seen.add(line) -> { attrs = null; name = null }
                 else -> {
                     val a = attrs ?: emptyMap(); var quality = ""; var geo = false; var notAlways = false
-                    val shown = tags.replace(name ?: a["tvg-name"] ?: line) { m ->
+                    val shown = tags.replace(name ?.ifEmpty { null } ?: a["tvg-name"] ?: line.substringBefore('|')) { m ->
                         val x = m.groupValues[1]
                         when { size.matches(x) -> { quality = x; " " }; x.contains("geo", true) -> { geo = true; " " }; "24/7" in x -> { notAlways = true; " " }; else -> m.value }
                     }.trim()
+                    // some lists hang what the station wants to be told on the address itself
+                    val (address, told) = if (Regex("\\|[\\w-]+=").containsMatchIn(line)) line.substringBefore('|') to line.substringAfter('|').split('&').associate { it.substringBefore('=').lowercase() to java.net.URLDecoder.decode(it.substringAfter('=').replace("+", "%2B").replace(Regex("%(?![0-9a-fA-F]{2})"), "%25"), "UTF-8") } else line to emptyMap()
+                    if (address != line && !seen.add(address)) { attrs = null; name = null; continue }
                     out += Channel(
-                        line, shown.ifEmpty { line }, a["tvg-logo"] ?: "", (a["group-title"] ?: group ?: "").substringBefore(';').trim(), quality, geo, notAlways,
-                        agent.ifEmpty { a["http-user-agent"] ?: "" }, referer.ifEmpty { a["http-referrer"] ?: "" }, a["tvg-chno"]?.toIntOrNull() ?: (out.size + 1),
+                        address, shown.ifEmpty { address }, a["tvg-logo"] ?: "", (a["group-title"] ?: group ?: "").substringBefore(';').trim(), quality, geo, notAlways,
+                        agent.ifEmpty { a["http-user-agent"] ?: told["user-agent"] ?: "" }, referer.ifEmpty { a["http-referrer"] ?: told["referer"] ?: told["referrer"] ?: "" }, a["tvg-chno"]?.toIntOrNull() ?: (out.size + 1), a["tvg-id"]?.trim() ?: "",
                     )
                     attrs = null; name = null
                 }

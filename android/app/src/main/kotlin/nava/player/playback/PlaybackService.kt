@@ -1,5 +1,6 @@
 package nava.player.playback
 
+import androidx.core.net.toUri
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.delay
@@ -26,9 +27,11 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import androidx.compose.runtime.snapshotFlow
 import nava.player.MainActivity
 import nava.player.NavaApp
 import nava.player.R
+import nava.player.core.Lang
 import nava.player.media.Kind
 import nava.player.media.MediaEntry
 import java.io.File
@@ -38,6 +41,12 @@ import java.io.File
 class PlaybackService : MediaSessionService() {
     private var session: MediaSession? = null
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
+    /** The notification's own words come from this context: they are in the app's language, on every version of Android. */
+    override fun attachBaseContext(base: android.content.Context) {
+        val app = base.applicationContext
+        super.attachBaseContext(if (app is NavaApp) base.createConfigurationContext(android.content.res.Configuration(base.resources.configuration).apply { setLocale(Lang.locale); setLayoutDirection(Lang.locale) }) else base)
+    }
 
     override fun onCreate() {
         super.onCreate()
@@ -50,6 +59,8 @@ class PlaybackService : MediaSessionService() {
             // everything the session shows, except the running position
             controller.state.map { it.copy(tracks = emptyList(), chapters = emptyList(), width = 0, height = 0, codec = "", fps = 0.0, hardware = "") }.distinctUntilChanged().collect { player.refresh() }
         }
+        // titles have words of the interface in them: another language, another title
+        scope.launch { snapshotFlow { Lang.fa }.drop(1).collect { player.refresh() } }
         // a finger on the seek bar jumps many times a second; hearing of the last one is enough
         scope.launch { controller.jumps.drop(1).collectLatest { delay(120); player.refresh() } }
     }
@@ -77,7 +88,7 @@ private class SessionPlayer(private val c: PlayerController, private val frames:
 
     override fun getState(): State {
         val s = c.state.value; val e = s.entry
-        val b = State.Builder().setAvailableCommands(commands).setSeekBackIncrementMs(10_000).setSeekForwardIncrementMs(10_000)
+        val b = State.Builder().setAvailableCommands(commands).setSeekBackIncrementMs(graph.settings.value.seekStep * 1000L).setSeekForwardIncrementMs(graph.settings.value.seekStep * 1000L)
         if (e == null) return b.setPlaybackState(STATE_IDLE).build()
         // the item with its neighbours is all a remote control needs
         val from = maxOf(0, s.index - 1); val to = minOf(s.queue.lastIndex, s.index + 1)
@@ -94,7 +105,7 @@ private class SessionPlayer(private val c: PlayerController, private val frames:
 
     private fun item(at: Int, e: MediaEntry, seconds: Double, live: Boolean): MediaItemData {
         val frame = graph.history.value.items.firstOrNull { it.entry.uri == e.uri }?.frame?.takeIf { it.isNotEmpty() }?.let { File(frames.parentFile, it) }
-        val art = when { e.kind == Kind.Audio && e.albumId > 0 -> Uri.parse("content://media/external/audio/albumart/${e.albumId}"); e.logo.isNotEmpty() -> Uri.parse(e.logo); frame?.exists() == true -> Uri.fromFile(frame); else -> null }
+        val art = when { e.kind == Kind.Audio && e.albumId > 0 -> "content://media/external/audio/albumart/${e.albumId}".toUri(); e.logo.isNotEmpty() -> e.logo.toUri(); frame?.exists() == true -> Uri.fromFile(frame); else -> null }
         val meta = MediaMetadata.Builder().setTitle(e.title).setArtist(if (e.kind == Kind.Audio) e.artist else e.subtitle).setAlbumTitle(e.album.ifEmpty { null }).setArtworkUri(art).build()
         return MediaItemData.Builder("$at:${e.uri}").setMediaItem(MediaItem.Builder().setMediaId(e.uri).setMediaMetadata(meta).build()).setMediaMetadata(meta)
             .setDurationUs(if (seconds > 0) (seconds * 1e6).toLong() else C.TIME_UNSET).setIsSeekable(!live).build()

@@ -4,7 +4,6 @@ import androidx.compose.ui.layout.layout
 import android.content.Context
 import android.graphics.Bitmap
 import android.media.MediaMetadataRetriever
-import android.net.Uri
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -39,7 +38,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
@@ -63,7 +61,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.progressBarRangeInfo
@@ -71,7 +68,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.LayoutDirection
+import androidx.core.net.toUri
+import nava.player.ui.components.rtl
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
@@ -126,49 +124,50 @@ class Preview(private val context: Context, val entry: MediaEntry?) {
         if (uri == null) return
         withContext(Dispatchers.IO) {
             var r: MediaMetadataRetriever? = null
-            try { for (at in asks) { val m = r ?: MediaMetadataRetriever().also { x -> x.setDataSource(context, Uri.parse(uri)); r = x }; picture = FrameFetcher.grab(m, (at * 1e6).toLong(), 360) } } catch (e: RuntimeException) { if (e is kotlinx.coroutines.CancellationException) throw e; android.util.Log.w("Nava", "preview: ${e.message}") } finally { runCatching { r?.release() } }
+            try { for (at in asks) { val m = r ?: MediaMetadataRetriever().also { x -> x.setDataSource(context, uri.toUri()); r = x }; picture = FrameFetcher.grab(m, (at * 1e6).toLong(), 360) } } catch (e: RuntimeException) { if (e is kotlinx.coroutines.CancellationException) throw e; android.util.Log.w("Nava", "preview: ${e.message}") } finally { runCatching { r?.release() } }
         }
     }
 }
 
-/** Time always runs from left to right, in either language. */
+/** Time runs the way the interface is read: from the right in Persian, from the left in English. */
 @Composable
 fun SeekBar(player: PlayerController, state: PlayerState, position: State<Double>, preview: Preview, modifier: Modifier = Modifier, onHold: (Boolean) -> Unit = {}) {
-    val c = Nava.c; var drag by remember { mutableStateOf<Float?>(null) }; val whole by rememberUpdatedState(state.duration)
+    val c = Nava.c; var drag by remember { mutableStateOf<Float?>(null) }; val whole by rememberUpdatedState(state.duration); val turned = rtl
     val grow by animateFloatAsState(if (drag != null) 1f else 0f, Motion.quick(), label = "seek")
-    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-        BoxWithConstraints(modifier.fillMaxWidth()) {
-            val width = maxWidth
-            Spacer(
-                Modifier.fillMaxWidth().height(40.dp)
-                    .semantics { contentDescription = t("زمان فیلم", "Position"); stateDescription = Fa.time(position.value); progressBarRangeInfo = ProgressBarRangeInfo((position.value / whole.coerceAtLeast(1.0)).toFloat().coerceIn(0f, 1f), 0f..1f); setProgress { player.seek(it * whole); true } }
-                    .pointerInput(Unit) {
-                        val pad = 10.dp.toPx(); fun at(x: Float) = ((x - pad) / (size.width - 2 * pad)).coerceIn(0f, 1f)
-                        awaitEachGesture {
-                            val d = awaitFirstDown(); if (whole <= 0) return@awaitEachGesture
-                            d.consume(); drag = at(d.position.x); onHold(true); preview.ask(drag!! * whole)
-                            horizontalDrag(d.id) { it.consume(); drag = at(it.position.x); preview.ask(drag!! * whole) }
-                            player.seek(drag!! * whole); drag = null; preview.done(); onHold(false)
-                        }
+    BoxWithConstraints(modifier.fillMaxWidth()) {
+        val width = maxWidth
+        Spacer(
+            Modifier.fillMaxWidth().height(40.dp)
+                .semantics { contentDescription = t("زمان فیلم", "Position"); stateDescription = Fa.time(position.value); progressBarRangeInfo = ProgressBarRangeInfo((position.value / whole.coerceAtLeast(1.0)).toFloat().coerceIn(0f, 1f), 0f..1f); setProgress { player.seek(it * whole); true } }
+                .pointerInput(turned) {
+                    val pad = 10.dp.toPx(); fun at(x: Float) = ((x - pad) / (size.width - 2 * pad)).coerceIn(0f, 1f).let { if (turned) 1 - it else it }
+                    awaitEachGesture {
+                        val d = awaitFirstDown(); if (whole <= 0) return@awaitEachGesture
+                        d.consume(); drag = at(d.position.x); onHold(true); preview.ask(drag!! * whole)
+                        horizontalDrag(d.id) { it.consume(); drag = at(it.position.x); preview.ask(drag!! * whole) }
+                        player.seek(drag!! * whole); drag = null; preview.done(); onHold(false)
                     }
-                    .drawBehind {
-                        val pad = 10.dp.toPx(); val h = 4.5.dp.toPx() + 3.dp.toPx() * grow; val y = size.height / 2; val w = size.width - 2 * pad; val r = CornerRadius(h / 2)
-                        val now = drag ?: if (whole > 0) (position.value / whole).toFloat().coerceIn(0f, 1f) else 0f
-                        drawRoundRect(Color(0x33FFFFFF), Offset(pad, y - h / 2), Size(w, h), r)
-                        drawRoundRect(Color(0x40FFFFFF), Offset(pad, y - h / 2), Size(w * player.buffered, h), r)
-                        drawRoundRect(Brush.horizontalGradient(listOf(c.accent, c.accent2), pad, pad + w), Offset(pad, y - h / 2), Size(w * now, h), r)
-                        if (whole > 0) {
-                            state.chapters.drop(1).forEach { (_, at) -> drawRect(Color(0xFF0B0D13), Offset(pad + w * (at / whole).toFloat() - 1.dp.toPx(), y - h / 2), Size(2.dp.toPx(), h)) }
-                            state.loopA?.let { a -> val x0 = pad + w * (a / whole).toFloat(); val x1 = state.loopB?.let { pad + w * (it / whole).toFloat() } ?: (x0 + 2.dp.toPx()); drawRoundRect(Color.White.copy(alpha = 0.9f), Offset(x0, y - h / 2 - 5.dp.toPx()), Size((x1 - x0).coerceAtLeast(3.dp.toPx()), 2.5.dp.toPx()), r) }
-                        }
-                        val x = pad + w * now
-                        drawCircle(Brush.radialGradient(listOf(c.accent2.copy(alpha = 0.45f), Color.Transparent), Offset(x, y), 20.dp.toPx()), 20.dp.toPx(), Offset(x, y))
-                        drawCircle(Color.White, 7.dp.toPx() + 3.dp.toPx() * grow, Offset(x, y)); drawCircle(c.accent, 2.8.dp.toPx() + 1.dp.toPx() * grow, Offset(x, y))
-                    },
-            )
-            drag?.let { f -> if (preview.possible && whole > 40) Strip(preview.entry!!, f, state.aspect, Modifier.above(2.dp).padding(horizontal = 10.dp)) }
-            drag?.let { f -> PreviewCard(preview, f * whole, state, Modifier.above(if (preview.possible && whole > 40) 18.dp else 4.dp).offset(x = ((width - 20.dp) * f + 10.dp - 84.dp).coerceIn(0.dp, (width - 168.dp).coerceAtLeast(0.dp)))) }
-        }
+                }
+                .drawBehind {
+                    val pad = 10.dp.toPx(); val h = 4.5.dp.toPx() + 3.dp.toPx() * grow; val y = size.height / 2; val w = size.width - 2 * pad; val r = CornerRadius(h / 2)
+                    val now = drag ?: if (whole > 0) (position.value / whole).toFloat().coerceIn(0f, 1f) else 0f
+                    drawRoundRect(Color(0x33FFFFFF), Offset(pad, y - h / 2), Size(w, h), r)
+                    // a place in the film on the line, and a stretch of it that lies on the line from one place to another
+                    fun x(f: Float) = pad + w * if (turned) 1 - f else f
+                    fun from(a: Float, b: Float) = if (turned) x(b) else x(a)
+                    drawRoundRect(Color(0x40FFFFFF), Offset(from(0f, player.buffered), y - h / 2), Size(w * player.buffered, h), r)
+                    drawRoundRect(Brush.horizontalGradient(if (turned) listOf(c.accent2, c.accent) else listOf(c.accent, c.accent2), pad, pad + w), Offset(from(0f, now), y - h / 2), Size(w * now, h), r)
+                    if (whole > 0) {
+                        state.chapters.drop(1).forEach { (_, at) -> drawRect(Color(0xFF0B0D13), Offset(x((at / whole).toFloat()) - 1.dp.toPx(), y - h / 2), Size(2.dp.toPx(), h)) }
+                        state.loopA?.let { a -> val one = (a / whole).toFloat(); val two = state.loopB?.let { (it / whole).toFloat() } ?: one; drawRoundRect(Color.White.copy(alpha = 0.9f), Offset(from(one, two), y - h / 2 - 5.dp.toPx()), Size((w * (two - one)).coerceAtLeast(3.dp.toPx()), 2.5.dp.toPx()), r) }
+                    }
+                    val x = x(now)
+                    drawCircle(Brush.radialGradient(listOf(c.accent2.copy(alpha = 0.45f), Color.Transparent), Offset(x, y), 20.dp.toPx()), 20.dp.toPx(), Offset(x, y))
+                    drawCircle(Color.White, 7.dp.toPx() + 3.dp.toPx() * grow, Offset(x, y)); drawCircle(c.accent, 2.8.dp.toPx() + 1.dp.toPx() * grow, Offset(x, y))
+                },
+        )
+        drag?.let { f -> if (preview.possible && whole > 40) Strip(preview.entry!!, f, state.aspect, Modifier.above(2.dp).padding(horizontal = 10.dp)) }
+        drag?.let { f -> PreviewCard(preview, f * whole, state, Modifier.above(if (preview.possible && whole > 40) 18.dp else 4.dp).offset(x = ((width - 20.dp) * f + 10.dp - 84.dp).coerceIn(0.dp, (width - 168.dp).coerceAtLeast(0.dp)))) }
     }
 }
 
@@ -197,20 +196,31 @@ fun Times(state: PlayerState, position: State<Double>, modifier: Modifier = Modi
     var left by remember { mutableStateOf(false) }
     val now by remember { derivedStateOf { Fa.time(position.value.toInt().toDouble()) } }
     val end by remember(state.duration, left) { derivedStateOf { if (left) "-" + Fa.time(((state.duration - position.value).coerceAtLeast(0.0) / state.speed).toInt().toDouble()) else Fa.time(state.duration) } }
-    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-        Row(modifier.fillMaxWidth(), Arrangement.SpaceBetween) { Txt(now, Type.label, Over.text); Txt(Fa.ltr(end), Type.label, Over.dim, Modifier.press(scale = 0.95f) { left = !left }) }
-    }
+    Row(modifier.fillMaxWidth(), Arrangement.SpaceBetween) { Txt(now, Type.label, Over.text); Txt(Fa.ltr(end), Type.label, Over.dim, Modifier.press(scale = 0.95f) { left = !left }) }
 }
 
-/** Film, or channel: what the big buttons beside "play" do. */
+/** So many seconds back or on: the arrow turns with the interface, the number is the one from the settings, in its own digits. */
 @Composable
-fun Transport(player: PlayerController, state: PlayerState, step: Int, big: Dp, modifier: Modifier = Modifier, over: Boolean = true) = CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+fun SkipMark(forward: Boolean, step: Int, tint: Color, size: Dp) = Box(Modifier.size(size), Alignment.Center) {
+    Ic(if (forward) R.drawable.ic_skip_forward else R.drawable.ic_skip_back, tint, size)
+    val sp = with(androidx.compose.ui.platform.LocalDensity.current) { (size * 0.46f).toSp() }
+    Txt(Fa.num(step), Type.title.copy(fontSize = sp, lineHeight = sp), tint, Modifier.align(Alignment.BottomCenter).offset(y = size * 0.03f), 1, androidx.compose.ui.text.style.TextAlign.Center)
+}
+
+@Composable
+private fun SkipButton(forward: Boolean, step: Int, big: Dp, over: Boolean, onClick: () -> Unit) = Box(
+    Modifier.press(label = if (forward) t("${Fa.num(step)} ثانیه جلو", "Forward $step seconds") else t("${Fa.num(step)} ثانیه عقب", "Back $step seconds"), scale = 0.88f, focus = CircleShape, onClick = onClick).size(big * 0.76f).clip(CircleShape), Alignment.Center,
+) { SkipMark(forward, step, if (over) Over.text else Nava.c.text, big * 0.42f) }
+
+/** Film, or channel: what the big buttons beside "play" do. In Persian what comes next stands on the left, as the film runs there. */
+@Composable
+fun Transport(player: PlayerController, state: PlayerState, step: Int, big: Dp, modifier: Modifier = Modifier, over: Boolean = true) {
     Row(modifier, Arrangement.spacedBy(big * 0.30f, Alignment.CenterHorizontally), Alignment.CenterVertically) {
         val many = state.queue.size > 1
         if (many) RoundButton(R.drawable.ic_previous, if (state.isLive) t("شبکهٔ قبلی", "Previous channel") else t("قبلی", "Previous"), size = big * 0.66f, glyph = big * 0.31f, over = over, plain = true) { player.previous() }
-        if (!state.isLive) RoundButton(R.drawable.ic_back10, t("${Fa.num(step)} ثانیه عقب", "Back $step seconds"), size = big * 0.76f, glyph = big * 0.40f, over = over, plain = true) { player.skip(-step.toDouble()) }
+        if (!state.isLive || state.canRewind) SkipButton(false, step, big, over) { player.skip(-step.toDouble()) }
         PlayButton(state.paused, state.ended, big) { player.toggle() }
-        if (!state.isLive) RoundButton(R.drawable.ic_forward10, t("${Fa.num(step)} ثانیه جلو", "Forward $step seconds"), size = big * 0.76f, glyph = big * 0.40f, over = over, plain = true) { player.skip(step.toDouble()) }
+        if (!state.isLive || state.canRewind) SkipButton(true, step, big, over) { player.skip(step.toDouble()) }
         if (many) RoundButton(R.drawable.ic_next, if (state.isLive) t("شبکهٔ بعدی", "Next channel") else t("بعدی", "Next"), size = big * 0.66f, glyph = big * 0.31f, over = over, plain = true) { player.next() }
     }
 }
@@ -224,12 +234,12 @@ fun Level(icon: Int, value: Float, modifier: Modifier = Modifier, max: Float = 1
     Ic(icon, Over.text, 20.dp)
 }
 
-/** Seconds skipped with two taps, growing with every further tap. */
+/** Seconds skipped with two taps on the left (-1) or the right (1) of the picture, growing with every further tap. */
 @Composable
-fun SkipFlash(side: Int, seconds: Int, at: Long, modifier: Modifier = Modifier) {
+fun SkipFlash(side: Int, forward: Boolean, step: Int, seconds: Int, at: Long, modifier: Modifier = Modifier) {
     val k = remember { Animatable(0f) }; LaunchedEffect(at) { k.snapTo(0f); k.animateTo(1f, tween(650)) }
     if (k.value >= 1f || seconds == 0) return
     Column(modifier.graphicsLayer { alpha = if (k.value < 0.6f) 1f else (1 - k.value) / 0.4f; translationX = side * 18.dp.toPx() * k.value }.background(Brush.radialGradient(listOf(Color(0x4DFFFFFF), Color.Transparent))).padding(34.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Ic(if (side < 0) R.drawable.ic_back10 else R.drawable.ic_forward10, Color.White, 34.dp); Txt(Fa.ltr((if (side < 0) "−" else "+") + Fa.num(seconds)), Type.title, Color.White, shadow = true)
+        SkipMark(forward, step, Color.White, 36.dp); Txt(Fa.ltr((if (forward) "+" else "−") + Fa.num(seconds)), Type.title, Color.White, shadow = true)
     }
 }

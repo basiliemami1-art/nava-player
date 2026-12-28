@@ -20,7 +20,7 @@ import nava.player.core.Fa
 import nava.player.core.HttpError
 import nava.player.core.Net
 import nava.player.core.TargetLang
-import nava.player.core.t
+import nava.player.core.Say
 import okhttp3.FormBody
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.Request
@@ -28,7 +28,10 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import java.io.IOException
 import java.net.URLEncoder
 
-class TranslationError(message: String, val retryLater: Boolean = false) : IOException(message)
+/** [say] is for the viewer; what the service itself answered is the same in every language. */
+class TranslationError(val say: Say, val retryLater: Boolean = false) : IOException("translation service") {
+    constructor(message: String, retryLater: Boolean = false) : this(Say(message, message), retryLater)
+}
 
 /** Google's own keyless endpoint, the one its browser extension uses: a machine's wording, in a fifth of a second. */
 object GoogleTranslate {
@@ -39,7 +42,7 @@ object GoogleTranslate {
         val form = FormBody.Builder().apply { texts.forEach { add("q", it) } }.build()
         val req = Request.Builder().url("https://translate.googleapis.com/translate_a/t?client=dict-chrome-ex&sl=$source&tl=${target.code}").post(form).build()
         val body = try { Net.call(req).use { if (!it.isSuccessful) throw HttpError(it.code) else it.body.string() } } catch (e: HttpError) {
-            throw TranslationError(if (e.code == 429) t("گوگل فعلاً درخواست بیشتری نمی‌پذیرد", "Google isn't accepting more requests right now") else "Google Translate: HTTP ${e.code}", true)
+            throw if (e.code == 429) TranslationError(Say("گوگل فعلاً درخواست بیشتری نمی‌پذیرد", "Google isn't accepting more requests right now"), true) else TranslationError("Google Translate: HTTP ${e.code}", true)
         }
         fun text(e: JsonElement): String = when (e) { is JsonPrimitive -> e.content; is JsonArray -> text(e[0]); else -> throw TranslationError("Google Translate: unexpected reply") }
         val root = AppJson.parseToJsonElement(body)
@@ -114,13 +117,13 @@ object Gemini {
         Net.call(req).use { r ->
             val text = r.body.string()
             when {
-                r.code == 429 -> throw TranslationError(t("سهمیهٔ جمینای پر شده است", "Gemini's quota is used up for now"), true)
-                r.code in setOf(400, 401, 403) -> throw TranslationError(t("جمینای کلید را نپذیرفت", "Gemini didn't accept the key"))
+                r.code == 429 -> throw TranslationError(Say("سهمیهٔ جمینای پر شده است", "Gemini's quota is used up for now"), true)
+                r.code in setOf(400, 401, 403) -> throw TranslationError(Say("جمینای کلید را نپذیرفت", "Gemini didn't accept the key"))
                 !r.isSuccessful -> throw TranslationError("Gemini: HTTP ${r.code}", true)
             }
             val parts = (AppJson.parseToJsonElement(text).jsonObject["candidates"] as? JsonArray)?.getOrNull(0)?.jsonObject?.get("content")?.jsonObject?.get("parts") as? JsonArray
             parts?.mapNotNull { p -> (p as JsonObject).takeIf { it["thought"]?.jsonPrimitive?.contentOrNull != "true" }?.get("text")?.jsonPrimitive?.contentOrNull }?.joinToString("")
-                ?.ifBlank { null } ?: throw TranslationError(t("پاسخ جمینای خالی بود", "Gemini's reply was empty"))
+                ?.ifBlank { null } ?: throw TranslationError(Say("پاسخ جمینای خالی بود", "Gemini's reply was empty"))
         }
     }
 }

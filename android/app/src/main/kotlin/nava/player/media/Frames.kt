@@ -3,10 +3,12 @@ package nava.player.media
 import android.content.Context
 import android.graphics.Bitmap
 import android.media.MediaMetadataRetriever
-import android.net.Uri
 import android.os.Build
 import android.util.LruCache
 import androidx.compose.ui.graphics.Color
+import androidx.core.graphics.get
+import androidx.core.graphics.scale
+import androidx.core.net.toUri
 import coil3.ImageLoader
 import coil3.decode.DataSource
 import coil3.decode.ImageSource
@@ -51,7 +53,7 @@ class FrameFetcher(private val data: Frame, private val options: Options) : Fetc
             file.parentFile?.mkdirs()
             val r = MediaMetadataRetriever()
             val best = runCatching {
-                if (f.uri.startsWith("content")) r.setDataSource(context, Uri.parse(f.uri)) else r.setDataSource(Uri.parse(f.uri).path ?: f.uri)
+                if (f.uri.startsWith("content")) r.setDataSource(context, f.uri.toUri()) else r.setDataSource(f.uri.toUri().path ?: f.uri)
                 val whole = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L
                 // a scene with light and colour in it, not the titles or a fade
                 if (f.at >= 0) grab(r, (whole * f.at * 1000).toLong(), 480) else listOf(0.22, 0.38, 0.12).mapNotNull { at -> grab(r, (whole * at * 1000).toLong(), 960)?.let { it to worth(it) } }
@@ -73,8 +75,8 @@ class FrameFetcher(private val data: Frame, private val options: Options) : Fetc
         }
 
         private fun worth(b: Bitmap): Double {
-            val s = Bitmap.createScaledBitmap(b, 24, 14, true); var light = 0.0; var spread = 0.0; val v = DoubleArray(24 * 14)
-            for (i in v.indices) { val c = s.getPixel(i % 24, i / 24); v[i] = ((c shr 16 and 255) * 0.3 + (c shr 8 and 255) * 0.59 + (c and 255) * 0.11) / 255; light += v[i] }
+            val s = b.scale(24, 14); var light = 0.0; var spread = 0.0; val v = DoubleArray(24 * 14)
+            for (i in v.indices) { val c = s[i % 24, i / 24]; v[i] = ((c shr 16 and 255) * 0.3 + (c shr 8 and 255) * 0.59 + (c and 255) * 0.11) / 255; light += v[i] }
             light /= v.size; for (x in v) spread += (x - light) * (x - light)
             return minOf(light * 1.6, 0.6) + minOf(kotlin.math.sqrt(spread / v.size) * 2, 0.6)
         }
@@ -84,7 +86,10 @@ class FrameFetcher(private val data: Frame, private val options: Options) : Fetc
 /** The two colours a picture leaves in the room, as on Windows: its strongest hue, and the next one that is really another colour. */
 object Palette {
     /** Two colours to paint with, and a small map of where in the picture its light stands. */
-    class Light(val a: Color, val b: Color, val map: FloatArray? = null)
+    class Light(val a: Color, val b: Color, val map: FloatArray? = null) {
+        /** How far another light is from this one: 0 the same, 1 black against white. */
+        fun apart(o: Light): Float { val m = map ?: return 1f; val n = o.map ?: return 1f; if (m.size != n.size) return 1f; var sum = 0f; for (i in m.indices) sum += kotlin.math.abs(m[i] - n[i]); return sum / m.size }
+    }
     const val MAP = 12
     private val cache = LruCache<String, Light>(200)
 
@@ -95,13 +100,25 @@ object Palette {
         return sample(picture)?.also { cache.put(key, it) }
     }
 
+    private val tones = LruCache<String, Float>(600)
+    fun tone(key: String): Float? = tones.get(key)
+
+    /** How bright a logo without a ground of its own is: 0 black, 1 white; 0.5 for one that brings its ground and needs none from us. */
+    fun tone(key: String, logo: Bitmap): Float {
+        tones.get(key)?.let { return it }
+        val s = (if (logo.config == Bitmap.Config.HARDWARE) logo.copy(Bitmap.Config.ARGB_8888, false) else logo).scale(32, 32)
+        var sum = 0f; var solid = 0f
+        for (y in 0 until 32) for (x in 0 until 32) { val c = s[x, y]; val a = (c ushr 24) / 255f; sum += a * (0.30f * (c shr 16 and 255) + 0.59f * (c shr 8 and 255) + 0.11f * (c and 255)) / 255f; solid += a }
+        return (if (solid > 1024 * 0.86f || solid < 1f) 0.5f else sum / solid).also { tones.put(key, it) }
+    }
+
     fun sample(picture: Bitmap): Light? {
         val soft = if (picture.config == Bitmap.Config.HARDWARE) picture.copy(Bitmap.Config.ARGB_8888, false) else picture
-        val s = Bitmap.createScaledBitmap(soft, 40, 40, true)
+        val s = soft.scale(40, 40)
         val weight = DoubleArray(18); val hs = DoubleArray(18); val hx = DoubleArray(18); val hy = DoubleArray(18); var all = 0.0
         val hsv = FloatArray(3)
         for (y in 0 until 40) for (x in 0 until 40) {
-            android.graphics.Color.colorToHSV(s.getPixel(x, y), hsv); all++
+            android.graphics.Color.colorToHSV(s[x, y], hsv); all++
             if (hsv[2] <= 0.12f) continue
             val w = (hsv[1] * hsv[1] * hsv[2]).toDouble(); val bin = (hsv[0] / 20).toInt().coerceIn(0, 17)
             weight[bin] += w; hs[bin] += w * hsv[1]
@@ -121,7 +138,7 @@ object Palette {
     private fun map(small: Bitmap): FloatArray {
         val n = MAP; val hsv = FloatArray(3); val sum = FloatArray(n * n * 3); val count = IntArray(n * n)
         for (y in 0 until small.height) for (x in 0 until small.width) {
-            val at = y * n / small.height * n + x * n / small.width; val c = small.getPixel(x, y); count[at]++
+            val at = y * n / small.height * n + x * n / small.width; val c = small[x, y]; count[at]++
             sum[at * 3] += (c shr 16 and 255) / 255f; sum[at * 3 + 1] += (c shr 8 and 255) / 255f; sum[at * 3 + 2] += (c and 255) / 255f
         }
         for (i in 0 until n * n) {

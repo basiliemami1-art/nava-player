@@ -101,7 +101,7 @@ fun Modifier.panes(light: Palette.Light?, cell: Dp = 58.dp, to: Float = 1f, from
 @Composable
 fun ResumeButton(text: String, icon: Int, progress: Float, modifier: Modifier = Modifier, height: Dp = 56.dp, onClick: () -> Unit) {
     val c = Nava.c; val shape = RoundedCornerShape(50); val part = progress.coerceIn(0.05f, 1f)
-    val words = @Composable { tint: Color -> Row(Modifier.fillMaxSize().padding(horizontal = 22.dp), Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) { Ic(icon, tint, 21.dp); Txt(text, Type.title, tint, lines = 1) } }
+    val words = @Composable { tint: Color -> Row(Modifier.fillMaxSize().padding(horizontal = 22.dp), Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) { Ic(icon, tint, 21.dp); Txt(text, Type.title, tint, lines = 1, fit = true) } }
     val dark = if (c.light) Color(0xE6FFFFFF) else c.night.copy(alpha = 0.62f)
     Box(modifier.press(focus = shape, onClick = onClick).height(height).clip(shape).drawBehind {
         drawRect(dark); drawRect(c.accent, alpha = 0.24f)
@@ -118,13 +118,15 @@ fun ResumeButton(text: String, icon: Int, progress: Float, modifier: Modifier = 
     }
 }
 
-/** Behind the phone's own buttons nothing stays to be read. */
+/** Behind the phone's own buttons nothing stays to be read, and behind its clock nothing of a page that was scrolled ([read], from 0 to 1). */
 @Composable
-fun Modifier.sink(below: Dp, more: Dp = 34.dp): Modifier {
+fun Modifier.sink(below: Dp, more: Dp = 34.dp, above: Dp = 0.dp, read: () -> Float = { 0f }): Modifier {
     val night = Nava.c.night
     return drawWithCache {
         val h = (below + more).toPx(); val top = size.height - h; val full = (more / (below + more)).coerceIn(0f, 1f)
         val dark = Brush.verticalGradient(0f to night.copy(alpha = 0f), full * 0.9f to night.copy(alpha = 0.86f), 1f to night.copy(alpha = 0.96f), startY = top, endY = size.height)
-        onDrawWithContent { drawContent(); drawRect(dark, Offset(0f, top), Size(size.width, h)) }
+        val head = (above + 20.dp).toPx(); val solid = (above / (above + 20.dp)) * 0.9f
+        val sky = Brush.verticalGradient(0f to night.copy(alpha = 0.94f), solid to night.copy(alpha = 0.84f), 1f to night.copy(alpha = 0f), startY = 0f, endY = head)
+        onDrawWithContent { drawContent(); drawRect(dark, Offset(0f, top), Size(size.width, h)); val k = read(); if (above > 0.dp && k > 0f) drawRect(sky, Offset.Zero, Size(size.width, head), alpha = k) }
     }
 }

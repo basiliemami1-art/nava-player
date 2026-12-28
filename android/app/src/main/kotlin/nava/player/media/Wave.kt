@@ -5,9 +5,9 @@ import android.media.AudioFormat
 import android.media.MediaCodec
 import android.media.MediaExtractor
 import android.media.MediaFormat
-import android.net.Uri
 import android.os.Process
 import android.util.LruCache
+import androidx.core.net.toUri
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.asCoroutineDispatcher
@@ -77,14 +77,14 @@ class Wave(private val data: ByteArray, private val length: Double, val whole: B
             if (to.value?.whole == true || e.uri.startsWith("http") || e.seconds > 1200) return
             val name = MessageDigest.getInstance("SHA-1").digest("${e.uri}|${e.added}|${e.size}".encodeToByteArray()).take(12).joinToString("") { "%02x".format(it) }
             val file = File(context.cacheDir, "waves/$name"); val here = currentCoroutineContext()
-            val bytes = if (file.exists()) file.readBytes() else runCatching { read(context, e.uri, { here.isActive }) { to.value = Wave(it, e.seconds, false) } }.onFailure { android.util.Log.w("Nava", "wave: ${it.message}") }.getOrNull()?.also { file.parentFile?.mkdirs(); file.writeBytes(it) }
+            val bytes = if (file.exists()) file.readBytes() else runCatching { read(context, e.uri, { here.isActive }) { to.value = Wave(it, e.seconds, false) } }.onFailure { nava.player.core.Note.w("Nava", "wave: ${it.message}") }.getOrNull()?.also { file.parentFile?.mkdirs(); file.writeBytes(it) }
             if (bytes != null && bytes.size >= 3 * RATE) to.value = Wave(bytes, e.seconds, true)
         }
 
         private fun read(context: Context, uri: String, alive: () -> Boolean, soFar: (ByteArray) -> Unit): ByteArray? {
             val source = MediaExtractor(); var codec: MediaCodec? = null
             try {
-                source.setDataSource(context, Uri.parse(uri), null)
+                source.setDataSource(context, uri.toUri(), null)
                 val track = (0 until source.trackCount).firstOrNull { source.getTrackFormat(it).getString(MediaFormat.KEY_MIME)?.startsWith("audio/") == true } ?: return null
                 val format = source.getTrackFormat(track); source.selectTrack(track)
                 val m = MediaCodec.createDecoderByType(format.getString(MediaFormat.KEY_MIME)!!).also { codec = it }; m.configure(format, null, null, 0); m.start()

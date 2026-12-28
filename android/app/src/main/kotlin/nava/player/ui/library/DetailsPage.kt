@@ -112,7 +112,7 @@ fun DetailsPage(key: String, bottom: Dp, from: String) {
 private fun Details(app: AppUi, title: Title, bottom: Dp, from: String, content: nava.player.media.Library.Content, history: nava.player.media.History, light: Palette.Light?, onLight: (Palette.Light) -> Unit) {
     val c = Nava.c; val key = title.key
     val info = rememberInfo(key); val past = remember(history) { history.items.associateBy { it.entry.uri } }
-    LaunchedEffect(key) { app.graph.metadata.want(title); light?.let { app.light = it } }
+    LaunchedEffect(key, nava.player.core.Lang.fa) { app.graph.metadata.want(title); light?.let { app.light = it } }
     val current = remember(history, title) { history.items.firstOrNull { it.entry.groupKey == key } }
     // what the main button plays: where the viewer stopped, else the episode after the last one seen, else the first
     val go = remember(current, title) {

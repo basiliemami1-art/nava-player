@@ -14,6 +14,8 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.systemBars
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.imePadding
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
@@ -25,7 +27,9 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
@@ -107,6 +111,8 @@ import nava.player.ui.components.Sheet
 import nava.player.ui.components.Txt
 import nava.player.ui.components.artOf
 import nava.player.ui.components.press
+import nava.player.ui.components.rtl
+import nava.player.ui.home.ChannelLogo
 import nava.player.ui.home.HomePage
 import nava.player.ui.library.DetailsPage
 import nava.player.ui.library.FolderPage
@@ -118,6 +124,7 @@ import nava.player.ui.player.PlayerScreen
 import nava.player.ui.settings.SectionPage
 import nava.player.ui.settings.SettingsPage
 import nava.player.ui.theme.LightField
+import nava.player.ui.theme.LocalMotion
 import nava.player.ui.theme.Motion
 import nava.player.ui.theme.Nava
 import nava.player.ui.theme.NavaTheme
@@ -154,21 +161,25 @@ private fun Pages(app: AppUi) = BoxWithConstraints(Modifier.fillMaxSize()) {
     val state by app.graph.player.state.collectAsState(); val mini = state.entry != null && !app.playerOpen
     val bottom = below + (if (rail) 24.dp else 96.dp) + (if (mini) 74.dp else 0.dp)
     // reading on makes the bar small, turning back brings it up again
-    val reading = remember { object : NestedScrollConnection { override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset { if (consumed.y < -6f) app.small = true else if (consumed.y > 6f || available.y > 6f) app.small = false; return Offset.Zero } } }
+    val depth = remember { androidx.compose.runtime.mutableStateMapOf<Screen, Float>() }; val step = with(LocalDensity.current) { 56.dp.toPx() }; val above = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val reading = remember { object : NestedScrollConnection { override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset { val far = (depth[app.here] ?: 0f) - consumed.y; depth[app.here] = if (available.y > 1f || far < 0f) 0f else far; if (consumed.y < -6f) app.small = true else if (consumed.y > 6f || available.y > 6f) app.small = false; return Offset.Zero } } }
     LaunchedEffect(app.here) { app.small = false }
     BackHandler(app.stack.size > 1 && !app.playerOpen) { app.back() }
 
-    Box(Modifier.fillMaxSize().nestedScroll(reading).hazeSource(app.haze).sink(below, 46.dp)) {
+    Box(Modifier.fillMaxSize().nestedScroll(reading).hazeSource(app.haze).sink(below, 46.dp, above) { ((depth[app.here] ?: 0f) / step).coerceIn(0f, 1f) }) {
         // a film lights its own pages; the others keep the light of the skin
         val stage = app.stages[app.here]; val lent = app.light.takeIf { when (app.here) { Screen.Home, Screen.LibraryPage, Screen.Music, Screen.Search, is Screen.Details, is Screen.Album, is Screen.Artist -> true; else -> false } }
         LightField(lent, offset = stage?.offset ?: { 0f }, around = stage?.around?.invoke() ?: emptyList(), between = stage?.between)
         SharedTransitionLayout(Modifier.fillMaxSize().then(if (rail) Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)).padding(start = 92.dp) else Modifier)) {
             CompositionLocalProvider(LocalShared provides this, LocalRail provides rail) {
+                val side = if (rtl) -1 else 1; val moves = LocalMotion.current
                 NavDisplay(
                     app.stack, Modifier.fillMaxSize().imePadding(), onBack = { app.back() }, entryDecorators = listOf(rememberSaveableStateHolderNavEntryDecorator()),
-                    transitionSpec = { (fadeIn(tween(240)) + scaleIn(Motion.soft(), 0.97f)) togetherWith fadeOut(tween(140)) },
-                    popTransitionSpec = { fadeIn(tween(220)) togetherWith (fadeOut(tween(160)) + scaleOut(tween(220), 0.97f)) },
-                    predictivePopTransitionSpec = { fadeIn(tween(220)) togetherWith (fadeOut(tween(220)) + scaleOut(tween(260), 0.92f)) },
+                    // a page deeper in comes from where the reading goes to; a change of tab is no step in any direction
+                    transitionSpec = { if (app.stack.size > 1 && moves) (fadeIn(tween(240)) + slideInHorizontally(Motion.soft()) { it / 9 * side }) togetherWith (fadeOut(tween(140)) + slideOutHorizontally(tween(240)) { -it / 14 * side }) else (fadeIn(tween(240)) + scaleIn(Motion.soft(), 0.97f)) togetherWith fadeOut(tween(140)) },
+                    popTransitionSpec = { if (moves) (fadeIn(tween(220)) + slideInHorizontally(tween(260)) { -it / 14 * side }) togetherWith (fadeOut(tween(160)) + slideOutHorizontally(tween(260)) { it / 9 * side }) else fadeIn(tween(220)) togetherWith fadeOut(tween(160)) },
+                    // under the finger the page goes the way the finger goes
+                    predictivePopTransitionSpec = { edge -> val way = when (edge) { androidx.navigationevent.NavigationEvent.EDGE_LEFT -> 1; androidx.navigationevent.NavigationEvent.EDGE_RIGHT -> -1; else -> side }; fadeIn(tween(220)) togetherWith (fadeOut(tween(220)) + scaleOut(tween(260), 0.92f) + slideOutHorizontally(tween(260)) { it / 9 * way }) },
                     entryProvider = entryProvider {
                         entry<Screen.Home> { HomePage(bottom) }
                         entry<Screen.LibraryPage> { LibraryPage(bottom) }
@@ -216,7 +227,7 @@ private fun Dock(app: AppUi, mini: Boolean, modifier: Modifier) {
             val cell = size.width / tabs.size; val x = (if (layoutDirection == LayoutDirection.Rtl) size.width - (slide.value + 0.5f) * cell else (slide.value + 0.5f) * cell)
             // the light of the page that is open comes up from below
             val r = cell * 0.62f; drawCircle(Brush.radialGradient(listOf(c.accent.copy(alpha = 0.42f), c.accent.copy(alpha = 0.10f), Color.Transparent), Offset(x, size.height), r), r, Offset(x, size.height))
-        }.layout { m, limits -> val full = 62.dp.roundToPx(); val p = m.measure(limits.copy(minHeight = full, maxHeight = full)); layout(p.width, full - (14.dp.toPx() * small.value).toInt()) { p.place(0, 0) } }) {
+        }.layout { m, limits -> val full = 62.dp.roundToPx(); val p = m.measure(limits.copy(minHeight = full, maxHeight = full)); layout(p.width, full - (11.dp.toPx() * small.value).toInt()) { p.place(0, 0) } }) {
             tabs.forEachIndexed { i, x ->
                 val on = i == at
                 Column(Modifier.weight(1f).fillMaxHeight().press(scale = 0.88f, role = Role.Tab, label = t(x.fa, x.en)) { if (on && app.here == x.screen) app.toTop(x.screen) else app.go(x.screen) }.semantics { selected = on }, Arrangement.Center, Alignment.CenterHorizontally) {
@@ -242,10 +253,14 @@ private fun Rail(app: AppUi, modifier: Modifier) {
 
 @Composable
 private fun MiniPlayer(app: AppUi, modifier: Modifier = Modifier) {
-    val player = app.graph.player; val state by player.state.collectAsState(); val position by player.position.collectAsState(); val e = state.entry ?: return; val c = Nava.c
+    val player = app.graph.player; val state by player.state.collectAsState(); val position by player.shown.collectAsState(); val e = state.entry ?: return; val c = Nava.c
     Column(modifier.fillMaxWidth().press(scale = 0.98f) { app.playerOpen = true }) {
         Row(Modifier.fillMaxWidth().padding(start = 10.dp, end = 6.dp, top = 9.dp, bottom = 7.dp), Arrangement.spacedBy(11.dp), Alignment.CenterVertically) {
-            if (e.kind == Kind.Audio) Cover(e, 46.dp) else Box(Modifier.size(80.dp, 46.dp).clip(RoundedCornerShape(12.dp)).background(c.raised)) { val past = app.graph.history.state.collectAsState().value.items.firstOrNull { it.entry.uri == e.uri }; Picture(artOf(e, frame = past?.frame ?: ""), "mini:" + e.uri, Modifier.fillMaxSize()) { NamePlate(e.title, R.drawable.ic_play) } }
+            when (e.kind) {
+                Kind.Audio -> Cover(e, 46.dp)
+                Kind.Channel -> ChannelLogo(e, Modifier.size(80.dp, 46.dp), inset = 7.dp)
+                else -> Box(Modifier.size(80.dp, 46.dp).clip(RoundedCornerShape(12.dp)).background(c.raised)) { val past = app.graph.history.state.collectAsState().value.items.firstOrNull { it.entry.uri == e.uri }; Picture(artOf(e, frame = past?.frame ?: ""), "mini:" + e.uri, Modifier.fillMaxSize()) { NamePlate(e.title, R.drawable.ic_play) } }
+            }
             Column(Modifier.weight(1f)) { Txt(e.title, Type.item, lines = 1, raw = true, modifier = Modifier.fillMaxWidth()); if (e.subtitle.isNotEmpty()) Txt(e.subtitle, Type.small, c.dim, lines = 1, raw = e.kind == Kind.Audio, modifier = Modifier.fillMaxWidth()) }
             RoundButton(if (state.paused) R.drawable.ic_play else R.drawable.ic_pause, if (state.paused) t("پخش", "Play") else t("مکث", "Pause"), size = 44.dp, plain = true) { player.toggle() }
             RoundButton(R.drawable.ic_close, t("بستن", "Close"), size = 40.dp, glyph = 17.dp, plain = true) { player.stop() }

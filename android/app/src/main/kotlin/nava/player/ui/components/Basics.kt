@@ -42,6 +42,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -50,23 +51,30 @@ import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import nava.player.R
-import nava.player.core.Lang
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import nava.player.ui.theme.Motion
 import nava.player.ui.theme.Nava
 import nava.player.ui.theme.Over
 import nava.player.ui.theme.Type
 
-/** Text that always hangs from the side the interface starts on. [raw] is for names out of files, which bring their own direction. */
+/** The interface runs from right to left. */
+val rtl: Boolean @Composable get() = LocalLayoutDirection.current == LayoutDirection.Rtl
+
+/** Text that always hangs from the side the interface starts on. [raw] is for names out of files, which bring their own direction. [fit] lets a heading grow smaller before it loses its end. */
+@Suppress("ModifierParameter") // nearly every call gives text, style and colour in this order; a modifier is the rarer guest
 @Composable
-fun Txt(text: String, style: TextStyle = Type.body, color: Color = Nava.c.text, modifier: Modifier = Modifier, lines: Int = Int.MAX_VALUE, align: TextAlign? = null, raw: Boolean = false, shadow: Boolean = false) = Text(
-    text, modifier, color, maxLines = lines, overflow = TextOverflow.Ellipsis, textAlign = align ?: if (Lang.fa) TextAlign.Right else TextAlign.Left,
-    style = style.copy(textDirection = if (raw) TextDirection.Content else if (Lang.fa) TextDirection.Rtl else TextDirection.Ltr, shadow = if (shadow) androidx.compose.ui.graphics.Shadow(Color(0x99000000), Offset(0f, 2f), 14f) else null),
+fun Txt(text: String, style: TextStyle = Type.body, color: Color = Nava.c.text, modifier: Modifier = Modifier, lines: Int = Int.MAX_VALUE, align: TextAlign? = null, raw: Boolean = false, shadow: Boolean = false, fit: Boolean = false) = Text(
+    text, modifier, color, maxLines = lines, overflow = TextOverflow.Ellipsis, autoSize = if (fit) androidx.compose.foundation.text.TextAutoSize.StepBased(style.fontSize * 0.6f, style.fontSize, 0.5.sp) else null, textAlign = align ?: if (rtl) TextAlign.Right else TextAlign.Left,
+    style = style.copy(textDirection = if (raw) TextDirection.Content else if (rtl) TextDirection.Rtl else TextDirection.Ltr, shadow = if (shadow) androidx.compose.ui.graphics.Shadow(Color(0x99000000), Offset(0f, 2f), 14f) else null),
 )
 
+@Suppress("ModifierParameter") // as in Txt: an icon is its picture, colour and size
 @Composable
-fun Ic(@DrawableRes id: Int, tint: Color = Nava.c.text, size: Dp = 22.dp, modifier: Modifier = Modifier, mirror: Boolean = false, label: String? = null) =
-    Icon(painterResource(id), label, modifier.size(size).graphicsLayer { if (mirror && Lang.fa) scaleX = -1f }, tint)
+fun Ic(@DrawableRes id: Int, tint: Color = Nava.c.text, size: Dp = 22.dp, modifier: Modifier = Modifier, label: String? = null) =
+    Icon(painterResource(id), label, modifier.size(size), tint)
 
 /** Everything that can be pressed answers the finger: it gives way a little and springs back. */
 @Composable
@@ -77,7 +85,8 @@ fun Modifier.press(enabled: Boolean = true, scale: Float = 0.96f, role: Role? = 
     val haptic = LocalHapticFeedback.current; val c = Nava.c
     return this.graphicsLayer { scaleX = k; scaleY = k }
         .then(if (focused) Modifier.border(2.dp, c.accent, focus) else Modifier)
-        .combinedClickable(source, null, enabled, label, role, onLongClick = onLong?.let { { haptic.performHapticFeedback(HapticFeedbackType.LongPress); it() } }, onClick = onClick)
+        .then(if (label != null) Modifier.semantics { contentDescription = label } else Modifier)
+        .combinedClickable(source, null, enabled, null, role, onLongClick = onLong?.let { { haptic.performHapticFeedback(HapticFeedbackType.LongPress); it() } }, onClick = onClick)
 }
 
 @Composable fun Modifier.glass(shape: Shape = RoundedCornerShape(Nava.c.radius)): Modifier = clip(shape).background(Nava.c.glass).border(1.dp, Nava.c.edge, shape)
@@ -94,7 +103,7 @@ fun MainButton(text: String, @DrawableRes icon: Int?, modifier: Modifier = Modif
             .clip(shape).background(c.gradient).border(1.dp, Brush.verticalGradient(listOf(Color(0x66FFFFFF), Color(0x00FFFFFF))), shape)
             .heightIn(min = 50.dp).padding(horizontal = 24.dp),
         Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally), Alignment.CenterVertically,
-    ) { if (icon != null) Ic(icon, c.onAccent, 20.dp, mirror = false); Txt(text, Type.title, c.onAccent, lines = 1) }
+    ) { if (icon != null) Ic(icon, c.onAccent, 20.dp); Txt(text, Type.title, c.onAccent, lines = 1, fit = true) }
 }
 
 /** The light a lit button throws on the glass below it. */
@@ -104,7 +113,7 @@ fun androidx.compose.ui.graphics.drawscope.DrawScope.drawCircleGlow(color: Color
 }
 
 @Composable
-fun GlassButton(text: String, @DrawableRes icon: Int? = null, modifier: Modifier = Modifier, over: Boolean = false, enabled: Boolean = true, onClick: () -> Unit) {
+fun GlassButton(text: String, @DrawableRes icon: Int?, modifier: Modifier = Modifier, over: Boolean = false, enabled: Boolean = true, onClick: () -> Unit) {
     val shape = RoundedCornerShape(50)
     Row(
         modifier.graphicsLayer { alpha = if (enabled) 1f else 0.45f }.press(enabled, focus = shape, onClick = onClick).then(if (over) Modifier.clip(shape).background(Color(0x3DFFFFFF)).border(1.dp, Over.edge, shape) else Modifier.glass(shape)).heightIn(min = 50.dp).padding(horizontal = 20.dp),
@@ -113,18 +122,18 @@ fun GlassButton(text: String, @DrawableRes icon: Int? = null, modifier: Modifier
 }
 
 @Composable
-fun RoundButton(@DrawableRes icon: Int, label: String, modifier: Modifier = Modifier, size: Dp = 46.dp, glyph: Dp = 21.dp, over: Boolean = false, on: Boolean = false, plain: Boolean = false, mirror: Boolean = false, onLong: (() -> Unit)? = null, onClick: () -> Unit) {
+fun RoundButton(@DrawableRes icon: Int, label: String, modifier: Modifier = Modifier, size: Dp = 46.dp, glyph: Dp = 21.dp, over: Boolean = false, on: Boolean = false, plain: Boolean = false, onLong: (() -> Unit)? = null, onClick: () -> Unit) {
     val c = Nava.c
     val tint = when { on -> if (over) c.accent else c.ink; over -> Over.text; else -> c.text }
     Box(
         modifier.press(label = label, scale = 0.88f, focus = CircleShape, onLong = onLong, onClick = onClick).size(size)
             .then(if (plain) Modifier.clip(CircleShape).then(if (on) Modifier.background(c.soft) else Modifier) else if (over) Modifier.overGlass(CircleShape) else Modifier.glass(CircleShape)),
         Alignment.Center,
-    ) { Ic(icon, tint, glyph, mirror = mirror, label = label) }
+    ) { Ic(icon, tint, glyph) }
 }
 
 @Composable
-fun Chip(text: String, on: Boolean, @DrawableRes icon: Int? = null, over: Boolean = false, modifier: Modifier = Modifier, onLong: (() -> Unit)? = null, onClick: () -> Unit) {
+fun Chip(text: String, on: Boolean, modifier: Modifier = Modifier, @DrawableRes icon: Int? = null, over: Boolean = false, onLong: (() -> Unit)? = null, onClick: () -> Unit) {
     val c = Nava.c; val shape = RoundedCornerShape(50)
     val tint = if (on) (if (over) c.accent else c.ink) else if (over) Over.text else c.dim
     Row(
@@ -136,12 +145,12 @@ fun Chip(text: String, on: Boolean, @DrawableRes icon: Int? = null, over: Boolea
 
 /** A page's own heading: large, on the page itself, with room for what the page can do. */
 @Composable
-fun PageHeader(title: String, line: String? = null, modifier: Modifier = Modifier, onBack: (() -> Unit)? = null, actions: @Composable RowScope.() -> Unit = {}) = Row(
+fun PageHeader(title: String, line: String?, modifier: Modifier = Modifier, onBack: (() -> Unit)? = null, actions: @Composable RowScope.() -> Unit = {}) = Row(
     modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically,
 ) {
     if (onBack != null) RoundButton(R.drawable.ic_back, nava.player.core.t("بازگشت", "Back"), onClick = onBack)
     Column(Modifier.weight(1f)) {
-        Txt(title, if (onBack == null) Type.display else Type.headline, modifier = Modifier.semantics { heading() }, lines = 1)
+        Txt(title, if (onBack == null) Type.display else Type.headline, modifier = Modifier.semantics { heading() }, lines = 1, fit = true)
         if (line != null) Txt(line, Type.small, Nava.c.dim, lines = 1)
     }
     actions()
@@ -150,7 +159,7 @@ fun PageHeader(title: String, line: String? = null, modifier: Modifier = Modifie
 @Composable
 fun Section(title: String, modifier: Modifier = Modifier, more: String? = null, onMore: () -> Unit = {}) = Row(modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, top = 26.dp, bottom = 10.dp).heightIn(min = 32.dp), verticalAlignment = Alignment.CenterVertically) {
     Txt(title, Type.headline, modifier = Modifier.weight(1f).semantics { heading() })
-    if (more != null) Row(Modifier.press(onClick = onMore).padding(horizontal = 8.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) { Txt(more, Type.label, Nava.c.ink); Spacer(Modifier.width(2.dp)); Ic(R.drawable.ic_forward, Nava.c.ink, 15.dp, mirror = true) }
+    if (more != null) Row(Modifier.press(onClick = onMore).padding(horizontal = 8.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) { Txt(more, Type.label, Nava.c.ink); Spacer(Modifier.width(2.dp)); Ic(R.drawable.ic_forward, Nava.c.ink, 15.dp) }
 }
 
 /** A page with nothing on it says what belongs there, and gives one way to begin. */

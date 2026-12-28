@@ -128,7 +128,7 @@ class Library(private val context: Context, private val scope: CoroutineScope) {
             context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE), null, null, null)?.use { c ->
                 if (c.moveToFirst()) { c.getString(0)?.let { name = it }; size = c.getLong(1) }
             }
-            if (Build.VERSION.SDK_INT >= 19) context.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            context.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
         val type = context.contentResolver.getType(uri) ?: ""
         val kind = kindOf(name) ?: if (type.startsWith("audio")) Kind.Audio else Kind.Video

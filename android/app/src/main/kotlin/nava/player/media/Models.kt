@@ -114,6 +114,8 @@ data class History(val items: List<HistoryEntry> = emptyList())
 @Serializable
 data class TitleInfo(
     val key: String = "",
+    /** The language the words are in, where the catalogue has more than one. */
+    val lang: String = "",
     val name: String = "",
     val year: Int = 0,
     val rating: Double = 0.0,

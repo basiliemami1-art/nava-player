@@ -3,7 +3,7 @@ package nava.player.playback
 import android.media.audiofx.DynamicsProcessing
 import android.media.audiofx.Equalizer
 import android.os.Build
-import android.util.Log
+import androidx.annotation.RequiresApi
 import kotlin.math.abs
 import kotlin.math.ln
 
@@ -25,14 +25,14 @@ class SoundTools(private val session: Int) {
         )
     }
 
-    private var dynamics: DynamicsProcessing? = null
+    private var shaper: Shaper? = null
     private var simple: Equalizer? = null
 
     fun apply(equalizer: List<Float>, dialogue: String, loudness: String) {
         val on = equalizer.any { it != 0f } || dialogue != "off" || loudness != "off"
         if (!on) { release(); return }
-        runCatching { if (Build.VERSION.SDK_INT >= 28) shape(equalizer, dialogue, loudness) else plain(equalizer) }
-            .onFailure { Log.w("Nava", "sound tools: ${it.message}"); release() }
+        runCatching { if (Build.VERSION.SDK_INT >= 28) (shaper ?: Shaper(session).also { shaper = it }).shape(List(BANDS.size) { (equalizer.getOrNull(it) ?: 0f) + speech(BANDS[it], dialogue) }, loudness) else plain(equalizer) }
+            .onFailure { nava.player.core.Note.w("Nava", "sound tools: ${it.message}"); release() }
     }
 
     /** What the dialogue filter adds at a frequency: less rumble, more of the band consonants live in. */
@@ -41,25 +41,6 @@ class SoundTools(private val session: Int) {
         val k = if (mode == "strong") 1.5f else 1f
         fun bell(centre: Float, octaves: Float, gain: Float): Float { val d = abs(ln(freq / centre) / ln(2f)) / octaves; return if (d >= 1) 0f else gain * (1 - d * d) }
         return k * (bell(50f, 2f, -6f) + bell(250f, 1.6f, -2f) + bell(2700f, 1.9f, 4f))
-    }
-
-    private fun shape(eq: List<Float>, dialogue: String, loudness: String) {
-        val d = dynamics ?: DynamicsProcessing(
-            0, session,
-            DynamicsProcessing.Config.Builder(DynamicsProcessing.VARIANT_FAVOR_FREQUENCY_RESOLUTION, 2, true, BANDS.size, true, 1, false, 0, true).build(),
-        ).also { dynamics = it }
-        for (i in BANDS.indices) {
-            val upper = if (i < BANDS.size - 1) kotlin.math.sqrt(BANDS[i] * BANDS[i + 1]) else 20000f
-            d.setPreEqBandAllChannelsTo(i, DynamicsProcessing.EqBand(true, upper, (eq.getOrNull(i) ?: 0f) + speech(BANDS[i], dialogue)))
-        }
-        val mbc = when (loudness) {
-            "night" -> DynamicsProcessing.MbcBand(true, 20000f, 8f, 220f, 5f, -34f, 8f, -90f, 1f, 0f, 11f)
-            "standard" -> DynamicsProcessing.MbcBand(true, 20000f, 15f, 300f, 2.6f, -28f, 8f, -90f, 1f, 0f, 6f)
-            else -> DynamicsProcessing.MbcBand(false, 20000f, 10f, 200f, 1f, 0f, 0f, -90f, 1f, 0f, 0f)
-        }
-        d.setMbcBandAllChannelsTo(0, mbc)
-        d.setLimiterAllChannelsTo(DynamicsProcessing.Limiter(true, true, 0, 2f, 80f, 12f, -1.2f, 0f))
-        d.enabled = true
     }
 
     private fun plain(eq: List<Float>) {
@@ -74,7 +55,30 @@ class SoundTools(private val session: Int) {
     }
 
     fun release() {
-        runCatching { dynamics?.release() }; dynamics = null
+        if (Build.VERSION.SDK_INT >= 28) runCatching { shaper?.release() }; shaper = null
         runCatching { simple?.release() }; simple = null
     }
+}
+
+/** Apart from the rest, so that Android 8, which has no such thing, never loads it. */
+@RequiresApi(28)
+private class Shaper(session: Int) {
+    private val count = SoundTools.BANDS.size
+    private val d = DynamicsProcessing(0, session, DynamicsProcessing.Config.Builder(DynamicsProcessing.VARIANT_FAVOR_FREQUENCY_RESOLUTION, 2, true, count, true, 1, false, 0, true).build())
+
+    fun shape(gains: List<Float>, loudness: String) {
+        for (i in 0 until count) {
+            val upper = if (i < count - 1) kotlin.math.sqrt(SoundTools.BANDS[i] * SoundTools.BANDS[i + 1]) else 20000f
+            d.setPreEqBandAllChannelsTo(i, DynamicsProcessing.EqBand(true, upper, gains[i]))
+        }
+        d.setMbcBandAllChannelsTo(0, when (loudness) {
+            "night" -> DynamicsProcessing.MbcBand(true, 20000f, 8f, 220f, 5f, -34f, 8f, -90f, 1f, 0f, 11f)
+            "standard" -> DynamicsProcessing.MbcBand(true, 20000f, 15f, 300f, 2.6f, -28f, 8f, -90f, 1f, 0f, 6f)
+            else -> DynamicsProcessing.MbcBand(false, 20000f, 10f, 200f, 1f, 0f, 0f, -90f, 1f, 0f, 0f)
+        })
+        d.setLimiterAllChannelsTo(DynamicsProcessing.Limiter(true, true, 0, 2f, 80f, 12f, -1.2f, 0f))
+        d.enabled = true
+    }
+
+    fun release() = d.release()
 }

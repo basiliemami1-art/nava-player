@@ -22,6 +22,9 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
+import androidx.core.graphics.get
+import androidx.core.graphics.scale
+import androidx.core.net.toUri
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
@@ -44,7 +47,11 @@ import nava.player.core.Fa
 import nava.player.core.JsonStore
 import nava.player.core.Languages
 import nava.player.core.Net
+import nava.player.core.Note
+import kotlinx.coroutines.CancellationException
+import nava.player.live.Quality
 import nava.player.core.Settings
+import nava.player.core.Say
 import nava.player.core.t
 import nava.player.media.History
 import nava.player.media.HistoryEntry
@@ -78,19 +85,37 @@ data class PlayerState(
     val buffering: Boolean = false,
     val paused: Boolean = true,
     val ended: Boolean = false,
-    val error: String? = null,
+    val error: Say? = null,
     val duration: Double = 0.0,
     val seekable: Boolean = true,
     val width: Int = 0,
     val height: Int = 0,
     val tracks: List<Track> = emptyList(),
-    val variants: List<LiveVariant> = emptyList(),
-    val videoId: Int = 0,
+    /** What the stream says of itself: true, false, or null when it says nothing. */
+    val live: Boolean? = null,
+    /** The qualities the stream really has, the best first; which one was chosen ("auto", "high" or its key), is on its way and is being fetched. */
+    val qualities: List<Quality> = emptyList(),
+    val choice: String = "auto",
+    val wanted: Quality? = null,
+    val sending: Quality? = null,
+    /** The quality of the picture on the screen, when it is known; a decoder may tell another size than it shows. */
+    val showing: Quality? = null,
+    /** The line cannot carry the quality the viewer insists on. */
+    val strained: Boolean = false,
+    val waiting: Boolean = false,
+    val reconnecting: Int = 0,
+    /** Seconds of the past a station keeps (0: none), how far behind it the picture is, and whether that is more than usual. */
+    val window: Double = 0.0,
+    val behind: Double = 0.0,
+    val late: Boolean = false,
+    /** Bits per second the line carried lately. */
+    val lineRate: Long = 0,
     val audio: Int = 0,
     val sub: Int = 0,
     val speed: Double = 1.0,
     val codec: String = "",
     val fps: Double = 0.0,
+    val hdr: Boolean = false,
     val hardware: String = "",
     val repeat: Int = 0,           // 0 off, 1 all, 2 one
     val shuffle: Boolean = false,
@@ -99,7 +124,9 @@ data class PlayerState(
     val chapters: List<Pair<String, Double>> = emptyList(),
 ) {
     val isVideo: Boolean get() = entry != null && entry.kind != Kind.Audio
-    val isLive: Boolean get() = entry?.kind == Kind.Channel || (entry?.kind == Kind.Stream && duration <= 0)
+    val isLive: Boolean get() = live ?: ((entry?.kind == Kind.Channel || entry?.kind == Kind.Stream && !loading) && duration <= 0)
+    /** A live stream its viewer can go back in. */
+    val canRewind: Boolean get() = isLive && window > 0
     val audioTracks: List<Track> get() = tracks.filter { it.type == "audio" }
     val subTracks: List<Track> get() = tracks.filter { it.type == "sub" }
     val hasNext: Boolean get() = index < queue.lastIndex || repeat == 1
@@ -115,6 +142,9 @@ class PlayerController(
     val state: StateFlow<PlayerState> = _state
     private val _position = MutableStateFlow(0.0)
     val position: StateFlow<Double> = _position
+    private val _shown = MutableStateFlow(0.0)
+    /** The position for eyes: no more often than a time line can show it, four times a second for a long film. */
+    val shown: StateFlow<Double> = _shown
     private val _jumps = MutableStateFlow(0)
     /** Counts the jumps: the lock screen and the notification draw their own line and must hear of each. */
     val jumps: StateFlow<Int> = _jumps
@@ -129,6 +159,8 @@ class PlayerController(
 
     /** The player page lends a way to copy the picture that is on the screen. */
     var grab: (suspend (width: Int) -> Bitmap?)? = null
+    /** Where the picture is in the window: the floating window grows out of that place. */
+    val place = MutableStateFlow<android.graphics.Rect?>(null)
     var enhance by mutableStateOf(Enhance.Off); private set
     /** The original picture is shown for as long as a finger rests on "compare". */
     var comparing by mutableStateOf(false); private set
@@ -139,12 +171,13 @@ class PlayerController(
     var sleepAt by mutableStateOf<Long?>(null); private set
     var sleepAtEnd by mutableStateOf(false); private set
     val failedChannels = HashSet<String>()
+    val live = LiveControl(context, scope, settings, _state, { _position.value }, { engine }, { open(null) })
 
     private var surface: Triple<Surface, Int, Int>? = null
     private var duck = 1f; private var fade = 1f; private var boost = 100.0
     private var restoreSpeed: Double? = null
     private var pendingTracks: HistoryEntry? = null
-    private var pausedByFocus = false
+    private var pausedByFocus = false; @Volatile private var stoodSince = 0L
     private var saver: Job? = null; private var sleeper: Job? = null; private var cueJob: Job? = null
     private var media: ListenableFuture<MediaController>? = null
     private var order: List<MediaEntry> = emptyList()
@@ -153,15 +186,18 @@ class PlayerController(
     init {
         scope.launch { settings.state.map { Triple(it.equalizer, it.dialogue, it.loudness) }.distinctUntilChanged().collect { if (engine != null) sound.apply(it.first, it.second, it.third) } }
         scope.launch { settings.state.map { it.hardware }.distinctUntilChanged().collect { if (engine != null) decode() } }
+        scope.launch { _position.collect { p -> val whole = _state.value.duration; if (kotlin.math.abs(p - _shown.value) >= (if (whole > 0) minOf(0.25, whole / 1500) else 0.25) || p == 0.0) _shown.value = p } }
+        scope.launch { settings.state.map { it.look }.distinctUntilChanged().collect { if (enhance == Enhance.Manual) tune() } }
+        // the size of the film, its frames in a second and its kind of light decide what is done to it
+        scope.launch { _state.map { listOf(it.showing?.height ?: it.height, it.fps.toInt(), it.hdr, it.live) }.distinctUntilChanged().collect { tune() } }
     }
 
     private fun mpv(): Mpv = engine ?: Mpv(context, session, settings.value.hardware, this, this).also { m ->
         engine = m; decoding = Mpv.hwdec(settings.value.hardware)
-        m.observe("vid", 1)
         m.observe("time-pos", 5); m.observe("duration", 5); m.observe("pause", 3); m.observe("paused-for-cache", 3); m.observe("seeking", 3)
         m.observe("eof-reached", 3); m.observe("track-list", 0); m.observe("aid", 1); m.observe("sid", 1); m.observe("speed", 5)
         m.observe("video-params/dw", 4); m.observe("video-params/dh", 4); m.observe("sub-text", 1); m.observe("seekable", 3)
-        m.observe("demuxer-cache-time", 5); m.observe("hwdec-current", 1); m.observe("container-fps", 5); m.observe("video-codec", 1)
+        m.observe("demuxer-cache-time", 5); m.observe("hwdec-current", 1); m.observe("container-fps", 5); m.observe("video-codec", 1); m.observe("video-params/gamma", 1)
         surface?.let { (s, w, h) -> m.attach(s, w, h) }
         settings.value.let { sound.apply(it.equalizer, it.dialogue, it.loudness) }
     }
@@ -183,24 +219,32 @@ class PlayerController(
 
     fun next() {
         val s = _state.value
-        when { s.index < s.queue.lastIndex -> jump(s.index + 1); s.repeat == 1 && s.queue.isNotEmpty() -> jump(0) }
+        when { s.index < s.queue.lastIndex -> jump(s.index + 1); (s.repeat == 1 || s.isLive) && s.queue.isNotEmpty() -> jump(0) }
     }
 
-    fun previous() { if (_position.value > 5 || _state.value.index == 0) seek(0.0) else jump(_state.value.index - 1) }
+    fun previous() {
+        val s = _state.value
+        // a station has no beginning to go back to: the one before it is meant, and before the first stands the last
+        if (s.isLive) { if (s.queue.size > 1) jump(if (s.index == 0) s.queue.lastIndex else s.index - 1) }
+        else if (_position.value > 5 || s.index == 0) seek(0.0) else jump(s.index - 1)
+    }
 
     private fun open(from: Double?) {
         val s = _state.value; val e = s.queue.getOrNull(s.index) ?: return
         val m = mpv(); connect()
         saver?.cancel(); cueJob?.cancel(); subs.clear(); if (voice.on) voice.stop()
+        val again = s.entry?.uri == e.uri && s.isLive; if (!again) { if (s.isLive) m.command("stop"); live.leave() }
         val past = history.value.items.firstOrNull { it.entry.uri == e.uri }
         val start = from ?: past?.takeIf { settings.value.resume && !it.finished && it.position > 8 && e.kind == Kind.Video }?.position ?: 0.0
         pendingTracks = past
         _position.value = start; buffered = 0f; subDelay = 0f; audioDelay = 0f
-        _state.update { PlayerState(entry = e, queue = it.queue, index = it.index, loading = true, paused = false, duration = e.seconds, speed = if (e.kind == Kind.Channel) 1.0 else it.speed, repeat = it.repeat, shuffle = it.shuffle) }
-        scope.launch {
-            val url = runCatching { withContext(Dispatchers.IO) { address(e) } }.getOrElse { ex ->
-                Log.w("Nava", "open: ${ex.message}")
-                _state.update { it.copy(loading = false, paused = true, error = t("این فایل باز نشد؛ شاید جابه‌جا یا پاک شده باشد.", "This file couldn't be opened. It may have been moved or deleted.")) }
+        _state.update { PlayerState(entry = e, queue = it.queue, index = it.index, loading = true, paused = false, duration = e.seconds, speed = if (e.kind == Kind.Channel) 1.0 else it.speed, repeat = it.repeat, shuffle = it.shuffle, reconnecting = if (again) it.reconnecting else 0, live = if (again) it.live else null) }
+        opening?.cancel(); opening = scope.launch {
+            if (again) m.command("stop")
+            val url = runCatching { if (e.uri.startsWith("http", true)) live.prepare(e) else withContext(Dispatchers.IO) { address(e) } }.getOrElse { ex ->
+                if (ex is CancellationException) throw ex
+                Note.w("Nava", "open: ${ex.message}")
+                _state.update { it.copy(loading = false, paused = true, error = Say("این فایل باز نشد؛ شاید جابه‌جا یا پاک شده باشد.", "This file couldn't be opened. It may have been moved or deleted.")) }
                 return@launch
             }
             // the page of the player is on its way: sound and picture start together
@@ -212,17 +256,33 @@ class PlayerController(
             m.set("start", if (start > 0) "%.2f".format(java.util.Locale.ROOT, start) else "none")
             m.picture(e.kind != Kind.Audio); m.set("sid", "no"); m.set("aid", "auto")
             m.set("sub-delay", 0.0); m.set("audio-delay", 0.0); m.set("ab-loop-a", "no"); m.set("ab-loop-b", "no")
-            m.set("cache", if (e.uri.startsWith("http")) "yes" else "auto")
+            m.set("cache", if (e.uri.startsWith("http")) "yes" else "auto"); m.set("cache-pause-wait", if (_state.value.live == true) 2.0 else 1.0)
             copying = misses >= 2
             applyEnhance(Enhance.of(settings.value.enhanceShows[e.groupKey] ?: settings.value.enhance))
-            m.command("loadfile", url, "replace")
+            m.command("loadfile", url, "replace"); if (e.kind != Kind.Audio) care.begin() else care.end()
             focus(); m.set("pause", false); fade = 1f; volume()
         }
+        if (Log.isLoggable("Nava.meter", Log.DEBUG)) meter()
         saver = scope.launch { while (isActive) { delay(8000); if (!_state.value.paused) remember() } }
     }
 
+    private var opening: Job? = null
+    private var measuring: Job? = null
+
+    /** For tests: "adb shell setprop log.tag.Nava.meter DEBUG" writes the numbers of the playback four times a second, and nothing that names it. */
+    private fun meter() {
+        measuring?.cancel(); measuring = scope.launch(Dispatchers.Default) {
+            while (isActive) {
+                val s = _state.value; val m = engine
+                Log.d("Nava.meter", "%d %.2f h=%d send=%d want=%d buf=%.1f wait=%d drop=%s dec=%s av=%.3f line=%d behind=%.1f live=%s load=%d try=%d work=%d".format(java.util.Locale.ROOT, android.os.SystemClock.elapsedRealtime(), _position.value, s.showing?.height ?: s.height, s.sending?.height ?: 0, s.wanted?.height ?: 0,
+                    live.cached - _position.value, if (s.buffering) 1 else 0, m?.string("frame-drop-count"), m?.string("decoder-frame-drop-count"), m?.double("avsync") ?: 0.0, s.lineRate / 1000, s.behind, s.live, if (s.loading) 1 else 0, s.reconnecting, plan.load))
+                delay(250)
+            }
+        }
+    }
+
     private fun address(e: MediaEntry): String {
-        val uri = Uri.parse(e.uri)
+        val uri = e.uri.toUri()
         return when (uri.scheme) {
             "content" -> "fdclose://" + checkNotNull(context.contentResolver.openFileDescriptor(uri, "r")).detachFd()
             "file" -> uri.path!!
@@ -230,11 +290,11 @@ class PlayerController(
         }
     }
 
-    fun retry() { if (_state.value.entry != null) open(_position.value.takeIf { it > 5 }) }
+    fun retry() { live.leave(); if (_state.value.entry != null) open(_position.value.takeIf { it > 5 && !_state.value.isLive }) }
 
     fun stop() {
-        remember(); saver?.cancel(); subs.clear(); if (voice.on) voice.stop(); cancelSleep()
-        engine?.command("stop")
+        remember(); care.end(); saver?.cancel(); opening?.cancel(); subs.clear(); if (voice.on) voice.stop(); cancelSleep()
+        engine?.command("stop"); live.leave()
         _state.value = PlayerState(repeat = _state.value.repeat, shuffle = _state.value.shuffle); _position.value = 0.0
         unfocus()
         media?.let { MediaController.releaseFuture(it) }; media = null
@@ -244,7 +304,10 @@ class PlayerController(
 
     fun toggle() { val s = _state.value; if (s.ended) seek(0.0) else if (s.paused) resume() else pause() }
     fun pause() { pausedByFocus = false; engine?.set("pause", true); remember() }
-    fun resume() { if (_state.value.entry == null) return; focus(); connect(); engine?.set("pause", false) }
+    fun resume() { if (_state.value.entry == null) return; focus(); connect()
+        val stood = if (stoodSince > 0) (System.nanoTime() - stoodSince) / 1e9 else 0.0
+        if (!live.resumed(stood)) engine?.set("pause", false)
+    }
 
     fun seek(to: Double, exact: Boolean = true) {
         val d = _state.value.duration; val at = if (d > 0) to.coerceIn(0.0, (d - 0.5).coerceAtLeast(0.0)) else to.coerceAtLeast(0.0)
@@ -255,7 +318,7 @@ class PlayerController(
         if (ended) resume()
     }
 
-    fun skip(seconds: Double) = seek(_position.value + seconds)
+    fun skip(seconds: Double) { if (_state.value.canRewind) live.back(-seconds) else seek(_position.value + seconds) }
 
     fun speed(v: Double) { engine?.set("speed", v.coerceIn(0.25, 4.0)); _state.update { it.copy(speed = v) } }
     fun holdFast(on: Boolean) {
@@ -286,8 +349,15 @@ class PlayerController(
 
     // ------------------------------------------------------------------ picture
 
-    fun attach(s: Surface, width: Int, height: Int) { surface = Triple(s, width, height); engine?.attach(s, width, height) }
-    fun resize(width: Int, height: Int) { surface = surface?.copy(second = width, third = height); engine?.resize(width, height) }
+    fun attach(s: Surface, width: Int, height: Int) { surface = Triple(s, width, height); engine?.attach(s, width, height); tune() }
+    fun resize(width: Int, height: Int) {
+        if (surface?.let { it.second == width && it.third == height } == true) return
+        surface = surface?.copy(second = width, third = height); engine?.resize(width, height); tune()
+        // the first picture after a turn still goes into a buffer of the old size. A running film is right with its next frame; a
+        // resting one has no next frame, so it is drawn again
+        resizing?.cancel(); resizing = scope.launch { for (wait in longArrayOf(60, 160, 400)) { delay(wait); if (_state.value.paused) engine?.redraw() } }
+    }
+    private var resizing: Job? = null
     fun detach() { surface = null; engine?.detach() }
 
     fun enhance(e: Enhance) {
@@ -296,23 +366,47 @@ class PlayerController(
         applyEnhance(e)
     }
 
-    private fun applyEnhance(e: Enhance) { enhance = e; decode(); engine?.let { it.set("glsl-shaders", if (comparing) "" else e.chain(it.shaderDir)) } }
+    private fun applyEnhance(e: Enhance) { enhance = e; tune() }
+
+    val care = Care(context, scope, { engine }, { _state.value }) { tune() }
+    /** What is done to the picture at the moment; the panel tells it. */
+    var plan by mutableStateOf(Plan.NONE); private set
+    private var applied = ""; private var refusing = false
+
+    private fun source(): Source {
+        val s = _state.value; val q = s.showing; val e = s.entry; val w = q?.width ?: s.width.takeIf { it > 0 } ?: e?.width ?: 0; val h = q?.height ?: s.height.takeIf { it > 0 } ?: e?.height ?: 0
+        // a film taken upright is told by its longer side
+        return Source(maxOf(w, h), minOf(w, h).takeIf { it > 0 } ?: maxOf(w, h), s.fps, s.isLive, s.hdr, surface?.second ?: 0, surface?.third ?: 0).let { if (h > w) it.copy(screenWidth = it.screenHeight, screenHeight = it.screenWidth) else it }
+    }
+
+    /** Works out again what is done to the picture: another mode, film or screen, or a phone that needs a rest. */
+    private fun tune() {
+        val m = engine ?: return; if (refusing || _state.value.entry?.kind == Kind.Audio) return
+        val s = source(); val made = Plan.of(enhance, settings.value.look, s, care.most(s, enhance.network.isNotEmpty()), m.shaderDir)
+        if (made.copies != plan.copies) { plan = made; decode() } else plan = made
+        val told = if (comparing) Plan.NONE else made
+        if (told.key == applied) return
+        applied = told.key; for ((k, v) in told.options) m.set(k, if (k == "deband" && smooth) "yes" else v); m.set("glsl-shaders", told.shaders.joinToString(":")); care.runs(told.load)
+        Note.i("Nava.picture", "${enhance.id}: load ${told.load}, ${told.shaders.size} shaders, ${s.height}p to ${s.shown.second}")
+    }
 
     private var decoding = ""
     /** Frames that never came the straight way leave a blue picture. The film then goes on with copied frames; after two such films, every film does. */
     private var copying = false
     private var misses = 0
     private fun missed() { if (!copying) { copying = true; misses++; decode() } }
-    private fun decode() { val m = engine ?: return; val way = Mpv.hwdec(settings.value.hardware, enhance != Enhance.Off || copying); if (way != decoding) { decoding = way; m.decoder(way) } }
+    private fun decode() { val m = engine ?: return; val way = Mpv.hwdec(settings.value.hardware && !live.soft, plan.copies || copying); if (way != decoding) { decoding = way; m.decoder(way) } }
 
     fun compare(on: Boolean) {
-        comparing = on; applyEnhance(enhance)
+        comparing = on; tune()
         adjustments.forEach { (k, v) -> engine?.set(k, if (on) "0" else "$v") }
     }
 
     fun adjust(name: String, value: Int) { adjustments = adjustments + (name to value); engine?.set(name, "$value") }
-    fun resetPicture() { adjustments.keys.forEach { engine?.set(it, "0") }; adjustments = emptyMap(); enhance(Enhance.Off) }
-    fun deband(on: Boolean) { engine?.set("deband", on) }
+    fun resetPicture() { adjustments.keys.forEach { engine?.set(it, "0") }; adjustments = emptyMap(); deband(false); enhance(Enhance.Off) }
+    /** Steps of colour are smoothed whatever the mode does. */
+    var smooth by mutableStateOf(false); private set
+    fun deband(on: Boolean) { smooth = on; engine?.set("deband", if (on) "yes" else plan.options["deband"] ?: "no") }
 
     /** fit: the whole picture. fill: no black bars. stretch: neither cut nor bars. Or a zoom made with two fingers. */
     fun zoom(mode: String) {
@@ -326,7 +420,7 @@ class PlayerController(
     /** The film's picture at this moment. This build of the engine cannot write pictures, so the frame comes from the file, or else from the screen. */
     suspend fun screenshot(): Snapshot? {
         val s = _state.value; val e = s.entry ?: return null; val at = _position.value
-        val reading = if (s.isLive || e.uri.startsWith("http")) null else scope.async(Dispatchers.IO) { Snapshot.fromFile(context, Uri.parse(e.uri), at, s.aspect) }
+        val reading = if (s.isLive || e.uri.startsWith("http")) null else scope.async(Dispatchers.IO) { Snapshot.fromFile(context, e.uri.toUri(), at, s.aspect) }
         val picture = reading?.let { withTimeoutOrNull(4000) { it.await() } } ?: grab?.invoke(s.width.coerceIn(640, 1920)) ?: return null
         return withContext(Dispatchers.IO) { runCatching { Snapshot.save(context, picture, e.parsed?.title ?: e.title, at) }.getOrNull() }
     }
@@ -378,7 +472,7 @@ class PlayerController(
     }
 
     private fun stream(e: MediaEntry): FileInputStream? =
-        if (e.uri.startsWith("content")) context.contentResolver.openFileDescriptor(Uri.parse(e.uri), "r")?.let { android.os.ParcelFileDescriptor.AutoCloseInputStream(it) } else File(Uri.parse(e.uri).path ?: e.uri).takeIf { it.exists() }?.inputStream()
+        if (e.uri.startsWith("content")) context.contentResolver.openFileDescriptor(e.uri.toUri(), "r")?.let { android.os.ParcelFileDescriptor.AutoCloseInputStream(it) } else File(e.uri.toUri().path ?: e.uri).takeIf { it.exists() }?.inputStream()
 
     private fun openCues(track: Track) {
         cueJob?.cancel()
@@ -395,7 +489,7 @@ class PlayerController(
                         track.codec == "mov_text" -> movText(e, track)
                         else -> stream(e)?.use { MkvSubtitles(it.channel).read(track.source) { !isActive } }
                     }
-                }.onFailure { Log.w("Nava", "subtitles: ${it.message}") }.getOrNull()
+                }.onFailure { Note.w("Nava", "subtitles: ${it.message}") }.getOrNull()
             }
             if (_state.value.sub != track.id) return@launch
             if (cues.isNullOrEmpty()) { subs.live(track.language); engine?.string("sub-text")?.let(subs::liveLine) }
@@ -407,7 +501,7 @@ class PlayerController(
     private fun movText(e: MediaEntry, track: Track): List<Cue>? {
         val x = MediaExtractor()
         try {
-            if (e.uri.startsWith("content")) x.setDataSource(context, Uri.parse(e.uri), null) else x.setDataSource(Uri.parse(e.uri).path ?: e.uri)
+            if (e.uri.startsWith("content")) x.setDataSource(context, e.uri.toUri(), null) else x.setDataSource(e.uri.toUri().path ?: e.uri)
             val texts = (0 until x.trackCount).filter { x.getTrackFormat(it).getString(MediaFormat.KEY_MIME)?.startsWith("text/") == true }
             val at = texts.getOrNull(_state.value.subTracks.filter { !it.external }.indexOfFirst { it.id == track.id }) ?: return null
             x.selectTrack(at)
@@ -433,27 +527,27 @@ class PlayerController(
     override fun eventProperty(name: String, value: Double) {
         when (name) {
             "time-pos" -> if (!_state.value.loading) { _position.value = value; subs.follow(value + -subDelay) }
-            "duration" -> _state.update { it.copy(duration = if (it.entry?.kind == Kind.Channel) 0.0 else value) }
+            "duration" -> _state.update { it.copy(duration = if (it.live == true) 0.0 else value) }
             "speed" -> _state.update { it.copy(speed = value) }
-            "demuxer-cache-time" -> { val d = _state.value.duration; buffered = if (d > 0) (value / d).toFloat().coerceIn(0f, 1f) else 0f }
+            "demuxer-cache-time" -> { live.cached = value; val d = _state.value.duration; buffered = if (d > 0) (value / d).toFloat().coerceIn(0f, 1f) else 0f }
             "container-fps" -> _state.update { it.copy(fps = value) }
         }
     }
     override fun eventProperty(name: String, value: Boolean) {
         when (name) {
-            "pause" -> _state.update { it.copy(paused = value) }
-            "paused-for-cache" -> _state.update { it.copy(buffering = value) }
+            "pause" -> { stoodSince = if (value) System.nanoTime() else 0; _state.update { it.copy(paused = value) } }
+            "paused-for-cache" -> { _state.update { it.copy(buffering = value) }; if (value) live.stalled() }
             "seekable" -> _state.update { it.copy(seekable = value) }
             "eof-reached" -> if (value) main.post(::finished)
         }
     }
     override fun eventProperty(name: String, value: String) {
         when (name) {
-            "vid" -> _state.update { it.copy(videoId = value.toIntOrNull() ?: 0) }
             "aid" -> _state.update { it.copy(audio = value.toIntOrNull() ?: 0) }
             "sub-text" -> main.post { subs.liveLine(value) }
             "hwdec-current" -> _state.update { it.copy(hardware = value) }
             "video-codec" -> _state.update { it.copy(codec = value) }
+            "video-params/gamma" -> _state.update { it.copy(hdr = value == "pq" || value == "hlg") }
         }
     }
 
@@ -467,18 +561,22 @@ class PlayerController(
     override fun eventEndFile(reason: Int, error: Int) {
         if (reason != MPVLib.MpvEndFileReason.MPV_END_FILE_REASON_ERROR) return
         val e = _state.value.entry ?: return
+        main.post { if (_state.value.entry?.uri == e.uri && !live.dropped()) failed(e) }
+    }
+
+    private fun failed(e: MediaEntry) {
         if (e.kind == Kind.Channel) failedChannels += e.uri
         _state.update {
-            it.copy(loading = false, buffering = false, paused = true, error = when (if (e.kind != Kind.Channel && e.uri.startsWith("http")) Kind.Stream else e.kind) {
-                Kind.Channel -> t("این شبکه الان پخش نمی‌شود.", "This channel isn't on the air right now.")
-                Kind.Stream -> t("این لینک پخش نشد؛ اینترنت و درستی لینک را بررسی کنید.", "This link didn't play. Check the internet and the address.")
-                else -> t("این فایل پخش نشد؛ شاید ناقص باشد.", "This file didn't play. It may be incomplete.")
+            it.copy(loading = false, buffering = false, paused = true, reconnecting = 0, error = when (if (e.kind != Kind.Channel && e.uri.startsWith("http")) Kind.Stream else e.kind) {
+                Kind.Channel -> Say("این شبکه الان پخش نمی‌شود.", "This channel isn't on the air right now.")
+                Kind.Stream -> Say("این لینک پخش نشد؛ اینترنت و درستی لینک را بررسی کنید.", "This link didn't play. Check the internet and the address.")
+                else -> Say("این فایل پخش نشد؛ شاید ناقص باشد.", "This file didn't play. It may be incomplete.")
             })
         }
     }
 
     override fun logMessage(prefix: String, level: Int, text: String) {
-        Log.w("Nava.mpv", "[$prefix] ${text.trim()}")
+        Note.w("Nava.mpv", "[$prefix] ${text.trim()}")
         if (prefix.startsWith("vo/gpu") && "(status=0)" in text) scope.launch { refuse() }
         if (prefix.endsWith("aimagereader") && "failed" in text) scope.launch { missed() }
     }
@@ -486,9 +584,18 @@ class PlayerController(
     /** Counts the times this phone's graphics chip refused a network; the page says so. */
     var refusals by mutableIntStateOf(0); private set
 
-    /** A network the chip cannot run leaves mpv with a blue picture: it is switched off for good, and the film comes back. */
+    /**
+     * A shader the chip cannot run leaves mpv with a blue picture. A mode that was running a network goes on without it, on this phone for
+     * good; a mode that is nothing but a network, or one refused even without, is switched off, and the film comes back.
+     */
     private fun refuse() {
-        val e = enhance; if (e == Enhance.Off) return
+        val e = enhance; if (e == Enhance.Off || plan.shaders.isEmpty()) return
+        if (refusing) return
+        if (plan.copies) {
+            care.refused()
+            // one refusal is told in several lines: first the bare film, and what is said after a moment is about the lighter plan
+            if (!e.special) { refusing = true; applied = ""; engine?.set("glsl-shaders", ""); scope.launch { delay(900); refusing = false; tune() }; return }
+        }
         settings.update { s -> s.copy(enhance = if (s.enhance == e.id) Enhance.Off.id else s.enhance, enhanceShows = s.enhanceShows.filterValues { it != e.id }) }
         applyEnhance(Enhance.Off); refusals++
     }
@@ -501,28 +608,13 @@ class PlayerController(
             Track(m.int("track-list/$i/id") ?: 0, type, s("title"), s("lang"), s("codec") ?: "", m.int("track-list/$i/src-id") ?: 0, m.flag("track-list/$i/external") ?: false, s("external-filename"), m.flag("track-list/$i/forced") ?: false, m.int("track-list/$i/demux-channel-count") ?: 0)
         }
         val chapters = (0 until (m.int("chapter-list/count") ?: 0)).map { (m.string("chapter-list/$it/title") ?: "") to (m.double("chapter-list/$it/time") ?: 0.0) }
-        val variants = (0 until n).mapNotNull { i ->
-            val key = "track-list/$i/"
-            if (m.string(key + "type") != "video" || m.flag(key + "albumart") == true) return@mapNotNull null
-            val id = m.int(key + "id") ?: return@mapNotNull null
-            LiveVariant(id, m.int(key + "demux-w") ?: 0, m.int(key + "demux-h") ?: 0,
-                m.int(key + "hls-bitrate") ?: m.int(key + "demux-bitrate") ?: 0)
-        }.sortedWith(liveQualityOrder)
-        _state.update { it.copy(tracks = list, chapters = chapters, variants = variants) }
-    }
-
-    fun liveQuality(highest: Boolean) {
-        settings.update { it.copy(highestLiveQuality = highest) }
-        val s = _state.value
-        if (s.isLive && s.variants.size > 1) engine?.videoTrack(if (highest) s.variants.first().id else null)
+        _state.update { it.copy(tracks = list, chapters = chapters) }
     }
 
     private fun loaded() {
         val e = _state.value.entry ?: return
         failedChannels -= e.uri
-        val current = _state.value
-        if (current.isLive && settings.value.highestLiveQuality && current.variants.size > 1)
-            engine?.videoTrack(current.variants.first().id)
+        engine?.let(live::loaded); if (_state.value.live == true && _state.value.speed != 1.0) speed(1.0)
         if (e.kind == Kind.Audio) { _state.update { it.copy(loading = false) }; return }
         engine?.set("panscan", if (zoom == "fill") 1.0 else 0.0)
         val past = pendingTracks
@@ -545,7 +637,9 @@ class PlayerController(
     }
 
     private fun finished() {
-        val s = _state.value; if (s.entry == null || s.isLive) return
+        val s = _state.value; if (s.entry == null) return
+        // a live stream that stops was cut off: it is taken up again. What came before the new opening does not count
+        if (s.isLive) { if (!s.loading && !live.trying && !live.dropped()) _state.update { it.copy(paused = true, error = Say("این پخش زنده تمام شد.", "This live broadcast has ended.")) }; return }
         _state.update { it.copy(ended = true) }
         remember()
         when {
@@ -581,9 +675,9 @@ class PlayerController(
 
     /** A black frame, or one of a single colour, says nothing about the film. */
     private fun dark(b: Bitmap): Boolean {
-        val small = Bitmap.createScaledBitmap(b, 16, 9, true); var sum = 0; val low = intArrayOf(255, 255, 255); val high = IntArray(3)
+        val small = b.scale(16, 9); var sum = 0; val low = intArrayOf(255, 255, 255); val high = IntArray(3)
         for (y in 0 until 9) for (x in 0 until 16) {
-            val c = small.getPixel(x, y); val rgb = intArrayOf(c shr 16 and 255, c shr 8 and 255, c and 255); sum += rgb.max()
+            val c = small[x, y]; val rgb = intArrayOf(c shr 16 and 255, c shr 8 and 255, c and 255); sum += rgb.max()
             for (k in 0..2) { low[k] = minOf(low[k], rgb[k]); high[k] = maxOf(high[k], rgb[k]) }
         }
         return sum / 144 < 14 || (0..2).all { high[it] - low[it] < 8 }
@@ -631,6 +725,7 @@ class PlayerController(
     private fun unfocus() { if (!focused) return; focused = false; audio.abandonAudioFocusRequest(focusRequest); runCatching { context.unregisterReceiver(unplugged) } }
 
     /** The media notification, lock screen, headset buttons and watches talk to [PlaybackService]. */
+    @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
     private fun connect() {
         if (media == null) media = MediaController.Builder(context, SessionToken(context, ComponentName(context, PlaybackService::class.java))).buildAsync()
     }

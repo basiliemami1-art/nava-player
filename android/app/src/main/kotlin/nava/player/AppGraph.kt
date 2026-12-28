@@ -44,7 +44,10 @@ class NavaApp : Application(), SingletonImageLoader.Factory {
     override fun onCreate() {
         super.onCreate()
         graph = AppGraph(this)
+        // who came from an older version keeps the language their films were translated into, whatever the interface speaks later
+        graph.settings.value.let { s -> if (s.welcomed && s.translateTo.isEmpty()) graph.settings.update { nava.player.core.Languages.settle(it, s.language.ifEmpty { java.util.Locale.getDefault().language } == "fa") } }
         Lang.start(this, graph.settings.value.language)
+        nava.player.media.Tidy.later(graph.scope, cacheDir, filesDir) { graph.history.value.items.mapTo(HashSet()) { it.frame } }
     }
 
     override fun newImageLoader(context: PlatformContext): ImageLoader = ImageLoader.Builder(context)

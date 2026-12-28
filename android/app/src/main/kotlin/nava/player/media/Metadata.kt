@@ -33,17 +33,19 @@ class Metadata(private val scope: CoroutineScope, private val settings: JsonStor
 
     init { scope.launch { settings.state.map { it.tmdbKey to it.metadata }.distinctUntilChanged().collect { asked.clear() } } }
 
+    private val lang: String get() = if (Lang.fa) "fa" else "en"
+
     fun want(title: Title) {
-        if (!settings.value.metadata || !title.recognised || title.key in asked) return
+        if (!settings.value.metadata || !title.recognised || "$lang:${title.key}" in asked) return
         val old = cache.value.items[title.key]
-        if (old != null && System.currentTimeMillis() - old.at < 60L * 86_400_000) return
-        asked += title.key
+        if (old != null && (old.source != "TMDB" || old.lang == lang) && System.currentTimeMillis() - old.at < 60L * 86_400_000) return
+        asked += "$lang:${title.key}"
         scope.launch(Dispatchers.IO) {
             gate.withLock {
                 try {
                     val info = find(title) ?: TitleInfo(key = title.key)
                     cache.update { c -> InfoCache(c.items + (title.key to info.copy(key = title.key, at = System.currentTimeMillis()))) }
-                } catch (e: CancellationException) { throw e } catch (e: Exception) { Log.w("Nava", "metadata: ${e.message}") }
+                } catch (e: CancellationException) { throw e } catch (e: Exception) { nava.player.core.Note.w("Nava", "metadata: ${e.message}") }
             }
         }
     }
@@ -82,16 +84,16 @@ class Metadata(private val scope: CoroutineScope, private val settings: JsonStor
     }
 
     private suspend fun tmdb(title: Title, key: String): TitleInfo? {
-        val type = if (title.isSeries) "tv" else "movie"; val lang = if (Lang.fa) "fa-IR" else "en-US"
+        val type = if (title.isSeries) "tv" else "movie"; val own = lang; val tongue = if (own == "fa") "fa-IR" else "en-US"
         val year = title.year?.let { (if (title.isSeries) "&first_air_date_year=" else "&year=") + it } ?: ""
-        val root = AppJson.parseToJsonElement(Net.text("https://api.themoviedb.org/3/search/$type?api_key=$key&language=$lang&query=${enc(title.name)}$year")) as JsonObject
+        val root = AppJson.parseToJsonElement(Net.text("https://api.themoviedb.org/3/search/$type?api_key=$key&language=$tongue&query=${enc(title.name)}$year")) as JsonObject
         val hit = root.a("results").firstOrNull() as? JsonObject ?: return null
-        val full = AppJson.parseToJsonElement(Net.text("https://api.themoviedb.org/3/$type/${hit.s("id")}?api_key=$key&language=$lang")) as JsonObject
+        val full = AppJson.parseToJsonElement(Net.text("https://api.themoviedb.org/3/$type/${hit.s("id")}?api_key=$key&language=$tongue")) as JsonObject
         fun img(path: String, size: String) = if (path.isEmpty()) "" else "https://image.tmdb.org/t/p/$size$path"
         return TitleInfo(
             name = full.s(if (title.isSeries) "name" else "title"), year = full.s(if (title.isSeries) "first_air_date" else "release_date").take(4).toIntOrNull() ?: 0,
             rating = full.d("vote_average"), genres = full.a("genres").mapNotNull { (it as? JsonObject)?.s("name") }.take(3), summary = full.s("overview"),
-            poster = img(full.s("poster_path"), "w500"), backdrop = img(full.s("backdrop_path"), "w1280"), source = "TMDB",
+            poster = img(full.s("poster_path"), "w500"), backdrop = img(full.s("backdrop_path"), "w1280"), source = "TMDB", lang = own,
         )
     }
 }

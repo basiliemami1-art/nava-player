@@ -38,6 +38,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import coil3.request.allowHardware
@@ -64,7 +65,7 @@ import java.io.File
 fun artOf(e: MediaEntry, info: TitleInfo? = null, frame: String = "", wide: Boolean = true): Any? {
     val dir = LocalContext.current.filesDir; val kept = remember(frame) { if (frame.isEmpty()) null else File(dir, frame).takeIf { it.exists() } }
     return when {
-        e.kind == Kind.Audio -> if (e.albumId > 0) android.net.Uri.parse("content://media/external/audio/albumart/${e.albumId}") else null
+        e.kind == Kind.Audio -> if (e.albumId > 0) "content://media/external/audio/albumart/${e.albumId}".toUri() else null
         e.logo.isNotEmpty() -> e.logo
         !wide && !info?.poster.isNullOrEmpty() -> info.poster
         kept != null -> kept
@@ -79,7 +80,7 @@ fun rememberInfo(key: String): TitleInfo? { val all by LocalApp.current.graph.in
 
 /** A picture that also tells the room its colours. */
 @Composable
-fun Picture(model: Any?, key: String, modifier: Modifier = Modifier, scale: ContentScale = ContentScale.Crop, alignment: Alignment = Alignment.Center, onLight: ((Palette.Light) -> Unit)? = null, label: String? = null, veiled: Boolean = false, fallback: @Composable BoxScope.() -> Unit = {}) {
+fun Picture(model: Any?, key: String, modifier: Modifier = Modifier, scale: ContentScale = ContentScale.Crop, alignment: Alignment = Alignment.Center, onLight: ((Palette.Light) -> Unit)? = null, label: String? = null, veiled: Boolean = false, onTone: ((Float) -> Unit)? = null, fallback: @Composable BoxScope.() -> Unit = {}) {
     val scope = rememberCoroutineScope(); var failed by remember(model) { mutableStateOf(model == null) }
     LaunchedEffect(key, model, onLight != null) { Palette.cached(key)?.let { onLight?.invoke(it) } }
     Box(modifier) {
@@ -90,7 +91,7 @@ fun Picture(model: Any?, key: String, modifier: Modifier = Modifier, scale: Cont
             val request = remember(model, veiled) { ImageRequest.Builder(context).data(model).allowHardware(settled()).apply { if (veiled) size(14, 8) }.build() }
             AsyncImage(
                 request, label, Modifier.fillMaxSize(), contentScale = scale, alignment = alignment, onError = { failed = true },
-                onSuccess = { r -> if (!veiled && (Palette.cached(key) == null || onLight != null)) scope.launch { withContext(Dispatchers.Default) { runCatching { Palette.of(key, r.result.image.toBitmap()) }.getOrNull() }?.let { onLight?.invoke(it) } } },
+                onSuccess = { r -> if (onTone != null) scope.launch { withContext(Dispatchers.Default) { runCatching { Palette.tone(key, r.result.image.toBitmap()) }.getOrNull() }?.let(onTone) } else if (!veiled && (Palette.cached(key) == null || onLight != null)) scope.launch { withContext(Dispatchers.Default) { runCatching { Palette.of(key, r.result.image.toBitmap()) }.getOrNull() }?.let { onLight?.invoke(it) } } },
             )
         }
     }
@@ -130,7 +131,7 @@ fun Facts(modifier: Modifier, rating: Double, words: List<String>, quality: Stri
 @Composable
 fun Poster(title: Title, modifier: Modifier = Modifier, watched: HistoryEntry? = null, small: Boolean = false) {
     val c = Nava.c; val app = LocalApp.current; val info = rememberInfo(title.key); val shape = RoundedCornerShape(c.radius)
-    LaunchedEffect(title.key) { app.graph.metadata.want(title) }
+    LaunchedEffect(title.key, nava.player.core.Lang.fa) { app.graph.metadata.want(title) }
     val real = !info?.poster.isNullOrEmpty()
     var light by remember(title.key) { mutableStateOf(Palette.cached(title.key)) }
     val ground = lerp(light?.a ?: c.accent2, Color(0xFF05070E), 0.76f)
@@ -198,7 +199,7 @@ private fun settled() = android.os.SystemClock.uptimeMillis() - android.os.Proce
 /** Beside the rail a picture has no edge: it comes out of the dark. */
 @Composable
 fun Modifier.meltStart(): Modifier {
-    val fa = nava.player.core.Lang.fa; val brush = remember(fa) { val stops = arrayOf(0f to Color.Transparent, 0.05f to Color.Black.copy(alpha = 0.25f), 0.16f to Color.Black, 1f to Color.Black); if (fa) Brush.horizontalGradient(*stops.map { (1f - it.first) to it.second }.reversed().toTypedArray()) else Brush.horizontalGradient(*stops) }
+    val fa = rtl; val brush = remember(fa) { val stops = arrayOf(0f to Color.Transparent, 0.05f to Color.Black.copy(alpha = 0.25f), 0.16f to Color.Black, 1f to Color.Black); if (fa) Brush.horizontalGradient(*stops.map { (1f - it.first) to it.second }.reversed().toTypedArray()) else Brush.horizontalGradient(*stops) }
     return graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithContent { drawContent(); drawRect(brush, blendMode = BlendMode.DstIn) }
 }
 
@@ -206,6 +207,6 @@ fun Modifier.meltStart(): Modifier {
 @Composable
 fun Modifier.meltSides(): Modifier {
     val stops = arrayOf(0f to Color.Transparent, 0.16f to Color.Black.copy(alpha = 0.16f), 0.58f to Color.Black, 0.92f to Color.Black, 1f to Color.Transparent)
-    val brush = if (nava.player.core.Lang.fa) Brush.horizontalGradient(*stops.map { (1f - it.first) to it.second }.reversed().toTypedArray()) else Brush.horizontalGradient(*stops)
+    val brush = if (rtl) Brush.horizontalGradient(*stops.map { (1f - it.first) to it.second }.reversed().toTypedArray()) else Brush.horizontalGradient(*stops)
     return graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithContent { drawContent(); drawRect(brush, blendMode = BlendMode.DstIn) }
 }

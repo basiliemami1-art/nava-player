@@ -13,14 +13,19 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -30,6 +35,10 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -38,6 +47,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -51,7 +61,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.progressBarRangeInfo
@@ -64,6 +76,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -73,10 +86,10 @@ import nava.player.ui.theme.Motion
 import nava.player.ui.theme.Nava
 import nava.player.ui.theme.Type
 
-/** A slider in the accent gradient. [ltr] keeps time running left to right in a right-to-left interface. */
+/** A slider in the accent gradient. It grows from the side the interface starts on. */
 @Composable
-fun Slide(value: Float, onChange: (Float) -> Unit, modifier: Modifier = Modifier, range: ClosedFloatingPointRange<Float> = 0f..1f, label: String = "", shown: String = "", ltr: Boolean = false, mark: Float? = null, over: Boolean = false, onDone: () -> Unit = {}) {
-    val c = Nava.c; val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl && !ltr
+fun Slide(value: Float, onChange: (Float) -> Unit, modifier: Modifier = Modifier, range: ClosedFloatingPointRange<Float> = 0f..1f, label: String = "", shown: String = "", mark: Float? = null, over: Boolean = false, onDone: () -> Unit = {}) {
+    val c = Nava.c; val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val now = ((value - range.start) / (range.endInclusive - range.start)).coerceIn(0f, 1f)
     val change by rememberUpdatedState(onChange); val done by rememberUpdatedState(onDone)
     var held by remember { mutableStateOf(false) }
@@ -144,7 +157,7 @@ fun Line(
 
 /** Lines that belong together, on one pane. */
 @Composable
-fun Group(title: String? = null, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) = Column(modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 7.dp)) {
+fun Group(title: String?, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) = Column(modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 7.dp)) {
     if (title != null) Txt(title, Type.label, Nava.c.dim, Modifier.padding(start = 6.dp, end = 6.dp, bottom = 8.dp, top = 8.dp))
     Column(Modifier.fillMaxWidth().card(RoundedCornerShape(Nava.c.radiusLarge)).padding(vertical = 5.dp), content = content)
 }
@@ -152,15 +165,19 @@ fun Group(title: String? = null, modifier: Modifier = Modifier, content: @Compos
 @Composable
 fun Field(value: String, onValue: (String) -> Unit, hint: String, modifier: Modifier = Modifier, @DrawableRes icon: Int? = null, secret: Boolean = false, latin: Boolean = false, action: ImeAction = ImeAction.Done, onAction: () -> Unit = {}, trailing: @Composable () -> Unit = {}) {
     val c = Nava.c; val shape = RoundedCornerShape(50); var focused by remember { mutableStateOf(false) }
+    // when the keyboard comes, the page moves until the button under the field can be seen too
+    val sight = remember { BringIntoViewRequester() }; val keyboard = WindowInsets.ime.getBottom(LocalDensity.current); val room = with(LocalDensity.current) { 122.dp.toPx() }
+    LaunchedEffect(focused, keyboard) { if (focused && keyboard > 0) sight.bringIntoView(Rect(0f, 0f, 1f, room)) }
     BasicTextField(
-        value, onValue, modifier.fillMaxWidth().semantics { contentDescription = hint }.onFocusChanged { focused = it.isFocused }, singleLine = true, cursorBrush = SolidColor(c.accent),
-        textStyle = Type.body.copy(color = c.text, textDirection = if (latin) TextDirection.Ltr else TextDirection.Content),
+        value, onValue, modifier.bringIntoViewRequester(sight).fillMaxWidth().semantics { contentDescription = hint }.onFocusChanged { focused = it.isFocused }, singleLine = true, cursorBrush = SolidColor(c.accent),
+        // an address is written from the left in either interface, with its beginning at the left edge
+        textStyle = Type.body.copy(color = c.text, textDirection = if (latin) TextDirection.Ltr else TextDirection.Content, textAlign = if (latin) TextAlign.Left else TextAlign.Start),
         keyboardOptions = KeyboardOptions(imeAction = action, keyboardType = if (secret) KeyboardType.Password else if (latin) KeyboardType.Uri else KeyboardType.Text, autoCorrectEnabled = false),
         keyboardActions = KeyboardActions { onAction(); defaultKeyboardAction(action) }, visualTransformation = if (secret) PasswordVisualTransformation() else VisualTransformation.None,
         decorationBox = { field ->
             Row(Modifier.clip(shape).background(c.glass).border(1.dp, if (focused) SolidColor(c.accent) else c.edge, shape).heightIn(min = 50.dp).padding(start = 18.dp, end = 6.dp), Arrangement.spacedBy(11.dp), Alignment.CenterVertically) {
                 if (icon != null) Ic(icon, c.dim, 19.dp)
-                Box(Modifier.weight(1f), Alignment.CenterStart) { if (value.isEmpty()) Txt(if (latin) nava.player.core.Fa.ltr(hint) else hint, Type.body, c.dim, lines = 1); field() }
+                Box(Modifier.weight(1f), if (latin) AbsoluteAlignment.CenterLeft else Alignment.CenterStart, propagateMinConstraints = true) { if (value.isEmpty()) Txt(if (hint.startsWith("http")) nava.player.core.Fa.ltr(hint) else hint, Type.body, c.dim, lines = 1, align = if (hint.startsWith("http")) TextAlign.Left else null); field() }
                 if (value.isNotEmpty()) RoundButton(R.drawable.ic_close, t("پاک کردن", "Clear"), size = 40.dp, glyph = 16.dp, plain = true) { onValue("") }
                 trailing()
             }
@@ -172,16 +189,20 @@ fun Field(value: String, onValue: (String) -> Unit, hint: String, modifier: Modi
 @Composable
 fun Sheet(onClose: () -> Unit, title: String? = null, line: String? = null, scroll: Boolean = true, content: @Composable ColumnScope.() -> Unit) {
     val c = Nava.c; val dir = LocalLayoutDirection.current
+    // as high as the page under the status bar, no higher; above the keyboard while one is open
+    val most = with(LocalDensity.current) { (LocalWindowInfo.current.containerSize.height - WindowInsets.statusBars.getTop(this)).toDp() }
+    // a phone on its side with its keyboard open has room for the form and little else
+    val short = most < 480.dp && WindowInsets.ime.getBottom(LocalDensity.current) > 0
     ModalBottomSheet(
         onClose, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = Color.Transparent, contentColor = c.text, dragHandle = null, shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp), tonalElevation = 0.dp,
-        scrimColor = Color(0x99000000), contentWindowInsets = { androidx.compose.foundation.layout.WindowInsets(0) },
+        scrimColor = Color(0x99000000), contentWindowInsets = { WindowInsets(0) },
     ) {
         CompositionLocalProvider(LocalLayoutDirection provides dir) {
             val shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
-            Column(Modifier.fillMaxWidth().clip(shape).background(c.solid).background(Brush.verticalGradient(listOf(c.accent2.copy(alpha = 0.10f), Color.Transparent), endY = 600f)).border(1.dp, c.edge, shape)) {
+            Column(Modifier.fillMaxWidth().heightIn(max = most).clip(shape).background(c.solid).background(Brush.verticalGradient(listOf(c.accent2.copy(alpha = 0.10f), Color.Transparent), endY = 600f)).border(1.dp, c.edge, shape).windowInsetsPadding(WindowInsets.ime.union(WindowInsets.navigationBars))) {
                 Spacer(Modifier.align(Alignment.CenterHorizontally).padding(top = 10.dp, bottom = 6.dp).size(38.dp, 4.dp).clip(CircleShape).background(c.dim.copy(alpha = 0.5f)))
-                if (title != null) Column(Modifier.padding(horizontal = 22.dp, vertical = 8.dp)) { Txt(title, Type.headline, raw = true, lines = 2, modifier = Modifier.fillMaxWidth()); if (!line.isNullOrEmpty()) Txt(line, Type.small, c.dim, raw = true, lines = 3, modifier = Modifier.fillMaxWidth()) }
-                Column(Modifier.fillMaxWidth().then(if (scroll) Modifier.weight(1f, false).verticalScroll(rememberScrollState()) else Modifier).padding(bottom = 14.dp).navigationBarsPadding(), content = content)
+                if (title != null && !short) Column(Modifier.padding(horizontal = 22.dp, vertical = 8.dp)) { Txt(title, Type.headline, raw = true, lines = 2, modifier = Modifier.fillMaxWidth()); if (!line.isNullOrEmpty()) Txt(line, Type.small, c.dim, raw = true, lines = 3, modifier = Modifier.fillMaxWidth()) }
+                Column(Modifier.fillMaxWidth().then(if (scroll) Modifier.weight(1f, false).verticalScroll(rememberScrollState()) else Modifier).padding(bottom = 14.dp), content = content)
             }
         }
     }

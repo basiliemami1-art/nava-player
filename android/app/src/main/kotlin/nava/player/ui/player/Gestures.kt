@@ -19,7 +19,7 @@ interface PlayerHands {
     fun tap()
     /** -1 on the left, 0 in the middle, 1 on the right. */
     fun doubleTap(side: Int, count: Int)
-    fun hold(on: Boolean)
+    fun hold(down: Boolean)
     fun seek(fraction: Float)
     fun seekDone(cancelled: Boolean)
     fun slide(left: Boolean, by: Float)

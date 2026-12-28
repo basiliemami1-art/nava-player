@@ -15,6 +15,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.border
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -61,6 +62,9 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import nava.player.R
+import nava.player.ui.components.NavaWave
+import nava.player.tv.Programme
+import androidx.compose.foundation.layout.BoxScope
 import nava.player.core.Fa
 import nava.player.core.t
 import nava.player.media.HistoryEntry
@@ -207,8 +211,8 @@ private fun Reel(slides: List<Slide>, pager: PagerState, lights: Map<Int, Palett
 @Composable
 private fun StagePicture(app: AppUi, slide: Slide, pager: PagerState, index: Int, wide: Boolean, light: Palette.Light?, below: Dp, onLight: (Palette.Light) -> Unit) {
     val c = Nava.c; val e = slide.entry; val info = rememberInfo(e.groupKey); val past = slide.past
-    LaunchedEffect(slide.title?.key) { slide.title?.let(app.graph.metadata::want) }
-    val page = c.night; val side = if (nava.player.core.Lang.fa) -1 else 1
+    LaunchedEffect(slide.title?.key, nava.player.core.Lang.fa) { slide.title?.let(app.graph.metadata::want) }
+    val page = c.night; val side = if (nava.player.ui.components.rtl) -1 else 1
     val open = { if (slide.title != null) app.go(Screen.Details(slide.title.key, "stage")) else if (past != null) app.resume(past) else app.play(e) }
     Box(Modifier.fillMaxSize().clip(androidx.compose.ui.graphics.RectangleShape).clickable(null, null, onClickLabel = t("جزئیات", "Details"), onClick = open)) {
         // the picture lags behind the finger, and behind the page when it scrolls: it is further away than the words on it
@@ -264,32 +268,46 @@ private fun First(app: AppUi, height: Dp, content: Library.Content) = Column(Mod
 /** Other ways in: a file, a folder, an address. And one for an evening without a plan. */
 @Composable
 private fun Ways(app: AppUi, content: Library.Content, watched: List<HistoryEntry>) = Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(top = 14.dp), Arrangement.spacedBy(8.dp)) {
-    Chip(t("فایل", "File"), false, R.drawable.ic_file) { app.pickFiles() }
-    Chip(t("پوشه", "Folder"), false, R.drawable.ic_folder) { app.pickFolder() }
-    Chip(t("لینک", "Link"), false, R.drawable.ic_link) { app.linkSheet = app.clipboard()?.trim()?.takeIf { it.matches(Regex("(?i)(https?|rtsp|rtmp)://\\S+")) } ?: "" }
-    if (content.titles.size > 3) Chip(t("چی ببینم؟", "What shall I watch?"), false, R.drawable.ic_wand) {
+    Chip(t("فایل", "File"), false, icon = R.drawable.ic_file) { app.pickFiles() }
+    Chip(t("پوشه", "Folder"), false, icon = R.drawable.ic_folder) { app.pickFolder() }
+    Chip(t("لینک", "Link"), false, icon = R.drawable.ic_link) { app.linkSheet = app.clipboard()?.trim()?.takeIf { it.matches(Regex("(?i)(https?|rtsp|rtmp)://\\S+")) } ?: "" }
+    if (content.titles.size > 3) Chip(t("چی ببینم؟", "What shall I watch?"), false, icon = R.drawable.ic_wand) {
         val seen = watched.filter { it.finished }.mapTo(HashSet()) { it.entry.groupKey }
         content.titles.filter { it.recognised && it.key !in seen }.ifEmpty { content.titles.filter { it.recognised } }.randomOrNull()?.let { app.go(Screen.Details(it.key, "home")) }
     }
 }
 
-/** A channel on its logo. */
+/** The logo of a channel on its own pane; without one, its name. */
 @Composable
-fun ChannelTile(e: MediaEntry, modifier: Modifier = Modifier, on: Boolean = false, heart: Boolean = false, badge: String = "", dead: Boolean = false, onLong: (() -> Unit)? = null, onClick: () -> Unit) {
+fun ChannelLogo(e: MediaEntry, modifier: Modifier = Modifier, on: Boolean = false, inset: Dp = 16.dp, content: @Composable BoxScope.(plain: Boolean) -> Unit = {}) {
     val c = Nava.c
-    Column(modifier.press(onLong = onLong, onClick = onClick).graphicsLayer { alpha = if (dead) 0.5f else 1f }) {
-        Box(Modifier.fillMaxWidth().height(78.dp).card().then(if (on) Modifier.background(c.soft) else Modifier), Alignment.Center) {
-            // without a logo the whole tile is the channel's own pane
-            var plain by remember(e.uri) { mutableStateOf(e.logo.isEmpty()) }
-            if (plain) Monogram(e.name)
-            // logos are drawn for white paper as often as for a dark screen: a soft light behind them serves both
-            else Spacer(Modifier.fillMaxSize().background(Brush.radialGradient(listOf(Color.White.copy(alpha = if (c.light) 0f else 0.20f), Color.Transparent))))
-            if (!plain) Picture(e.logo, "logo:" + e.uri, Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 13.dp), androidx.compose.ui.layout.ContentScale.Fit) { LaunchedEffect(Unit) { plain = true } }
-            if (heart) Ic(R.drawable.ic_heart_on, if (plain) Color.White else c.ink, 15.dp, Modifier.align(Alignment.TopStart).padding(8.dp).size(15.dp))
-            if (badge.isNotEmpty()) Badge(badge, Modifier.align(Alignment.BottomEnd).padding(6.dp))
+    Box(modifier.card().then(if (on) Modifier.background(c.soft).border(1.5.dp, c.accent, RoundedCornerShape(c.radius)) else Modifier), Alignment.Center) {
+        // without a logo the whole tile is the channel's own pane
+        var plain by remember(e.uri) { mutableStateOf(e.logo.isEmpty()) }; var tone by remember(e.uri) { mutableFloatStateOf(Palette.tone("logo:" + e.uri) ?: 0.5f) }
+        if (plain) Monogram(e.name)
+        // logos are drawn for white paper as often as for a dark screen: a dark one gets paper behind it, a white one on a light skin gets night
+        else when {
+            !c.light && tone < 0.34f -> Spacer(Modifier.fillMaxSize().background(Brush.radialGradient(listOf(Color(0xFFF1F4FA), Color(0xFFC9D2E2)))))
+            c.light && tone > 0.86f -> Spacer(Modifier.fillMaxSize().background(Brush.radialGradient(listOf(Color(0xFF33405F), Color(0xFF1B2440)))))
+            else -> Spacer(Modifier.fillMaxSize().background(Brush.radialGradient(listOf(Color.White.copy(alpha = if (c.light) 0f else 0.20f), Color.Transparent))))
         }
-        Txt(e.name, Type.small, if (on) c.ink else c.text, lines = 1, raw = true, modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
+        if (!plain) Picture(e.logo, "logo:" + e.uri, Modifier.fillMaxSize().padding(horizontal = inset, vertical = inset * 0.8f), androidx.compose.ui.layout.ContentScale.Fit, onTone = { tone = it }) { LaunchedEffect(Unit) { plain = true } }
+        content(plain)
     }
 }
 
-fun Channel.badge(): String = quality
+/** A channel on its logo, with what it shows at the moment when a guide knows that. */
+@Composable
+fun ChannelTile(e: MediaEntry, modifier: Modifier = Modifier, on: Boolean = false, heart: Boolean = false, badge: String = "", dead: Boolean = false, now: Programme? = null, time: Long = 0, line: Boolean = now != null, onLong: (() -> Unit)? = null, onClick: () -> Unit) {
+    val c = Nava.c
+    Column(modifier.press(onLong = onLong, onClick = onClick).graphicsLayer { alpha = if (dead) 0.5f else 1f }) {
+        ChannelLogo(e, Modifier.fillMaxWidth().height(78.dp), on) { plain ->
+            if (heart) Ic(R.drawable.ic_heart_on, if (plain) Color.White else c.ink, 15.dp, Modifier.align(Alignment.TopStart).padding(8.dp).size(15.dp))
+            if (on) NavaWave(Modifier.align(Alignment.TopEnd).padding(9.dp).size(17.dp, 13.dp), 4)
+            if (badge.isNotEmpty()) Badge(badge, Modifier.align(Alignment.BottomEnd).padding(bottom = if (now != null) 9.dp else 6.dp, end = 6.dp))
+            if (now != null) ProgressLine(now.progress(time), Modifier.align(Alignment.BottomCenter).padding(horizontal = 10.dp).padding(bottom = 4.dp), over = !c.light, height = 2.5.dp)
+        }
+        Txt(e.name, Type.small, if (on) c.ink else c.text, lines = 1, raw = true, modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
+        if (line) Txt(now?.title ?: "", Type.tiny, c.dim, lines = 1, raw = true, modifier = Modifier.fillMaxWidth())
+    }
+}
