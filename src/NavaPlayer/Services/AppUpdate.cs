@@ -40,24 +40,62 @@ internal sealed record AppUpdate(Version Version, UpdatePackage? Installer, Upda
 
     public static async Task<AppUpdate> CheckAsync()
     {
-        using var request = new HttpRequestMessage(HttpMethod.Get, $"https://api.github.com/repos/{Repo}/releases/latest");
+        // The same repository publishes Nava for Android under tags of its own (android-v…). Should one of those, or
+        // anything else, ever stand as "latest", the newest Windows release is looked up in the list instead.
+        string latest = await AskAsync("releases/latest").ConfigureAwait(false);
+        return IsForWindows(latest) ? Parse(latest) : ParseNewest(await AskAsync("releases?per_page=30").ConfigureAwait(false));
+    }
+
+    private static async Task<string> AskAsync(string what)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, $"https://api.github.com/repos/{Repo}/{what}");
         request.Headers.UserAgent.ParseAdd("NavaPlayer/" + Current);
         request.Headers.Accept.ParseAdd("application/vnd.github+json");
         request.Headers.Add("X-GitHub-Api-Version", "2022-11-28");
         using var response = await Client.SendAsync(request).ConfigureAwait(false);
         response.EnsureSuccessStatusCode();
-        return Parse(await response.Content.ReadAsStringAsync().ConfigureAwait(false));
+        return await response.Content.ReadAsStringAsync().ConfigureAwait(false);
+    }
+
+    /// <summary>A release of the Windows app has a tag of the form v1.2.3 and nothing else.</summary>
+    private static bool IsWindowsTag(string? tag) =>
+        tag is { Length: > 1 } && Version.TryParse(tag.AsSpan(1), out var v) && v.Build >= 0 && v.Revision < 0 && tag == $"v{v}";
+
+    internal static bool IsForWindows(string json)
+    {
+        using var doc = JsonDocument.Parse(json);
+        return IsWindowsTag(doc.RootElement.GetProperty("tag_name").GetString());
+    }
+
+    /// <summary>The highest stable Windows version in a list of releases, whatever stands beside it.</summary>
+    internal static AppUpdate ParseNewest(string json)
+    {
+        using var doc = JsonDocument.Parse(json);
+        JsonElement? best = null;
+        Version? highest = null;
+        foreach (var release in doc.RootElement.EnumerateArray())
+        {
+            string? tag = release.GetProperty("tag_name").GetString();
+            if (!IsWindowsTag(tag) || release.GetProperty("draft").GetBoolean() || release.GetProperty("prerelease").GetBoolean()) continue;
+            var version = Version.Parse(tag.AsSpan(1));
+            if (highest is null || version > highest) (highest, best) = (version, release);
+        }
+        return best is { } newest ? Parse(newest) : throw new InvalidDataException("No Windows release was found.");
     }
 
     internal static AppUpdate Parse(string json)
     {
         using var doc = JsonDocument.Parse(json);
-        var release = doc.RootElement;
+        return Parse(doc.RootElement);
+    }
+
+    private static AppUpdate Parse(JsonElement release)
+    {
         string? tag = release.GetProperty("tag_name").GetString();
         if (release.GetProperty("draft").GetBoolean() || release.GetProperty("prerelease").GetBoolean()
-            || tag is not { Length: > 1 } || !Version.TryParse(tag.AsSpan(1), out var version)
-            || version.Build < 0 || version.Revision >= 0 || tag != $"v{version}")
+            || !IsWindowsTag(tag))
             throw new InvalidDataException();
+        var version = Version.Parse(tag.AsSpan(1));
 
         // Only offer known packages from this repository. Never launch an API-supplied URL.
         UpdatePackage? Package(string name)

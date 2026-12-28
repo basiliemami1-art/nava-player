@@ -421,6 +421,7 @@ internal static class TestHook
                         Log.Info($"shelf: {s.Key} → {s.Title} | {s.Line2} | poster={(s.Poster != null)} entries={s.Entries.Count}");
                     break;
                 case "mpvcmd": Log.Info($"mpvcmd {arg} -> {w.Vm.Mpv.Command(arg.Split(' '))}"); break;
+                case "eqband": var eb = arg.Split(' '); w.Vm.EqBands[int.Parse(eb[0])].Gain = double.Parse(eb[1], CultureInfo.InvariantCulture); break;
                 case "ytstatus": Log.Info("yt status: " + (w.YouTube?.StatusDetail ?? "-")); break;
                 case "ytjs": _ = EvalAndLog(w, arg); break;
                 case "dump":

@@ -88,7 +88,7 @@ public sealed partial class PlayerViewModel
         bool startLight = _continuous != null && Adaptive && level == "eco" &&
             _budget.Has(RenderBudget.Shed.Balanced, exact: true) && !_budget.Has(RenderBudget.Shed.LiveOff, exact: true);
         var (net, why) = LiveUpscaler.Choose(LiveUpscale, playing && !IsAudioOnly, level, startLight || !Lightened(RenderBudget.Shed.LiveOff),
-            hdrSource || _trueHdrActive, CartoonActive || cfl, VsrActive, srcW, srcH, outW, outH, RestoreUsesNet,
+            hdrSource || _trueHdrActive, CartoonActive || cfl, VsrActive || VsrExpected(srcW, srcH, outW, outH), srcW, srcH, outW, outH, RestoreUsesNet,
             lighten: Lightened(RenderBudget.Shed.LiveLight));
 
         if (net != LiveUpscaler.Network.None && !(File.Exists(KrigShader) && File.Exists(net == LiveUpscaler.Network.Full ? FsrcnnxShader : RavuShader)))

@@ -19,8 +19,15 @@ internal static class PrivateStore
     private static readonly ConcurrentDictionary<string, byte> Locked = new(StringComparer.OrdinalIgnoreCase);
     private static readonly ConcurrentQueue<Notice> Notices = new();
 
-    /// <summary>One problem to show the user: the file was set aside (fresh start) or left untouched (not saved this session).</summary>
-    internal readonly record struct Notice(string File, bool SetAside);
+    /// <summary>One problem to show the user: the file was set aside (fresh start), left untouched (not saved this session),
+    /// or could not be saved because the disk is full.</summary>
+    internal readonly record struct Notice(string File, bool SetAside, bool DiskFull = false);
+
+    /// <summary>1 after the user was told about a full disk, until something could be saved again.</summary>
+    private static int _toldFull;
+
+    /// <summary>Lets the checks play a disk without room.</summary>
+    internal static Action? BeforeWrite;
     private static byte[] Purpose(string path) => Encoding.UTF8.GetBytes("NavaPlayer.private.v1/" + Path.GetFileName(path).ToLowerInvariant());
 
     /// <summary>Raised (on any thread) when a new <see cref="Notice"/> is waiting.</summary>
@@ -50,10 +57,11 @@ internal static class PrivateStore
         string.Equals(Path.GetDirectoryName(Path.GetFullPath(path)), Path.GetFullPath(AppPaths.DataDir).TrimEnd(Path.DirectorySeparatorChar),
             StringComparison.OrdinalIgnoreCase);
 
-    private static void Report(string path, bool setAside)
+    private static void Report(string path, bool setAside, bool diskFull = false)
     {
         if (!IsUserState(path)) return;
-        Notices.Enqueue(new Notice(Path.GetFileName(path), setAside));
+        if (diskFull && Interlocked.Exchange(ref _toldFull, 1) == 1) return;
+        Notices.Enqueue(new Notice(Path.GetFileName(path), setAside, diskFull));
         NoticeAdded?.Invoke();
     }
 
@@ -160,6 +168,7 @@ internal static class PrivateStore
         string tmp = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
         try
         {
+            BeforeWrite?.Invoke();
             using (var stream = new FileStream(tmp, FileMode.CreateNew, FileAccess.Write, FileShare.None))
             {
                 stream.Write(Magic);
@@ -167,9 +176,19 @@ internal static class PrivateStore
                 stream.Flush(true);
             }
             File.Move(tmp, path, true);
+            Interlocked.Exchange(ref _toldFull, 0);
+        }
+        catch (IOException ex) when (IsDiskFull(ex))
+        {
+            // The old file is untouched (only the temporary one was being written). Saving is tried again at the next change.
+            Report(path, setAside: false, diskFull: true);
+            throw;
         }
         finally { try { File.Delete(tmp); } catch (IOException) { } }
     }
+
+    /// <summary>ERROR_DISK_FULL or ERROR_HANDLE_DISK_FULL.</summary>
+    private static bool IsDiskFull(IOException ex) => (ex.HResult & 0xFFFF) is 0x70 or 0x27;
 
     internal static Task<string> ReadAsync(string path, CancellationToken ct) => Task.Run(() => Read(path), ct);
     internal static Task WriteAsync(string path, string text, CancellationToken ct) => Task.Run(() => Write(path, text), ct);

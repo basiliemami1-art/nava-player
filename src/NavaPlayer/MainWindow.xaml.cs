@@ -154,7 +154,11 @@ public partial class MainWindow : Window
                 "library-overrides.json" => L.T("اصلاح عنوان‌های کتابخانه", "library title fixes"),
                 _ => n.File,
             };
-            ShowToast(Controls.Glyphs.Warning, n.SetAside
+            ShowToast(Controls.Glyphs.Warning, n.DiskFull
+                ? string.Format(L.T(
+                    "دیسک پر است و {0} ذخیره نشد. کمی جا باز کنید؛ نوا با تغییر بعدی دوباره ذخیره می‌کند.",
+                    "The disk is full, so your {0} couldn't be saved. Please free up some space; Nava saves again at the next change."), what)
+                : n.SetAside
                 ? string.Format(L.T(
                     "{0} ذخیره‌شده روی این رایانه خوانده نشد، پس نوا با {0} تازه شروع کرد. فایل قبلی به‌عنوان نسخهٔ پشتیبان کنارش نگه داشته شد و از این به بعد تغییرات شما عادی ذخیره می‌شوند.",
                     "Your saved {0} couldn't be read on this PC, so Nava started fresh. The old file was kept next to it as a backup, and from now on your changes are saved as usual."), what)

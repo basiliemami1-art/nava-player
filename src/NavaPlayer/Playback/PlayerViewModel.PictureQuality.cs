@@ -75,6 +75,7 @@ public sealed partial class PlayerViewModel
                 _onBattery = battery;
                 Log.Info("picture: now on " + (battery ? "battery" : "mains power"));
                 ApplyPictureQuality();
+                if (!battery) PrepareRestoreNetSoon();
             }, DispatcherPriority.Background);
         };
         ApplyPictureQuality();
@@ -180,6 +181,8 @@ public sealed partial class PlayerViewModel
             ? WriteDetailShader(effectiveDetail == "strong", VsrActive || LiveUpscaleActive)
             : null;
 
+        ApplyTemporal(); // a video filter: mpv answers whether it took it, so it can't wait for the others
+        using var together = Mpv.Together(); // scalers, shaders and tone in one step, or mpv builds the chain several times
         bool linear = best && !hdrSource && !_trueHdrActive;
         // only what is written below: setting the same values again would rebuild the renderer in the first second of a film
         var applied = string.Join("|", level, scale, antiring, linear, deband ? (strong ? "D2" : "D1") : "D0", cfl ? "cfl" : "", detail ?? "", _liveNet);
@@ -217,7 +220,6 @@ public sealed partial class PlayerViewModel
             Log.Info($"picture: scale={scale} deband={(deband ? (strong ? "strong" : "gentle") : "off")} cfl={cfl} live={_liveNet} detail={(detail != null ? PictureDetail : "off")}");
             if (liveChanged) UpdateTechInfo();
         }
-        ApplyTemporal();
         ApplyClean();
         ApplyHdrBoost(playing, hdrSource, level);
         UpdatePictureQualityState(level, playing, deband, hdrSource);

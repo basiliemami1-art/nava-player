@@ -34,7 +34,8 @@ public sealed partial class PlayerViewModel
 
     /// <summary>
     /// With automatic restore on, the restore network is built once in the background shortly after the
-    /// first start (and after an update), so the first old film already gets it.
+    /// first start (and after an update), so the first old film already gets it. That keeps one core busy
+    /// for up to a minute, so on battery it waits for the charger; an old film that needs it still starts it.
     /// </summary>
     private void PrepareRestoreNetSoon()
     {
@@ -43,6 +44,11 @@ public sealed partial class PlayerViewModel
         var timer = new DispatcherTimer(TimeSpan.FromSeconds(20), DispatcherPriority.ApplicationIdle, (s, _) =>
         {
             ((DispatcherTimer)s!).Stop();
+            if (_onBattery)
+            {
+                _netPrepScheduled = false; // asked again when the charger is back
+                return;
+            }
             RestoreNetReady(startIfMissing: true);
         }, _ui);
         timer.Start();
@@ -67,12 +73,27 @@ public sealed partial class PlayerViewModel
         ScheduleVsr();
     }
 
+    /// <summary>A file was just opened, and whether the card's upscaler (VSR) will work on it is not known yet.</summary>
+    private bool _vsrUndecided;
+
+    /// <summary>
+    /// VSR needs hardware decoding, which is only confirmed about a second into the film. Until then nothing else is
+    /// put in its place: the network that used to fill that second (FSRCNNX) was built, shown for a moment and thrown
+    /// away again, which made the picture hesitate twice and change its look.
+    /// </summary>
+    private bool VsrExpected(double srcW, double srcH, double outW, double outH) =>
+        _vsrUndecided && (AiUpscale || _restoreActive) && VsrSupported && !_driverRefusedVsr && !_vsrFaulted
+        && !Lightened(RenderBudget.Shed.Minimal) && !Lightened(RenderBudget.Shed.VsrOff) && !CleanBlocksVsr
+        && HwdecCurrent is ("" or "d3d11va") && SettingsService.Current.HwDec != "no"
+        && srcW > 0 && srcH > 0 && Math.Min(outW / srcW, outH / srcH) >= 1.2;
+
     /// <summary>Debounced: window resizes and video reconfigurations arrive in bursts.</summary>
     private void ScheduleVsr()
     {
         _vsrTimer ??= new DispatcherTimer(TimeSpan.FromMilliseconds(700), DispatcherPriority.Background, (_, _) =>
         {
             _vsrTimer!.Stop();
+            _vsrUndecided = false;
             ApplyVsr();
         }, _ui);
         _vsrTimer.Stop();

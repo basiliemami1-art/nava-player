@@ -180,6 +180,7 @@ public sealed partial class PlayerViewModel : ObservableObject, IDisposable
         O("input-builtin-bindings", "no");
         O("media-controls", "no");
         O("audio-client-name", "Nava Player");
+        O("audio-buffer", _soundAhead);
         O("audio-fallback-to-null", "yes"); // retain the track and clock while no Windows endpoint exists
         O("user-agent", Net.ChromeUserAgent);
         O("cache", "yes");
@@ -527,8 +528,10 @@ public sealed partial class PlayerViewModel : ObservableObject, IDisposable
         ResetRestore();
         CloseCompare();
         OnPropertyChanged(nameof(FilmRestoreChoice));
+        _vsrUndecided = true;
         ApplyAnime4K();
         ApplyVsr();
+        ScheduleVsr(); // settles _vsrUndecided even when nothing about the video changes from the last file
         ApplyPictureQuality();
         StartClean();
         ResetAssistantFor(_current);

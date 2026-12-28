@@ -500,6 +500,7 @@ public sealed partial class PlayerViewModel
         var optString = string.Join(",", opts.Select(o => o.Item1 + "=" + Escape(o.Item2)));
         _loadRequestedAt = Environment.TickCount64;
         Log.Info($"loadfile {item.Kind}");
+        if (!AiDubOn) KeepSoundAhead(LongSound);
         ClearCleanFilters(); // inverse telecine and the idet probe are software filters: not for the next file's GPU frames
         // mpv ≥ 0.38: loadfile <url> <flags> <index> <options> (index is ignored for "replace").
         if (optString.Length > 0) Mpv.Command("loadfile", target, "replace", "-1", optString);

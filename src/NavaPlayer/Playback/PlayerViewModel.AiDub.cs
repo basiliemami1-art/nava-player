@@ -21,7 +21,11 @@ public sealed partial class PlayerViewModel
     private int _dubGen;
 
     [ObservableProperty] private bool _aiDubOn;
-    partial void OnAiDubOnChanged(bool value) => UpdatePassthrough();
+    partial void OnAiDubOnChanged(bool value)
+    {
+        UpdatePassthrough();
+        if (value) KeepSoundAhead(ShortSound); // the next film goes back to the long one
+    }
     [ObservableProperty] private string _aiDubStatus = "";
     /// <summary>The voice is speaking a line right now.</summary>
     [ObservableProperty] private bool _aiDubSpeaking;

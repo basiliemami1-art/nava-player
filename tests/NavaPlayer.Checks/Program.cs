@@ -886,6 +886,14 @@ internal static class Program
             try { AppUpdate.Parse(invalid); } catch (InvalidDataException) { rejected = true; }
             Check(rejected, "Update check rejects drafts or non-stable tags");
         }
+        // Android releases live in the same repository: they are never offered here, and never hide a Windows release
+        string android = data.Replace("v99.10.0", "android-v99.99.0");
+        bool refused = false;
+        try { AppUpdate.Parse(android); } catch (InvalidDataException) { refused = true; }
+        Check(refused && !AppUpdate.IsForWindows(android) && AppUpdate.IsForWindows(data), "Android releases are not taken for a Windows update");
+        string mixed = $"[{android},{data.Replace("99.10.0", "98.0.0")},{data},{data.Replace("99.10.0", "99.11.0").Replace("\"draft\":false", "\"draft\":true")}]";
+        Check(AppUpdate.ParseNewest(mixed) is { Installer: not null } newest && newest.Version == new Version(99, 10, 0),
+            "The newest stable Windows release is found among Android releases and drafts");
         foreach (var version in new[] { AppUpdate.Current, new Version(1, 0, 0) })
         {
             page.ShowAppUpdate(update with { Version = version });
@@ -1300,6 +1308,20 @@ internal static class Program
         notices = PrivateStore.TakeNotices();
         Check(notices.Any(n => n.File == "check-busy.json" && !n.SetAside), "User is told when data could not be opened");
 
+        // a full disk: the user is told once, the old file stays, and saving goes on as soon as there is room
+        var full = Path.Combine(AppPaths.DataDir, "check-full.json");
+        PrivateStore.Write(full, "[5]");
+        PrivateStore.BeforeWrite = () => throw new IOException("There is not enough space on the disk.", unchecked((int)0x80070070));
+        int failed = 0;
+        for (int i = 0; i < 3; i++) try { PrivateStore.Write(full, "[6]"); } catch (IOException) { failed++; }
+        PrivateStore.BeforeWrite = null;
+        notices = PrivateStore.TakeNotices();
+        Check(failed == 3 && notices.Count == 1 && notices[0].DiskFull && PrivateStore.Read(full) == "[5]"
+            && Directory.GetFiles(AppPaths.DataDir, "check-full.json.*.tmp").Length == 0,
+            "A full disk is reported once and the saved data stays as it was");
+        PrivateStore.Write(full, "[6]");
+        Check(PrivateStore.Read(full) == "[6]", "Saving goes on when there is room again");
+
         // caches are rebuilt silently
         var cache = Path.Combine(AppPaths.SubtitleCacheDir, "check-cache.json");
         File.WriteAllBytes(cache, garbage);
@@ -1415,7 +1437,10 @@ internal static class Program
         var audio = (vm.DialogueBoost, vm.LoudnessMode);
         var picture = (vm.PictureQuality, vm.PictureDetail);
         double gain = vm.EqBands[4].Gain;
+        Check(Seconds(vm.Mpv.GetString("audio-buffer")) == 1, "A film keeps a second of sound ready, so a busy start can't cut it");
         vm.EqBands[4].Gain = 4;
+        Check(Seconds(vm.Mpv.GetString("audio-buffer")) == 0.2, "While an equalizer slider moves, its change is heard at once");
+        static double Seconds(string? s) => double.TryParse(s, System.Globalization.CultureInfo.InvariantCulture, out var v) ? v : -1;
         page.OpenDrawer("audio"); Wait(350);
         var peer = System.Windows.Automation.Peers.UIElementAutomationPeer.CreatePeerForElement(drawer.AudioNight);
         Check(peer?.GetAutomationId() == "AudioNight" && peer.GetName() == L.T("شب", "Night"), "Audio mode exposes its localized name and stable automation ID");
@@ -1556,6 +1581,16 @@ internal static class Program
             Until(() => vm.Mpv.GetString("vo-passes") is { } passes && passes.Contains("feature map") && passes.Contains("KrigBilateral"),
                 "The renderer runs the FSRCNNX and KrigBilateral passes");
             Check(vm.TechInfo.Contains("FSRCNNX") && vm.LiveUpscaleState.Contains("FSRCNNX"), "Technical info and drawer state name the live network");
+            const string folder = "D:\\films; \"new\" ${title}\\a b";
+            string? during, scale = vm.Mpv.GetString("scale"), pictures = vm.Mpv.GetString("screenshot-directory");
+            using (vm.Mpv.Together())
+            {
+                vm.Mpv.SetString("scale", "bilinear"); vm.Mpv.SetString("scale", "mitchell"); vm.Mpv.SetString("screenshot-directory", folder);
+                during = vm.Mpv.GetString("scale");
+            }
+            Check(during == scale && vm.Mpv.GetString("scale") == "mitchell" && vm.Mpv.GetString("screenshot-directory") == folder,
+                "Picture settings reach the engine in one step, paths with spaces and quotes unchanged");
+            vm.Mpv.SetString("scale", scale ?? ""); vm.Mpv.SetString("screenshot-directory", pictures ?? "");
             Shot(window, "live-upscale");
             vm.PictureQuality = "eco";
             Until(() => vm.Mpv.GetString("glsl-shaders")?.Contains("ravu-lite") == true, "The light picture level switches to RAVU");

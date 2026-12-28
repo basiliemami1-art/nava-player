@@ -32,6 +32,23 @@ public sealed partial class PlayerViewModel
         _pendingOutputFailure = _failureQueued = false;
     }
 
+    // While a film opens, the picture filters are built and swapped, and the player's loop can stand still for half
+    // a second or more. mpv keeps 0.2 s of sound ready, so the sound broke off two or three times in the first
+    // seconds of nearly every film (measured: 17 gaps in 6 openings; with one second ready: none). Volume and mute
+    // act at once with either; sound filters are heard only after what is already waiting, so the voice-over (which
+    // lowers the film's sound under each line) and the equalizer's sliders take the short one.
+    internal const string LongSound = "1", ShortSound = "0.2";
+    private string _soundAhead = LongSound;
+
+    /// <summary>How much sound mpv keeps ready. The output reads it when it is opened, so a change opens it again.</summary>
+    private void KeepSoundAhead(string seconds)
+    {
+        if (_soundAhead == seconds) return;
+        _soundAhead = seconds;
+        Mpv.SetString("audio-buffer", seconds);
+        if (HasMedia && _spdif == null && Mpv.GetString("current-ao") is { Length: > 0 } output && output != "null") Mpv.Command("ao-reload");
+    }
+
     private static string PreferredDevice => SettingsService.Current.AudioDevice is { Length: > 0 } d ? d : "auto";
 
     /// <summary>After mpv starts: the saved device if it is there, the default output if not.</summary>

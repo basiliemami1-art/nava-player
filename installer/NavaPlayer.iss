@@ -2,7 +2,7 @@
 ; Build:  ISCC.exe installer\NavaPlayer.iss   (after "dotnet publish" into dist\app)
 
 #define AppName "Nava Player"
-#define AppVersion "2.5.1"
+#define AppVersion "2.5.2"
 #define AppExe "NavaPlayer.exe"
 #define SourceDir "..\dist\app-" + AppVersion
 ; Windows remembers icons by file name: after an update the desktop kept showing the icon of the old version.

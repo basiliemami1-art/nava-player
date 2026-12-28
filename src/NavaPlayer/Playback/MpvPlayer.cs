@@ -195,6 +195,11 @@ public sealed unsafe class MpvPlayer : IDisposable
         using var client = Acquire();
         var handle = client.Pointer;
         if (handle == IntPtr.Zero) return false;
+        if (_together is { } waiting && waiting.Thread == Environment.CurrentManagedThreadId)
+        {
+            waiting.Add(name, value);
+            return true;
+        }
         var n = AllocUtf8(name); var v = AllocUtf8(value);
         try
         {
@@ -203,6 +208,53 @@ public sealed unsafe class MpvPlayer : IDisposable
             return r >= 0;
         }
         finally { Marshal.FreeHGlobal(n); Marshal.FreeHGlobal(v); }
+    }
+
+    private Batch? _together;
+
+    /// <summary>
+    /// What this thread sets until the scope ends reaches mpv in one step. Set one after the other, mpv may draw a frame
+    /// between two of them and builds the whole shader chain for each half-finished state: up to a second apiece.
+    /// </summary>
+    public IDisposable? Together() => _together != null ? null : _together = new Batch(this);
+
+    private sealed class Batch(MpvPlayer player) : IDisposable
+    {
+        public readonly int Thread = Environment.CurrentManagedThreadId;
+        private readonly List<(string Name, string Value)> _set = new();
+
+        public void Add(string name, string value)
+        {
+            _set.RemoveAll(s => s.Name == name); // the last word counts
+            _set.Add((name, value));
+        }
+
+        public void Dispose()
+        {
+            player._together = null;
+            if (_set.Count == 0) return;
+            if (_set.Count > 1 && player.RunText(CommandText(_set))) return;
+            foreach (var (name, value) in _set) player.SetString(name, value);
+        }
+    }
+
+    /// <summary>One line of input.conf commands. "raw" keeps mpv from reading ${…} in a folder name.</summary>
+    internal static string CommandText(IEnumerable<(string Name, string Value)> set) =>
+        string.Join("; ", set.Select(s => $"raw no-osd set {s.Name} \"{s.Value.Replace("\\", "\\\\").Replace("\"", "\\\"")}\""));
+
+    private bool RunText(string text)
+    {
+        using var client = Acquire();
+        var handle = client.Pointer;
+        if (handle == IntPtr.Zero) return true;
+        var p = AllocUtf8(text);
+        try
+        {
+            int r = mpv_command_string(handle, (byte*)p);
+            if (r < 0) Services.Log.Warn("mpv refused a group of settings: " + ErrorString(r));
+            return r >= 0;
+        }
+        finally { Marshal.FreeHGlobal(p); }
     }
 
     public void SetFlag(string name, bool value) => SetString(name, value ? "yes" : "no");

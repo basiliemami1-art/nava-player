@@ -149,6 +149,7 @@ public sealed partial class PlayerViewModel
         if (e.PropertyName != nameof(EqBand.Gain)) return;
         SettingsService.Current.Equalizer = EqBands.Select(b => b.Gain).ToArray();
         SettingsService.Save(notify: false);
+        KeepSoundAhead(ShortSound); // the slider is heard while it moves
         ScheduleAudioFilters();
     }
 

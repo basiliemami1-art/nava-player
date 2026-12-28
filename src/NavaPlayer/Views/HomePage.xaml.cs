@@ -75,13 +75,13 @@ public partial class HomePage : UserControl
     private static readonly string WhatsNewId = AppUpdate.Current.ToString();
 
     /// <summary>The version the items below were written for; with any other version the card stays away (a unit test compares the two).</summary>
-    internal const string WhatsNewVersionId = "2.5.1";
+    internal const string WhatsNewVersionId = "2.5.2";
     public sealed record NewsItem(string Glyph, string Text);
     internal static NewsItem[] News => new[]
     {
-        new NewsItem("\uE768", L.T("شروع روان‌تر فیلم‌ها", "Films start more smoothly")),
-        new NewsItem("\uE7F4", L.T("تغییر کیفیت پخش زنده بدون گیر کردن", "Live channels change quality without stalling")),
-        new NewsItem("\uE8E5", L.T("«باز کردن فایل» در پنجرهٔ کوچک هم دم دست است", "“Open file” stays in view in small windows")),
+        new NewsItem("\uE768", L.T("شروع فیلم بدون بریدگی صدا", "Films start without gaps in the sound")),
+        new NewsItem("\uE7F4", L.T("فیلم اول یکنواخت و بدون مکث باز می‌شود", "The first film opens steadily, without a pause")),
+        new NewsItem("\uE74E", L.T("اگر دیسک پر باشد، نوا خبر می‌دهد", "Nava tells you when a full disk stops it from saving")),
     };
 
     private void OnDismissWhatsNew(object sender, RoutedEventArgs e)
