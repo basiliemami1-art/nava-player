@@ -3,7 +3,7 @@
     python3 android/tools/ui_test.py <app.apk> [folder for pictures] [serial] [part]     parts: start fa en play (all of them if none is named)
 
 Starts it fresh, passes the welcome, opens all five pages in both languages, looks for words of the other language on them,
-plays a sound, turns the phone, and reads the log for crashes. The app's data on that phone is erased, so an installed copy
+plays a sound, turns the phone, and reads the log for crashes and freezes. The app's data on that phone is erased, so an installed copy
 is only touched when it is the debug build under test. Needs adb and nothing but Python.
 """
 import io
@@ -48,18 +48,36 @@ def say(what, ok, more=""):
     print("PASS" if ok else "FAIL", what, more, flush=True)
 
 
+def centre(node):
+    x1, y1, x2, y2 = map(int, re.findall(r"-?\d+", node.get("bounds")))
+    return (x1 + x2) // 2, (y1 + y2) // 2
+
+
+def clear_away(all_nodes):
+    """Closes the system's message that another app, such as the launcher of a slow emulator, isn't responding: it covers Nava.
+    The same message about Nava is closed too, and main() reports it from the log."""
+    close = next((n for n in all_nodes if n.get("resource-id") == "android:id/aerr_close"), None)
+    if close is None:
+        return False
+    print("    closed the message:", next((n.get("text") for n in all_nodes if n.get("resource-id") == "android:id/alertTitle"), "?"), flush=True)
+    sh("input tap %d %d" % centre(close))
+    time.sleep(1.5)
+    return True
+
+
 def nodes():
     """What the screen says: (text or description, centre)."""
     for _ in range(5):
         raw = adb("exec-out", "uiautomator dump /dev/tty 2>/dev/null").decode("utf-8", "replace")
         end = raw.rfind("</hierarchy>")
         if end > 0:
-            found = []
-            for n in Xml.fromstring(raw[raw.index("<?xml"):end + 12]).iter("node"):
+            found, all_nodes = [], list(Xml.fromstring(raw[raw.index("<?xml"):end + 12]).iter("node"))
+            if clear_away(all_nodes):
+                continue
+            for n in all_nodes:
                 if n.get("package") != APP:
                     continue
-                x1, y1, x2, y2 = map(int, re.findall(r"-?\d+", n.get("bounds")))
-                found += [(w.strip(), ((x1 + x2) // 2, (y1 + y2) // 2)) for w in (n.get("text"), n.get("content-desc")) if w and w.strip()]
+                found += [(w.strip(), centre(n)) for w in (n.get("text"), n.get("content-desc")) if w and w.strip()]
             return found
         time.sleep(1)
     return []
@@ -96,6 +114,12 @@ def start():
 def crashes():
     log = adb("logcat", "-d", "-b", "crash").decode("utf-8", "replace")
     return [line for line in log.splitlines() if APP in line or "FATAL EXCEPTION" in line]
+
+
+def freezes():
+    """Nava itself did not answer for five seconds. The system writes this down whether or not it shows a message."""
+    log = adb("logcat", "-d", "-b", "events", "-s", "am_anr").decode("utf-8", "replace")
+    return [line for line in log.splitlines() if APP in line]
 
 
 def tone(seconds=20):
@@ -184,6 +208,8 @@ def main():
         {"start": fresh, "fa": lambda: pages("fa"), "en": lambda: pages("en"), "play": play}[part]()
     lost = crashes()
     say("no crash", not lost, lost[:5] or "")
+    stuck = freezes()
+    say("no freeze", not stuck, stuck[:3] or "")
     if not all(results):
         (out / "log.txt").write_bytes(adb("logcat", "-d", "-t", "4000"))
     print(sum(results), "of", len(results))
