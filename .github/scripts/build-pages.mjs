@@ -123,8 +123,8 @@ function finishHome(html, lang) {
   html = once(html, '<!--head-->', head({ lang, paths: { en: '', fa: 'fa/' }, ...meta, image: SOCIAL, alt: meta.imageAlt }));
   const shot = (f) => `${SITE}img/app/${lang}/${f}`;
   const data = [
-    { '@context': 'https://schema.org', '@type': 'WebSite', name, alternateName: fa ? 'Nava Player' : 'نوا پلیر', url, inLanguage: lang, publisher: PUBLISHER },
-    program(lang, 'windows', { name, alternateName: fa ? 'Nava Player' : 'نوا پلیر', url, description: meta.short, operatingSystem: 'Windows 10, Windows 11', processorRequirements: 'x64',
+    { '@context': 'https://schema.org', '@type': 'WebSite', name, alternateName: fa ? ['Nava Player', 'نوا'] : ['Nava', 'Nava Media Player', 'نوا پلیر'], url, inLanguage: lang, publisher: PUBLISHER },
+    program(lang, 'windows', { name, alternateName: fa ? ['Nava Player', 'نوا'] : ['Nava', 'Nava Media Player', 'نوا پلیر'], url, description: meta.short, operatingSystem: 'Windows 10, Windows 11', processorRequirements: 'x64',
       image: SITE + SOCIAL.path, screenshot: shot('home-moon.avif'), ...file('windows', 'setup') }),
     program(lang, 'android', { name: fa ? 'نوا برای اندروید' : 'Nava for Android', url: SITE + ANDROID.paths[lang], description: ANDROID[lang].short, operatingSystem: 'Android 8.0 or newer',
       image: SITE + SOCIAL.path, screenshot: shot('phone-player.avif'), ...file('android', 'arm64') }),

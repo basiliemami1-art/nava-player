@@ -9,16 +9,16 @@ export const ANDROID = {
   screenshots: ['phone-player.avif', 'phone-home-moon.avif', 'phone-library.avif', 'phone-tv.avif'],
   en: {
     name: 'Nava for Android',
-    title: 'Nava for Android: video player with dual subtitles and IPTV',
+    title: 'Nava Player for Android: media player with dual subtitles',
     ogTitle: 'Nava for Android: any film on your phone, in your language',
-    description: 'Free, ad-free Android video player: live subtitle translation, two subtitles at once, M3U live TV and real-time picture enhancement. APK for Android 8 or newer.',
+    description: 'Free, ad-free video player for Android: live subtitle translation, two subtitles at once, M3U live TV and real-time picture enhancement. APK for Android 8 or newer.',
     short: 'A free, open-source video player for Android that translates subtitles as you watch and shows two languages at once.',
     imageAlt: 'Nava on a phone, playing a film with the Persian translation above the English line',
     featureList: ['Live subtitle translation into 20 languages', 'Two subtitles at once', 'M3U live TV with an XMLTV guide', 'Real-time picture enhancement', 'Library for films, series and music', 'Interface in English and Persian'],
   },
   fa: {
     name: 'نوا برای اندروید',
-    title: 'دانلود نوا برای اندروید | پلیر با زیرنویس فارسی و پخش IPTV',
+    title: 'دانلود نوا پلیر برای اندروید | پلیر با زیرنویس فارسی و پخش IPTV',
     ogTitle: 'نوا برای اندروید: هر فیلمی روی گوشی، به زبان خودتان',
     description: 'پخش‌کنندهٔ ویدیوی رایگان و بدون تبلیغ برای اندروید: ترجمهٔ زیرنویس به فارسی هنگام پخش، دو زیرنویس با هم، پخش IPTV با فهرست M3U و افزایش کیفیت فیلم. دانلود مستقیم APK.',
     short: 'پخش‌کنندهٔ ویدیوی رایگان و متن‌باز برای اندروید که زیرنویس را هنگام تماشا ترجمه می‌کند و دو زبان را با هم نشان می‌دهد.',
@@ -31,7 +31,7 @@ const T = {
   en: {
     home: 'Nava Player', skip: 'Skip to content', nav: 'Sections', navSubs: 'Subtitles', navPicture: 'Picture', navTv: 'Live TV', navFiles: 'Files', navInstall: 'Install', navFaq: 'FAQ', get: 'Download', other: 'فارسی', otherShort: 'فا',
     h1: 'Nava for Android', h1sub: 'Any film on your phone, in your language',
-    lede: 'A free video player that translates subtitles while the film plays and keeps the original line under the translation. No ads and no account.',
+    lede: 'A free media player that translates subtitles while the film plays and keeps the original line under the translation. No ads and no account.',
     cta: 'Download the APK', facts: 'Version <span data-rel="android.version"></span>, <span data-rel="android.arm64.size"></span>, Android 8 or newer',
     ctaNote: 'This file is for ARM64, which nearly every phone sold since 2017 uses. <a href="#files">Which file do I need?</a>',
     heroAlt: 'Nava’s home page on a phone, lit by the film Moon Harbor', films: 'Films', filmNote: 'As in the app, the film you choose lights the page.', filmNames: { moon: 'Moon Harbor', lanterns: 'A Thousand Lanterns', aurora: 'Northern Light' },

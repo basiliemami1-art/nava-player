@@ -8,9 +8,9 @@
 </picture>
 </p>
 
-<h1 align="center">Nava Player | Live subtitle translation for Windows and Android</h1>
+<h1 align="center">Nava Player | Free media player for Windows and Android with live subtitle translation</h1>
 
-<p align="center"><strong>A free, open-source video player that translates subtitles while you watch and keeps the original line beside the translation. It also cleans up old films and plays your live TV lists.</strong><br>No ads, no account, no usage statistics.</p>
+<p align="center"><strong>A free, open-source media player that translates subtitles while you watch and keeps the original line beside the translation. It also cleans up old films and plays your live TV lists.</strong><br>No ads, no account, no usage statistics.</p>
 
 <table align="center">
 <tr>

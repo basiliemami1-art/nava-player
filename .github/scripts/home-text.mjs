@@ -4,15 +4,15 @@
 /** What search engines and link previews show. */
 export const META = {
   en: {
-    title: 'Nava Player: free video player for Windows and Android',
-    description: 'A free, ad-free media player for Windows and Android. It translates subtitles as you watch, shows two languages at once, sharpens old video and plays IPTV lists.',
+    title: 'Nava Player: free media player for Windows and Android',
+    description: 'Nava is a free media and video player for Windows and Android. It translates subtitles as you watch, shows two languages at once, sharpens old video and plays IPTV lists.',
     ogTitle: 'Nava Player: watch any film in your language',
-    short: 'A free, open-source video player for Windows and Android that translates subtitles into 20 languages as you watch.',
+    short: 'A free, open-source media player for Windows and Android that translates subtitles into 20 languages as you watch.',
     imageAlt: 'Watch any film in your language. Nava’s mark, a play sign in rings of light, with a subtitle below it.',
   },
   fa: {
-    title: 'دانلود نوا پلیر برای ویندوز و اندروید | پلیر با زیرنویس فارسی',
-    description: 'پخش‌کنندهٔ فیلم رایگان و بدون تبلیغ برای ویندوز و اندروید. زیرنویس را هنگام پخش به فارسی ترجمه می‌کند، دو زیرنویس را با هم نشان می‌دهد و فهرست IPTV پخش می‌کند.',
+    title: 'دانلود نوا پلیر | مدیا پلیر ویندوز و اندروید با زیرنویس فارسی',
+    description: 'نوا پلیر، مدیا پلیر رایگان و بدون تبلیغ برای ویندوز و اندروید. زیرنویس را هنگام پخش به فارسی ترجمه می‌کند، دو زیرنویس را با هم نشان می‌دهد و فهرست IPTV پخش می‌کند.',
     ogTitle: 'نوا پلیر: هر فیلمی را به زبان خودتان ببینید',
     short: 'پخش‌کنندهٔ فیلم رایگان و متن‌باز برای ویندوز و اندروید که زیرنویس را هنگام تماشا به ۲۰ زبان ترجمه می‌کند.',
     imageAlt: 'هر فیلمی را به زبان خودتان ببینید. نشان نوا، علامت پخش میان حلقه‌های نور، با زیرنویسی در پایین آن.',
@@ -52,7 +52,7 @@ export const FA = {
   skinMenuTitle: 'پوسته‌های خود برنامه',
   github: 'کد منبع در گیت‌هاب',
   heroSr: 'نوا پلیر: ',
-  lede: 'زیرنویس فارسی را هم‌زمان با متن اصلی ببینید یا ترجمه را بشنوید. نوا پلیر رایگان، متن‌باز و بدون تبلیغ است و زیرنویس را هنگام پخش به ۲۰ زبان ترجمه می‌کند.',
+  lede: 'زیرنویس فارسی را هم‌زمان با متن اصلی ببینید یا ترجمه را بشنوید. نوا پلیر، مدیا پلیر رایگان، متن‌باز و بدون تبلیغ است و زیرنویس را هنگام پخش به ۲۰ زبان ترجمه می‌کند.',
   railLabel: 'زبان زیرنویس',
   railPause: 'توقف چرخش زبان‌ها',
   heroDownload: 'دانلود برای ویندوز',
@@ -105,6 +105,8 @@ export const FA = {
   guide3: 'تماشای IPTV با فهرست M3U',
   q1: 'نوا واقعاً رایگان است؟',
   a1: 'بله. نرم‌افزار آزاد با مجوز GNU GPL 3.0 است، بدون تبلیغ، بدون حساب کاربری و بدون ردیابی استفاده. کد منبع آن در گیت‌هاب است.',
+  q9: 'نوا پلیر چه چیزهایی پخش می‌کند؟',
+  a9: 'فیلم، سریال و موسیقی با تقریباً هر قالبی، چون بر پایهٔ mpv ساخته شده است، و فهرست‌های تلویزیون زندهٔ M3U. نسخهٔ ویندوز لینک یوتیوب را هم باز می‌کند. می‌توانید آن را به‌جای مدیا پلیر همیشگی خود روی ویندوز ۱۰ و ۱۱ یا اندروید ۸ به بعد به کار ببرید.',
   q2: 'به کلید API نیاز دارم؟',
   a2: 'نه. زیرنویس بدون کلید با Google Translate ترجمه می‌شود. با کلید رایگان Gemini ترجمه روان‌تر و آگاه از متن می‌شود و دستیار هم فعال می‌شود. کلید رایگان TMDB پوستر و خلاصهٔ داستان اضافه می‌کند.',
   q3: 'زیرنویس به چه زبان‌هایی ترجمه می‌شود؟',
