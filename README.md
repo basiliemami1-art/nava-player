@@ -30,6 +30,7 @@
 </table>
 
 <p align="center">
+<a href="https://github.com/basiliemami1-art/nava-player/releases"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fbasiliemami1-art.github.io%2Fnava-player%2Fbadges%2Fall.json" alt="Downloads of the Windows and Android apps together"></a>
 <a href="https://github.com/basiliemami1-art/nava-player/actions/workflows/build.yml"><img src="https://img.shields.io/github/actions/workflow/status/basiliemami1-art/nava-player/build.yml?branch=main&amp;label=Windows%20build" alt="Windows build status"></a>
 <a href="https://github.com/basiliemami1-art/nava-player/actions/workflows/android.yml"><img src="https://img.shields.io/github/actions/workflow/status/basiliemami1-art/nava-player/android.yml?branch=main&amp;label=Android%20build" alt="Android build status"></a>
 <a href="#code-signing-policy"><img src="https://img.shields.io/badge/Windows%20files-unsigned-895000" alt="The Windows files are unsigned"></a>

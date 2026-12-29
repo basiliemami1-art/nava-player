@@ -1,6 +1,6 @@
 // site/releases.json holds the newest public version for each system. Every page of the site is written from it.
 //   node .github/scripts/releases.mjs live  <file>              ask GitHub (the Website workflow does this before each build);
-//                                                              it also writes badges/<system>.json, the download badges of the README
+//                                                              it also writes badges/{windows,android,all}.json, the download badges of the README
 //   node .github/scripts/releases.mjs local <file> <system> <version> <folder> [date]   from files on this computer, to prepare a release
 //   node .github/scripts/releases.mjs check <file>              does the file hold everything the site needs?
 import { createHash } from 'node:crypto';
@@ -42,15 +42,19 @@ async function main([mode, file, system, version, folder, date]) {
     });
     if (!res.ok) throw new Error(`GitHub answered ${res.status}`);
     const found = newest(await res.json());
+    // https://shields.io/badges/endpoint-badge: GitHub's own total would also count the checksum files and the film
+    const badge = (name, label, downloads) => {
+      mkdirSync(join(dirname(file), 'badges'), { recursive: true });
+      writeFileSync(join(dirname(file), 'badges', `${name}.json`), JSON.stringify({ schemaVersion: 1, label, message: downloads.toLocaleString('en-US'), color: '12806F', cacheSeconds: 21600 }));
+    };
     for (const s of Object.keys(SYSTEMS)) {
       if (!found[s]) { console.warn(`::warning::GitHub lists no complete ${s} release; the built-in ${kept[s].version} stays`); continue; }
       const { downloads, ...r } = found[s];
       kept[s] = r;
-      // https://shields.io/badges/endpoint-badge: GitHub's own total would mix both systems and count the checksum files too
-      const badge = { schemaVersion: 1, label: `${s === 'windows' ? 'Windows' : 'Android'} downloads`, message: downloads.toLocaleString('en-US'), color: '12806F', cacheSeconds: 21600 };
-      mkdirSync(join(dirname(file), 'badges'), { recursive: true });
-      writeFileSync(join(dirname(file), 'badges', `${s}.json`), JSON.stringify(badge));
+      badge(s, `${s === 'windows' ? 'Windows' : 'Android'} downloads`, downloads);
     }
+    // the sum of the two above, so the three numbers always fit together
+    if (found.windows && found.android) badge('all', 'total downloads', found.windows.downloads + found.android.downloads);
     save(file, kept);
   } else throw new Error('Choose live, local or check');
   console.log(Object.entries(kept).map(([s, r]) => `${s} ${r.version} (${r.date})`).join(', '));

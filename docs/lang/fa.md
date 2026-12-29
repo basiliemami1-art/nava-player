@@ -29,6 +29,8 @@
 </tr>
 </table>
 
+<p align="center"><a href="https://github.com/basiliemami1-art/nava-player/releases"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fbasiliemami1-art.github.io%2Fnava-player%2Fbadges%2Fall.json" alt="مجموع دانلود نسخه‌های ویندوز و اندروید"></a></p>
+
 <p align="center" dir="rtl"><a href="https://basiliemami1-art.github.io/nava-player/fa/?utm_source=github&amp;utm_medium=readme"><strong>وب‌سایت</strong></a> · <a href="#user-content-features">امکانات</a> · <a href="#user-content-android">اندروید</a> · <a href="#user-content-compare">مقایسه</a> · <a href="#user-content-guides">راهنماها</a> · <a href="#user-content-faq">پرسش‌ها</a> · <a href="#user-content-privacy">حریم خصوصی</a> · <a href="#user-content-roadmap">نقشهٔ راه</a> · <a href="#user-content-report">گزارش مشکل</a></p>
 
 <picture><source type="image/avif" srcset="../../site/img/chapters/fa-captions.avif"><img src="../../site/img/chapters/fa-captions.webp" alt="یک فیلم با زیرنویس دوزبانه در نوا برای ویندوز" width="100%"></picture>

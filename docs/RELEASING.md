@@ -63,7 +63,7 @@ Versions, sizes, dates and checksums on the website come from GitHub's newest re
   ```
 
 - A new `.avif` picture needs a `.webp` of the same name beside it, for browsers that can't read AVIF. The check of the site says which one is missing.
-- The download badges of the README are two small files of the website, written once a day. Visits and clicks: [tools/insights](../tools/insights/README.md).
+- The download badges of the README are three small files of the website (Windows, Android and their sum), written once a day. Visits and clicks: [tools/insights](../tools/insights/README.md).
 
 ## Code signing (SignPath Foundation, free for open source)
 
