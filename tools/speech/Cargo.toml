@@ -1,0 +1,23 @@
+# native\tinyasr_native.dll: speech recognition for "Subtitles from the sound".
+# tinyasr/ is TinyASR (Apache-2.0) unchanged, from https://github.com/dkaraush/tinyasr
+# at commit 388ffb2eb7d3ba39d9c6b39272f2d6a47b1dc454 (only the library; its own repository is over 200 MB). See BUILDING.md.
+[package]
+name = "nava-speech"
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0"
+publish = false
+
+[lib]
+name = "tinyasr_native"
+crate-type = ["cdylib"]
+
+[dependencies]
+tinyasr = { path = "tinyasr", features = ["c-api"] }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+panic = "abort"
+strip = true

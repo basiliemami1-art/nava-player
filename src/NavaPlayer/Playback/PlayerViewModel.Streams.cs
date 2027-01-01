@@ -75,6 +75,8 @@ public sealed partial class PlayerViewModel
         OnPropertyChanged(nameof(CanStop));
         OnPropertyChanged(nameof(CanTakeDub));
         OnPropertyChanged(nameof(HasDubs));
+        OnPropertyChanged(nameof(CanBookmark));
+        OnPropertyChanged(nameof(CanRecordLive));
     }
 
     partial void OnIsResolvingChanged(bool value) => OnPropertyChanged(nameof(CanStop));

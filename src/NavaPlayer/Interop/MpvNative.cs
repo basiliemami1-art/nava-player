@@ -152,6 +152,21 @@ public static unsafe class MpvNative
     [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] public static extern void mpv_free(IntPtr data);
     [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] public static extern IntPtr mpv_error_string(int error);
 
+    /// <summary>mpv_stream_cb_info: how mpv reads a stream that the program itself provides.</summary>
+    [StructLayout(LayoutKind.Sequential)]
+    public struct StreamInfo
+    {
+        public IntPtr Cookie;
+        public delegate* unmanaged[Cdecl]<IntPtr, byte*, ulong, long> Read;
+        public delegate* unmanaged[Cdecl]<IntPtr, long, long> Seek;
+        public delegate* unmanaged[Cdecl]<IntPtr, long> Size;
+        public delegate* unmanaged[Cdecl]<IntPtr, void> Close;
+        public delegate* unmanaged[Cdecl]<IntPtr, void> Cancel;
+    }
+
+    [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+    public static extern int mpv_stream_cb_add_ro(IntPtr ctx, byte* protocol, IntPtr userData, delegate* unmanaged[Cdecl]<IntPtr, byte*, StreamInfo*, int> open);
+
     [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] public static extern int mpv_render_context_create(out IntPtr res, IntPtr mpv, RenderParamItem* parameters);
     [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] public static extern void mpv_render_context_set_update_callback(IntPtr ctx, IntPtr callback, IntPtr callbackCtx);
     [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] public static extern ulong mpv_render_context_update(IntPtr ctx);

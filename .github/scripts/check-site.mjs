@@ -4,6 +4,7 @@ import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { ANDROID } from './android-page.mjs';
 import { GUIDES } from './guides.mjs';
+import { PRIVACY } from './privacy.mjs';
 import { facts, fileUrl, read as readReleases, SYSTEMS } from './releases.mjs';
 
 const root = resolve(process.argv[2] ?? '_site');
@@ -11,7 +12,7 @@ const base = 'https://basiliemami1-art.github.io/nava-player/';
 const read = file => readFileSync(join(root, file), 'utf8');
 const releases = readReleases(join(root, 'releases.json'));
 const urls = [...read('sitemap.xml').matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => m[1]);
-const expected = ['', 'fa/'].flatMap(lang => [lang, lang + ANDROID.paths.en, ...GUIDES.map(g => `${lang}guides/${g.slug}/`)]).map(p => base + p);
+const expected = ['', 'fa/'].flatMap(lang => [lang, lang + ANDROID.paths.en, lang + PRIVACY.paths.en, ...GUIDES.map(g => `${lang}guides/${g.slug}/`)]).map(p => base + p);
 assert.deepEqual([...urls].sort(), expected.sort());
 assert(read('robots.txt').includes('Sitemap: ' + base + 'sitemap.xml'));
 const titles = new Set(), descriptions = new Set();
@@ -20,7 +21,7 @@ const local = (address) => address.slice(base.length);
 let checked = 0;
 for (const url of urls) {
   const path = local(url), fa = path.startsWith('fa/'), slug = fa ? path.slice(3) : path;
-  const kind = !slug ? 'home' : slug === ANDROID.paths.en ? 'android' : 'guide';
+  const kind = !slug ? 'home' : slug === ANDROID.paths.en ? 'android' : slug === PRIVACY.paths.en ? 'privacy' : 'guide';
   const html = read(path + 'index.html');
   assert(html.includes(`<html lang="${fa ? 'fa' : 'en'}" dir="${fa ? 'rtl' : 'ltr'}"`), url);
   assert(!/noindex|\{\{|\bundefined\b|\bNaN\b|<!--(head|data)-->/i.test(html), url);
@@ -45,7 +46,7 @@ for (const url of urls) {
   // structured data
   const schemas = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map(m => JSON.parse(m[1]));
   const types = schemas.map(s => s['@type']).sort();
-  assert.deepEqual(types, { home: ['FAQPage', 'SoftwareApplication', 'SoftwareApplication', 'VideoObject', 'WebSite'], android: ['BreadcrumbList', 'FAQPage', 'SoftwareApplication'], guide: ['BreadcrumbList', 'TechArticle'] }[kind], url);
+  assert.deepEqual(types, { home: ['FAQPage', 'SoftwareApplication', 'SoftwareApplication', 'VideoObject', 'WebSite'], android: ['BreadcrumbList', 'FAQPage', 'SoftwareApplication'], guide: ['BreadcrumbList', 'TechArticle'], privacy: ['BreadcrumbList', 'WebPage'] }[kind], url);
   for (const s of schemas) {
     for (const key of ['thumbnailUrl', 'contentUrl', 'image', 'screenshot']) for (const f of [s[key] ?? []].flat()) assert(statSync(join(root, local(f))).isFile(), f);
     if (s['@type'] === 'SoftwareApplication') assert(Object.values(releases).some(r => r.version === s.softwareVersion && s.downloadUrl.includes(r.version)), url);
@@ -57,7 +58,7 @@ for (const url of urls) {
   const unescape = (t) => t.replaceAll('&quot;', '"').replaceAll('&amp;', '&') /* & last, or &amp;quot; would lose two layers */;
   for (const [, key, shown] of html.matchAll(/\sdata-rel="([\w.]+)"[^>]*>([^<]*)</g)) assert.equal(unescape(shown), text[key], `${url}: ${key}`);
   for (const [tag, key] of html.matchAll(/<a\b[^>]*\sdata-rel-href="([\w.]+)"[^>]*>/g)) assert(tag.includes(`href="${href[key]}"`), `${url}: ${key}`);
-  const wanted = { home: ['windows.setup', 'windows.zip', 'android.arm64', 'android.armv7', 'android.x86_64'], android: ['android.arm64', 'android.armv7', 'android.x86_64'], guide: ['windows.setup', 'windows.zip'] }[kind];
+  const wanted = { home: ['windows.setup', 'windows.zip', 'android.arm64', 'android.armv7', 'android.x86_64'], android: ['android.arm64', 'android.armv7', 'android.x86_64'], guide: ['windows.setup', 'windows.zip'], privacy: [] }[kind];
   for (const key of wanted) assert(html.includes(`data-rel-href="${key}"`), `${url}: no link to ${key}`);
 
   // pictures: described, and with a size so the page doesn't jump while they load

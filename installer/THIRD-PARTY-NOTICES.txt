@@ -27,6 +27,12 @@ Live-action upscaling shaders — shaders\upscale\ (used unmodified; GNU LGPL v3
 yt-dlp — tools\yt-dlp.exe
   https://github.com/yt-dlp/yt-dlp — The Unlicense (public domain).
 
+TinyASR — tinyasr_native.dll (speech recognition for subtitles made from the sound)
+  https://github.com/dkaraush/tinyasr — Apache License 2.0.
+  Language packs are not bundled. They are downloaded when you ask for one, from
+  https://huggingface.co/TelegramMessenger/TinyASR (Apache License 2.0), together with a small model
+  that finds speech: Silero VAD — https://github.com/snakers4/silero-vad — MIT License.
+
 QuickJS-NG — tools\qjs.exe (JavaScript runtime used by yt-dlp for YouTube)
   https://github.com/quickjs-ng/quickjs — MIT license.
 

@@ -13,6 +13,9 @@ public sealed record TargetLang(string Code, string Name, string Native, bool Rt
 {
     /// <summary>The two-letter code (zh-CN → zh), for file names such as <c>film.zh.srt</c> and for subtitle sites.</summary>
     public string Short => Code.Split('-')[0];
+
+    /// <summary>Google Translate BCP-47 language code.</summary>
+    public string Google => Code;
 }
 
 /// <summary>

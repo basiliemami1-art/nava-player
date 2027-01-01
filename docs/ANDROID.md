@@ -6,17 +6,17 @@
 
 Watch any film in your own language, on your phone. Nava translates the subtitles while the film plays, keeps the original line under the translation, and can read it aloud. It finds the films, series and songs on the phone, plays live TV lists, and is free: no ads, no account, no statistics.
 
-**Version <!--android-->1.2.0<!--/-->** · Android 8.0 or newer · [What's new](../CHANGELOG.md) · [Page on the website](https://basiliemami1-art.github.io/nava-player/android/?utm_source=github&utm_medium=readme)
+**Version <!--android-->1.2.1<!--/-->** · Android 8.0 or newer · [What's new](../CHANGELOG.md) · [Page on the website](https://basiliemami1-art.github.io/nava-player/android/?utm_source=github&utm_medium=readme)
 
-<a href="https://github.com/basiliemami1-art/nava-player/releases/download/android-v1.2.0/Nava-Android-1.2.0-arm64-v8a.apk"><img width="242" src="images/android.svg" alt="Download Nava for Android (.apk)"></a>
+<a href="https://github.com/basiliemami1-art/nava-player/releases/download/android-v1.2.1/Nava-Android-1.2.1-arm64-v8a.apk"><img width="242" src="images/android.svg" alt="Download Nava for Android (.apk)"></a>
 
 ## Which file do I need?
 
 | File | For |
 | --- | --- |
-| [Nava-Android-1.2.0-arm64-v8a.apk](https://github.com/basiliemami1-art/nava-player/releases/download/android-v1.2.0/Nava-Android-1.2.0-arm64-v8a.apk) | **Recommended: ARM64.** Nearly every phone and tablet sold since 2017 |
-| [Nava-Android-1.2.0-armeabi-v7a.apk](https://github.com/basiliemami1-art/nava-player/releases/download/android-v1.2.0/Nava-Android-1.2.0-armeabi-v7a.apk) | ARMv7: older 32-bit phones, if the first file says "App not installed" |
-| [Nava-Android-1.2.0-x86_64.apk](https://github.com/basiliemami1-art/nava-player/releases/download/android-v1.2.0/Nava-Android-1.2.0-x86_64.apk) | Emulators and some Chromebooks |
+| [Nava-Android-1.2.1-arm64-v8a.apk](https://github.com/basiliemami1-art/nava-player/releases/download/android-v1.2.1/Nava-Android-1.2.1-arm64-v8a.apk) | **Recommended: ARM64.** Nearly every phone and tablet sold since 2017 |
+| [Nava-Android-1.2.1-armeabi-v7a.apk](https://github.com/basiliemami1-art/nava-player/releases/download/android-v1.2.1/Nava-Android-1.2.1-armeabi-v7a.apk) | ARMv7: older 32-bit phones, if the first file says "App not installed" |
+| [Nava-Android-1.2.1-x86_64.apk](https://github.com/basiliemami1-art/nava-player/releases/download/android-v1.2.1/Nava-Android-1.2.1-x86_64.apk) | Emulators and some Chromebooks |
 
 ## Install
 
@@ -45,7 +45,7 @@ Download the newer file and open it: your history, settings and lists stay. Ever
 
 ### Subtitles in your language
 
-- **Live translation** into 20 languages, line by line and ahead of the picture. Google needs no key; Gemini reads more naturally with your own free key.
+- **Live translation** into 20 languages, line by line and ahead of the picture. Google needs no key; Gemini reads more naturally with your own free key: Helium first, and Gemini 3.8 Flash when its free allowance is used up.
 - **Two languages at once**, with the original under the translation. Tap a word to see its meaning.
 - **The whole script** below the picture. Tap a line to jump there, search it, or share both languages as a file.
 - **Voice-over**: the translation is read aloud while the film's own sound steps back. Which voice you hear [depends on the phone](#good-to-know).
@@ -97,7 +97,7 @@ The film lights the page. Its colours fall through a lattice of stars and crosse
 
 ## What leaves your phone
 
-Nava has no server and collects nothing. These things are sent only if you turn them on or ask for them:
+Nava has no server and collects nothing ([privacy policy](https://basiliemami1-art.github.io/nava-player/privacy/)). These things are sent only if you turn them on or ask for them:
 
 | When you use | What is sent, and to whom |
 | --- | --- |
@@ -120,10 +120,10 @@ Nava has no server and collects nothing. These things are sent only if you turn 
 
 ## Check your download
 
-The SHA-256 of every file is in [SHA256SUMS.txt](https://github.com/basiliemami1-art/nava-player/releases/download/android-v1.2.0/SHA256SUMS.txt) and beside each file on the [release page](https://github.com/basiliemami1-art/nava-player/releases/tag/android-v1.2.0). In PowerShell:
+The SHA-256 of every file is in [SHA256SUMS.txt](https://github.com/basiliemami1-art/nava-player/releases/download/android-v1.2.1/SHA256SUMS.txt) and beside each file on the [release page](https://github.com/basiliemami1-art/nava-player/releases/tag/android-v1.2.1). In PowerShell:
 
 ```powershell
-Get-FileHash .\Nava-Android-1.2.0-arm64-v8a.apk -Algorithm SHA256
+Get-FileHash .\Nava-Android-1.2.1-arm64-v8a.apk -Algorithm SHA256
 ```
 
 All versions are signed with one certificate, `CN=Nava Player, O=Nava Player`. Its SHA-256 fingerprint is:

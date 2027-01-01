@@ -10,6 +10,7 @@ using System.Windows.Input;
 using System.Windows.Media.Imaging;
 using Microsoft.Web.WebView2.Core;
 using NavaPlayer.Services;
+using NavaPlayer.Translation;
 
 namespace NavaPlayer.Views;
 
@@ -192,9 +193,10 @@ public partial class YouTubePage : UserControl
             ["engine"] = engine,
             ["fastStart"] = engine == "gemini" && s.TranslateEngine == "instant",
             ["geminiApiKey"] = engine == "gemini" && s.TranslateEnabled && s.YouTubeExtensionEnabled && TargetLanguage.IsFa ? s.GeminiApiKey : "",
-            ["geminiModel"] = NavaPlayer.Translation.GeminiTranslator.Model,
+            ["geminiModel"] = TextEngine.HeliumLeads ? ModelCatalog.Helium : ModelCatalog.Gemini,
+            ["geminiBackup"] = TextEngine.HeliumLeads ? ModelCatalog.Gemini : "",
             ["geminiThinking"] = s.GeminiThinking,
-            ["geminiFallback"] = false,
+            ["geminiFallback"] = TextEngine.HeliumLeads,
             ["fontSize"] = Math.Round(s.PersianFontSize * 0.78),
             ["showBackground"] = s.PersianBackground,
             ["subtitleLines"] = s.PersianLines,

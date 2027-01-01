@@ -27,6 +27,7 @@ public partial class SettingsPage : UserControl
     public void Initialize(MainWindow window)
     {
         _window = window;
+        NavaPlayer.Speech.SpeechPacks.Changed += () => Dispatcher.BeginInvoke(ShowPacks);
         AboutLogo.Content = new LogoMark();
         VersionText.Text = "Nava Player " + AppUpdate.Current;
         BuildSkinGallery();
@@ -58,9 +59,9 @@ public partial class SettingsPage : UserControl
         if (GroqKeyBox.Password != s.GroqApiKey) GroqKeyBox.Password = s.GroqApiKey;
         ThinkLow.IsChecked = s.GeminiThinking != "medium";
         ThinkMedium.IsChecked = s.GeminiThinking == "medium";
-        HydrogenOff.IsChecked = s.HydrogenMode == "off";
-        HydrogenAssist.IsChecked = s.HydrogenMode is not ("off" or "main");
-        HydrogenMain.IsChecked = s.HydrogenMode == "main";
+        HeliumOff.IsChecked = s.HeliumMode == "off";
+        HeliumAssist.IsChecked = s.HeliumMode == "assist";
+        HeliumMain.IsChecked = s.HeliumMode is not ("off" or "assist");
         StyleAuto.IsChecked = s.TranslationStyle is not ("formal" or "casual");
         StyleFormal.IsChecked = s.TranslationStyle == "formal";
         StyleCasual.IsChecked = s.TranslationStyle == "casual";
@@ -74,7 +75,7 @@ public partial class SettingsPage : UserControl
         HwBox.IsChecked = s.HwDec != "no";
         AiBox.IsChecked = s.AiUpscale;
         AiBox.IsEnabled = _window.Vm.VsrSupported;
-        if (!_window.Vm.VsrSupported) AiHint.Text = L.T("کارت گرافیک این سیستم پشتیبانی نمی‌کند — به NVIDIA RTX یا Intel Arc/Iris Xe نیاز است.", "This PC's graphics card doesn't support it — it needs an NVIDIA RTX or Intel Arc/Iris Xe GPU.");
+        if (!_window.Vm.VsrSupported) AiHint.Text = L.T("کارت گرافیک این سیستم پشتیبانی نمی‌کند — به NVIDIA RTX یا Intel Arc/Iris Xe نیاز است. تصویر با روش خود نوا بزرگ می‌شود.", "This PC's graphics card doesn't support it — it needs an NVIDIA RTX or Intel Arc/Iris Xe GPU. Nava enlarges the picture its own way.");
         SmoothBox.IsChecked = s.SmoothMotion;
         PicAuto.IsChecked = s.PictureQuality is not ("eco" or "high");
         PicEco.IsChecked = s.PictureQuality == "eco";
@@ -107,6 +108,12 @@ public partial class SettingsPage : UserControl
         SubLangBox.Text = s.SubtitleLanguages;
         AutoSubsBox.IsChecked = s.AutoLoadExternalSubtitles;
         OnlineSubsBox.IsChecked = s.OnlineSubtitles;
+        HearLocal.IsChecked = s.SpeechEngine == "local";
+        HearOnline.IsChecked = s.SpeechEngine == "online";
+        HearAuto.IsChecked = s.SpeechEngine is not ("local" or "online");
+        ShowPacks();
+        OnlineLyricsBox.IsChecked = s.OnlineLyrics;
+        TranslateLyricsBox.IsChecked = s.TranslateLyrics;
         AutoSyncBox.IsChecked = s.AutoSyncSubtitles;
         if (SubdlBox.Password != s.SubdlApiKey) SubdlBox.Password = s.SubdlApiKey;
         if (SubSourceBox.Password != s.SubSourceApiKey) SubSourceBox.Password = s.SubSourceApiKey;
@@ -127,8 +134,10 @@ public partial class SettingsPage : UserControl
         ProxyCustom.IsChecked = s.ProxyMode == "custom";
         ProxyBox.Text = s.ProxyUrl;
         ProxyBox.Visibility = s.ProxyMode == "custom" ? Visibility.Visible : Visibility.Collapsed;
+        DomesticBox.IsChecked = s.BypassDomesticProxy;
+        DomesticRow.Visibility = s.ProxyMode == "none" ? Visibility.Collapsed : Visibility.Visible;
         var sys = Net.SystemProxy();
-        ProxyHint.Text = sys != null ? L.T("پراکسی ویندوز: ", "Windows proxy: ") + sys : L.T("ویندوز پراکسی فعالی ندارد (اتصال مستقیم یا VPN سراسری)", "Windows has no active proxy (direct connection or system-wide VPN)");
+        ProxyHint.Text = Net.SystemUsesScript ? L.T("ویندوز پراکسی را با یک اسکریپت تعیین می‌کند", "Windows chooses the proxy with a script") : sys != null ? L.T("پراکسی ویندوز: ", "Windows proxy: ") + sys : L.T("ویندوز پراکسی فعالی ندارد (اتصال مستقیم یا VPN سراسری)", "Windows has no active proxy (direct connection or system-wide VPN)");
         AutoUpdateBox.IsChecked = s.AutoUpdateYtDlp;
 
         _loading = false;
@@ -383,9 +392,9 @@ public partial class SettingsPage : UserControl
         var s = SettingsService.Current;
         s.TranslateEnabled = AutoTranslateBox.IsChecked == true;
         s.GeminiThinking = ThinkMedium.IsChecked == true ? "medium" : "low";
-        var hydrogen = HydrogenOff.IsChecked == true ? "off" : HydrogenMain.IsChecked == true ? "main" : "assist";
-        if (hydrogen != s.HydrogenMode) TextEngine.Hydrogen.BlockedUntil = default; // a changed choice gets its chance at once
-        s.HydrogenMode = hydrogen;
+        var helium = HeliumOff.IsChecked == true ? "off" : HeliumAssist.IsChecked == true ? "assist" : "main";
+        if (helium != s.HeliumMode) TextEngine.Helium.BlockedUntil = default; // a changed choice gets its chance at once
+        s.HeliumMode = helium;
         s.TranslationStyle = StyleFormal.IsChecked == true ? "formal" : StyleCasual.IsChecked == true ? "casual" : "auto";
         s.PersianBackground = BgBox.IsChecked == true;
         s.Bilingual = BilingualBox.IsChecked == true;
@@ -437,7 +446,8 @@ public partial class SettingsPage : UserControl
         key = key.Trim();
         if (key == SettingsService.Current.GeminiApiKey) return;
         SettingsService.Current.GeminiApiKey = key;
-        SettingsService.Current.GeminiModelsChecked = default; // another key may be offered other models
+        ModelCatalog.KeyChanged();
+        TextEngine.Helium.BlockedUntil = default; // the old key's quota
         SettingsService.Save();
         KeyStatus.Visibility = Visibility.Collapsed;
     }
@@ -465,9 +475,9 @@ public partial class SettingsPage : UserControl
         EnginesStatus.Text = L.T("در حال آزمایش…", "Testing…");
         var lines = new List<string>();
         bool anyFailed = false;
-        foreach (var engine in new[] { TextEngine.Hydrogen, TextEngine.Gemma, TextEngine.Groq, TextEngine.Cerebras })
+        foreach (var engine in new[] { TextEngine.Helium, TextEngine.Gemma, TextEngine.Groq, TextEngine.Cerebras })
         {
-            if (engine == TextEngine.Hydrogen && SettingsService.Current.HydrogenMode == "off") { lines.Add(L.T($"{engine.Label}: خاموش", $"{engine.Label}: off")); continue; }
+            if (engine == TextEngine.Helium && SettingsService.Current.HeliumMode == "off") { lines.Add(L.T($"{engine.Label}: خاموش", $"{engine.Label}: off")); continue; }
             if (!engine.HasKey) { lines.Add(L.T($"{engine.Label}: کلید ندارد", $"{engine.Label}: no key")); continue; }
             using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
             try
@@ -531,9 +541,9 @@ public partial class SettingsPage : UserControl
         KeyStatus.Text = L.T("در حال آزمایش با Gemini…", "Testing with Gemini…");
         try
         {
-            var fa = await GeminiTranslator.TestKeyAsync(cts.Token);
+            var (fa, model, note) = await GeminiTranslator.TestKeyAsync(cts.Token);
             KeyStatus.Foreground = (Brush)FindResource("Success");
-            KeyStatus.Text = L.T("✓ کلید کار می‌کند (", "✓ The key works (") + GeminiTranslator.Model + L.T(") — نمونهٔ ترجمه: «", ") — sample translation: “") + fa + L.T("»", "”");
+            KeyStatus.Text = L.T("✓ کلید کار می‌کند (", "✓ The key works (") + model + L.T(") — نمونهٔ ترجمه: «", ") — sample translation: “") + fa + L.T("»", "”") + (note == null ? "" : "\n" + note);
             _window.Vm.RestartPersian();
         }
         catch (Exception ex)
@@ -688,6 +698,59 @@ public partial class SettingsPage : UserControl
         SettingsService.Save();
     }
 
+    private void OnHearChanged(object sender, RoutedEventArgs e)
+    {
+        if (_loading) return;
+        SettingsService.Current.SpeechEngine = HearLocal.IsChecked == true ? "local" : HearOnline.IsChecked == true ? "online" : "auto";
+        SettingsService.Save();
+        ShowPacks();
+    }
+
+    private void OnAddPack(object sender, RoutedEventArgs e) => _window.OpenSpeechPack();
+
+    /// <summary>The language packs on this computer, each with its size and a way to remove it.</summary>
+    private void ShowPacks()
+    {
+        HearHint.Text = SettingsService.Current.SpeechEngine switch
+        {
+            "local" => L.T("صدا از این کامپیوتر بیرون نمی‌رود؛ فقط متن برای ترجمه می‌رود.", "The sound never leaves this computer; only the text goes to the translator."),
+            "online" => L.T("صدا به Groq (Whisper) یا Gemini فرستاده می‌شود و کلید رایگان آن‌ها لازم است؛ برای کانال زنده نیست.", "The sound is sent to Groq (Whisper) or Gemini, with your free key for them; not for live channels."),
+            _ => L.T("اگر کلید Groq یا Gemini وارد کرده باشید، صدای فیلم به آن‌ها فرستاده می‌شود؛ وگرنه همین کامپیوتر گوش می‌دهد. کانال زنده همیشه روی همین کامپیوتر.", "With a Groq or Gemini key, a film's sound is sent there; otherwise this computer listens. Live channels are always heard on this computer."),
+        };
+        PackList.Children.Clear();
+        AddPackButton.Visibility = NavaPlayer.Speech.SpeechEngine.Available ? Visibility.Visible : Visibility.Collapsed;
+        foreach (var pack in NavaPlayer.Speech.SpeechPacks.Installed)
+        {
+            var row = new Grid { Margin = new Thickness(0, 4, 0, 4) };
+            row.ColumnDefinitions.Add(new ColumnDefinition());
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            string names = NavaPlayer.Speech.SpeechPacks.LanguagesOf(pack);
+            row.Children.Add(new TextBlock
+            {
+                Text = names + L.T("، ", ", ") + Fa.Num(Math.Round(new System.IO.FileInfo(NavaPlayer.Speech.SpeechPacks.FileOf(pack)).Length / 1e6)) + L.T(" مگابایت", " MB"),
+                TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 12, 0),
+            });
+            var remove = ToolWindow.Button(L.T("حذف", "Remove"), () =>
+            {
+                try { NavaPlayer.Speech.SpeechPacks.Remove(pack); }
+                catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException) { _window.ShowToast(Controls.Glyphs.Warning, L.T("بستهٔ زبان حذف نشد: ", "The language pack could not be removed: ") + ex.Message, true); }
+            });
+            remove.Margin = default;
+            System.Windows.Automation.AutomationProperties.SetName(remove, L.T("حذف ", "Remove ") + names);
+            Grid.SetColumn(remove, 1);
+            row.Children.Add(remove);
+            PackList.Children.Add(row);
+        }
+    }
+
+    private void OnLyricsChanged(object sender, RoutedEventArgs e)
+    {
+        if (_loading) return;
+        var s = SettingsService.Current;
+        if (s.OnlineLyrics != (OnlineLyricsBox.IsChecked == true)) _window.Vm.SetOnlineLyrics(OnlineLyricsBox.IsChecked == true);
+        if (s.TranslateLyrics != (TranslateLyricsBox.IsChecked == true)) _window.Vm.SetTranslateLyrics(TranslateLyricsBox.IsChecked == true);
+    }
+
     private void OnSubdlChanged(object sender, RoutedEventArgs e)
     {
         if (_loading) return;
@@ -830,7 +893,9 @@ public partial class SettingsPage : UserControl
         if (_loading) return;
         var s = SettingsService.Current;
         s.ProxyMode = ProxyNone.IsChecked == true ? "none" : ProxyCustom.IsChecked == true ? "custom" : "system";
+        s.BypassDomesticProxy = DomesticBox.IsChecked == true;
         ProxyBox.Visibility = s.ProxyMode == "custom" ? Visibility.Visible : Visibility.Collapsed;
+        DomesticRow.Visibility = s.ProxyMode == "none" ? Visibility.Collapsed : Visibility.Visible;
         SettingsService.Save();
     }
 

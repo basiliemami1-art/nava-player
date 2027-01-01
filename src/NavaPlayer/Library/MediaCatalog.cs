@@ -111,28 +111,48 @@ public static class MediaCatalog
         return PlayerViewModel.MediaExtensions.Contains(ext) && ext.ToLowerInvariant() is not (".m3u" or ".m3u8" or ".pls");
     }
 
+    private static int _watchRound;
+
     private static void ConfigureWatchers()
     {
-        foreach (var watcher in Watchers) watcher.Dispose(); Watchers.Clear();
+        int round;
+        lock (Watchers) { round = ++_watchRound; DropWatchers(); }
         foreach (var folder in SettingsService.Current.MediaFolders.Distinct(StringComparer.OrdinalIgnoreCase))
         {
-            try
-            {
-                if (!Directory.Exists(folder)) continue;
-                var w = new FileSystemWatcher(folder)
-                {
-                    IncludeSubdirectories = true, InternalBufferSize = 64 * 1024,
-                    NotifyFilter = NotifyFilters.FileName | NotifyFilters.DirectoryName | NotifyFilters.LastWrite | NotifyFilters.Size,
-                };
-                w.Created += (_, e) => Note(e.FullPath, Directory.Exists(e.FullPath));
-                w.Deleted += (_, e) => Note(e.FullPath, false);
-                w.Changed += (_, e) => { if (IsMedia(e.FullPath)) Note(e.FullPath, false); };
-                w.Renamed += (_, e) => { bool dir = Directory.Exists(e.FullPath); Note(e.OldFullPath, dir); Note(e.FullPath, dir); };
-                w.Error += (_, e) => { Log.Info("catalog watch: " + e.GetException().Message + "; full scan"); Note(null, true); };
-                w.EnableRaisingEvents = true; Watchers.Add(w);
-            }
-            catch (Exception ex) { Log.Info("catalog watch: " + ex.Message); }
+            // a folder on another computer: with that computer off, Windows takes half a minute to say so, and this runs before the window is shown
+            if (FileProbe.NetworkPlace(folder) == null) Watch(folder, round);
+            else _ = Task.Factory.StartNew(() => Watch(folder, round), CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
         }
+    }
+
+    private static void DropWatchers()
+    {
+        foreach (var watcher in Watchers) watcher.Dispose();
+        Watchers.Clear();
+    }
+
+    private static void Watch(string folder, int round)
+    {
+        FileSystemWatcher? w = null;
+        try
+        {
+            if (!Directory.Exists(folder)) return;
+            w = new FileSystemWatcher(folder)
+            {
+                IncludeSubdirectories = true, InternalBufferSize = 64 * 1024,
+                NotifyFilter = NotifyFilters.FileName | NotifyFilters.DirectoryName | NotifyFilters.LastWrite | NotifyFilters.Size,
+            };
+            w.Created += (_, e) => Note(e.FullPath, Directory.Exists(e.FullPath));
+            w.Deleted += (_, e) => Note(e.FullPath, false);
+            w.Changed += (_, e) => { if (IsMedia(e.FullPath)) Note(e.FullPath, false); };
+            w.Renamed += (_, e) => { bool dir = Directory.Exists(e.FullPath); Note(e.OldFullPath, dir); Note(e.FullPath, dir); };
+            w.Error += (_, e) => { Log.Info("catalog watch: " + e.GetException().Message + "; full scan"); Note(null, true); };
+            w.EnableRaisingEvents = true;
+            lock (Watchers)
+                if (round == _watchRound && !_stopping) { Watchers.Add(w); w = null; }
+        }
+        catch (Exception ex) { Log.Info("catalog watch: " + ex.Message); }
+        finally { w?.Dispose(); } // the folders were changed meanwhile, or it could not be watched
     }
 
     /// <summary>A watcher saw <paramref name="path"/> change (null with <paramref name="full"/>: start over).</summary>
@@ -383,6 +403,14 @@ public static class MediaCatalog
         return entry;
     }
 
+    /// <summary>One file from outside the library's folders (a song in a play list), without adding it to the library.</summary>
+    internal static CatalogEntry Describe(string path)
+    {
+        try { if (new FileInfo(path) is { Exists: true } info) return Index(path, info); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException) { Log.Info("describe: " + ex.GetType().Name); }
+        return new CatalogEntry { Path = path, Title = System.IO.Path.GetFileNameWithoutExtension(path), Audio = true, Missing = true };
+    }
+
     private static (List<CatalogEntry>, List<(string, string)>) Scan(string[] roots, Dictionary<string, CatalogEntry> old, CancellationToken ct)
     {
         var result = new Dictionary<string, CatalogEntry>(StringComparer.OrdinalIgnoreCase);
@@ -459,6 +487,6 @@ public static class MediaCatalog
     }
     public static void Shutdown()
     {
-        _stopping = true; _scan?.Cancel(); _debounce?.Stop(); foreach (var w in Watchers) w.Dispose(); Watchers.Clear();
+        _stopping = true; _scan?.Cancel(); _debounce?.Stop(); lock (Watchers) DropWatchers();
     }
 }

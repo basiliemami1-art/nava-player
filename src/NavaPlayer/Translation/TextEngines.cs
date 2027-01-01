@@ -7,16 +7,15 @@ using NavaPlayer.Services;
 namespace NavaPlayer.Translation;
 
 /// <summary>
-/// The engines that write natural Persian, tried in order: Gemini Flash, then Gemma (the same Google key, a
-/// quota of its own about a hundred times larger), then Groq (a free key of its own), then Gemini Hydrogen
-/// (the same Google key, a quota of its own) and Cerebras (paid credit only since 2026). Hydrogen can also
-/// go first (the HydrogenMode setting). When one runs out for the day or refuses, the next one carries on;
-/// Google's machine translation only comes in when none is left. Nothing runs on this computer: each is a
-/// web request.
+/// The engines that write natural Persian, tried in order: Gemini Helium, then Gemini Flash and Gemma (the same
+/// Google key, each with a quota of its own; Gemma's is about a hundred times larger), then Groq (a free key of
+/// its own) and Cerebras (paid credit only since 2026). Helium can also be a mere helper (the HeliumMode
+/// setting). When one runs out for the day or refuses, the next one carries on; Google's machine translation
+/// only comes in when none is left. Nothing runs on this computer: each is a web request.
 /// </summary>
 public abstract class TextEngine
 {
-    /// <summary>"hydrogen", "gemini", "gemma", "groq", "cerebras".</summary>
+    /// <summary>"helium", "gemini", "gemma", "groq", "cerebras".</summary>
     public abstract string Id { get; }
     /// <summary>Shown in the status line ("ترجمه با Gemma…").</summary>
     public abstract string Label { get; }
@@ -46,7 +45,7 @@ public abstract class TextEngine
 
     // ------------------------------------------------------------------ the chain
 
-    public static readonly TextEngine Hydrogen = new HydrogenEngine();
+    public static readonly TextEngine Helium = new HeliumEngine();
     public static readonly TextEngine Gemini = new GeminiEngine();
     public static readonly TextEngine Gemma = new GemmaEngine();
     // Cerebras: no free allowance since mid-2026 (a one-time trial credit, then pay as you go): last in the chain
@@ -59,20 +58,23 @@ public abstract class TextEngine
         new[] { "gpt-oss-120b", "qwen3.8", "kimi-k2-instruct", "llama-4-maverick", "qwen3", "llama-3.3-70b", "gpt-oss-20b" });
 
     /// <summary>Every engine, whether or not the chain uses it now (tests, the settings page).</summary>
-    public static IReadOnlyList<TextEngine> All { get; } = new[] { Hydrogen, Gemini, Gemma, Groq, Cerebras };
+    public static IReadOnlyList<TextEngine> All { get; } = new[] { Helium, Gemini, Gemma, Groq, Cerebras };
 
-    private static readonly TextEngine[] HydrogenFirst = { Hydrogen, Gemini, Gemma, Groq, Cerebras };
-    private static readonly TextEngine[] HydrogenLate = { Gemini, Gemma, Groq, Hydrogen, Cerebras };
-    private static readonly TextEngine[] NoHydrogen = { Gemini, Gemma, Groq, Cerebras };
+    private static readonly TextEngine[] HeliumFirst = { Helium, Gemini, Gemma, Groq, Cerebras };
+    private static readonly TextEngine[] HeliumLate = { Gemini, Gemma, Groq, Helium, Cerebras };
+    private static readonly TextEngine[] NoHelium = { Gemini, Gemma, Groq, Cerebras };
 
-    /// <summary>The order the engines are tried in now (Hydrogen's place follows the setting).</summary>
-    public static IReadOnlyList<TextEngine> Chain => ChainFor(SettingsService.Current.HydrogenMode);
+    /// <summary>The order the engines are tried in now (Helium's place follows the setting).</summary>
+    public static IReadOnlyList<TextEngine> Chain => ChainFor(SettingsService.Current.HeliumMode);
 
-    internal static IReadOnlyList<TextEngine> ChainFor(string? hydrogenMode) => hydrogenMode switch
+    /// <summary>Helium writes every line (Flash carries on when its quota is used up).</summary>
+    public static bool HeliumLeads => Chain[0] == Helium;
+
+    internal static IReadOnlyList<TextEngine> ChainFor(string? heliumMode) => heliumMode switch
     {
-        "main" => HydrogenFirst,
-        "off" => NoHydrogen,
-        _ => HydrogenLate,
+        "assist" => HeliumLate,
+        "off" => NoHelium,
+        _ => HeliumFirst,
     };
 
     internal static string? TestBase(string variable) =>
@@ -193,23 +195,25 @@ internal sealed class GeminiEngine : TextEngine
 }
 
 /// <summary>
-/// Gemini Hydrogen on the same key and transport as Flash. Google does not publish its free daily quota, so by
-/// default it does the work that steers a whole video (the glossary), the lines another engine left out, and
-/// stands in when the others are used up; a used-up quota rests only this engine until Pacific midnight.
+/// Gemini Helium on the same key and transport as Flash: it writes every line, or (as a helper) the glossary that
+/// steers a whole video and the lines another engine left out. Google does not publish its free daily quota;
+/// a used-up one rests only this engine until Pacific midnight, and a full minute hands over at once.
 /// </summary>
-internal sealed class HydrogenEngine : TextEngine
+internal sealed class HeliumEngine : TextEngine
 {
-    public override string Id => "hydrogen";
-    public override string Label => ModelCatalog.HydrogenLabel;
-    public override bool HasKey => SettingsService.Current.HydrogenMode != "off" && SettingsService.Current.GeminiApiKey.Trim().Length > 0;
+    public override string Id => "helium";
+    public override string Label => ModelCatalog.HeliumLabel;
+    public override bool HasKey => SettingsService.Current.HeliumMode != "off" && SettingsService.Current.GeminiApiKey.Trim().Length > 0;
     public override int MaxBatch => 64; // fewer, larger requests: the quota counts requests
     public override Task<JsonNode?> CallAsync(string system, string user, JsonObject schema, CancellationToken ct) =>
-        GeminiTranslator.CallHydrogenAsync(system, user, schema, ct);
+        GeminiTranslator.CallHeliumAsync(system, user, schema, ct);
     public override void Rest(GeminiException ex)
     {
+        bool wasReady = Ready;
         base.Rest(ex);
+        if (wasReady && ex.Kind == GeminiErrorKind.QuotaExhausted && HeliumLeads) GeminiTranslator.TellQuotaOut(Label);
         // not offered to this key or region, or retired: ask again much later
-        if (ex.Kind == GeminiErrorKind.Unavailable) BlockedUntil = DateTime.UtcNow + TimeSpan.FromHours(12);
+        if (ex.Kind == GeminiErrorKind.Unavailable) BlockedUntil = DateTime.UtcNow + (ex.RetryAfter ?? TimeSpan.FromHours(12));
     }
 }
 

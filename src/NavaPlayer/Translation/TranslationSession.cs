@@ -150,7 +150,7 @@ public sealed partial class TranslationSession : IDisposable
         _geminiCacheFile = _googleCacheFile = "";
     }
 
-    private readonly string _sourceLang;
+    private string _sourceLang;
 
     public void Start(double position)
     {
@@ -373,6 +373,53 @@ public sealed partial class TranslationSession : IDisposable
 
     /// <summary>Speech subtitles: what is being made (the status chip and the panel show it).</summary>
     public void SetSpeechStatus(string text, bool error = false) => SetStatus(text, 1, error);
+
+    /// <summary>A live session whose lines are written down from the sound (<see cref="AddHeard"/>).</summary>
+    public bool Hears { get; init; }
+    private string? _heardLanguage;
+
+    /// <summary>The language that is spoken now (null: not known yet).</summary>
+    public void HeardIn(string? language)
+    {
+        _heardLanguage = language;
+        _sourceLang = NormalizeLang(language);
+        _ctx.SourceLangName = GeminiTranslator.LangName(language);
+        StatusIsError = false;
+        ReportProgress();
+    }
+
+    /// <summary>Sentences written down from the sound. Speech that is in the viewer's language already is shown as it is.</summary>
+    public void AddHeard(IReadOnlyList<Speech.SpokenLine> lines)
+    {
+        bool own = TargetLanguage.Matches(_heardLanguage);
+        lock (_gate)
+        {
+            foreach (var l in lines)
+            {
+                int at = _units.Count;
+                while (at > 0 && _units[at - 1].Start > l.Start) at--;
+                // heard a second time (after a jump back): the line that is there stays
+                double there = 0;
+                for (int k = Math.Max(0, at - 2); k < Math.Min(_units.Count, at + 2); k++)
+                    there += Math.Max(0, Math.Min(_units[k].End, l.End) - Math.Max(_units[k].Start, l.Start));
+                if (there > 0.5 * (l.End - l.Start)) continue;
+                _units.Insert(at, new TranslationUnit
+                {
+                    Start = l.Start,
+                    End = l.End,
+                    Source = l.Text,
+                    Fa = own ? TargetLanguage.Normalize(l.Text, Target) : null,
+                    GoogleTried = own,
+                    Engine = own ? "speech" : null,
+                    ChangedAt = Environment.TickCount64 - LiveSettleMs, // complete: translated at once
+                });
+            }
+            if (_units.Count > LiveMaxUnits) _units.RemoveRange(0, LiveMaxUnits / 4);
+            for (int k = 0; k < _units.Count; k++) _units[k].Index = k;
+        }
+        _wake.Release();
+        if (own) ReportProgress();
+    }
 
     /// <summary>Live: a subtitle line seen ahead of playback (times on the subtitle clock; end null while unknown).</summary>
     public void AddLive(double start, double? end, string text)
@@ -667,7 +714,7 @@ public sealed partial class TranslationSession : IDisposable
         }
     }
 
-    private static string NormalizeLang(string? l)
+    internal static string NormalizeLang(string? l)
     {
         if (string.IsNullOrWhiteSpace(l)) return "auto";
         if (TargetLanguage.FromTag(l) is { } known) return known.Code;

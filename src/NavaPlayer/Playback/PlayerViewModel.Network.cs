@@ -279,7 +279,8 @@ public sealed partial class PlayerViewModel
     /// <summary>An address on this computer that serves the link over several connections, or null to open the link itself.</summary>
     private async Task<string?> OpenParallel(PlaylistItem item, string target, CancellationToken stop)
     {
-        if (item is not { Kind: MediaKind.Url, Channel: null, Resolved: null } || !Uri.TryCreate(target, UriKind.Absolute, out var address) ||
+        if (item is not { Kind: MediaKind.Url, Channel: null, Resolved: null } || item.Headers is { Count: > 0 } ||
+            !Uri.TryCreate(target, UriKind.Absolute, out var address) ||
             IsPlaylistFile(address) || !_slowHosts.Contains(address.Authority)) return null;
         _paceTried = item;
         var download = await ParallelDownload.Open(address, stop);

@@ -89,6 +89,7 @@ PackageLocale: en-US
 Publisher: Nava
 PublisherUrl: https://github.com/basiliemami1-art
 PublisherSupportUrl: $repo/issues
+PrivacyUrl: https://basiliemami1-art.github.io/nava-player/privacy/
 PackageName: Nava Player
 PackageUrl: $repo
 License: GPL-3.0

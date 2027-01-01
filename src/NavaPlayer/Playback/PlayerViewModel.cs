@@ -267,7 +267,9 @@ public sealed partial class PlayerViewModel : ObservableObject, IDisposable
         WatchTrueHdrLog(text);
         if (!_driverRefusedVsr && _vsrFactor > 0 &&
             (text.StartsWith("Failed to enable NVIDIA RTX Super Resolution", StringComparison.Ordinal) ||
-             text.StartsWith("Failed to enable Intel Video Super Resolution", StringComparison.Ordinal)))
+             text.StartsWith("Failed to enable Intel Video Super Resolution", StringComparison.Ordinal) ||
+             text.StartsWith("Failed to enable AMD", StringComparison.Ordinal) ||
+             text.StartsWith("Failed to create video processor", StringComparison.Ordinal)))
         {
             _driverRefusedVsr = true;
             ScheduleVsr();
@@ -311,6 +313,7 @@ public sealed partial class PlayerViewModel : ObservableObject, IDisposable
                         if (IsChannelMode) UpdateTimeShift();
                     }
                     OnTimeForPersian(t, jumped);
+                    UpdateLyricsForTime(t);
                     if (AiDubOn) _dubber?.OnTime(DubClock(t));
                     CheckSkipSegments(t);
                     CheckSkipIntro(t);
@@ -321,6 +324,7 @@ public sealed partial class PlayerViewModel : ObservableObject, IDisposable
             case "duration":
                 Duration = v as double? ?? 0;
                 if (_current != null && Duration > 0) _current.Duration = Duration;
+                OnPropertyChanged(nameof(CanBookmark));
                 break;
             case "volume":
                 if (v is double vol) Volume = vol;
@@ -344,6 +348,7 @@ public sealed partial class PlayerViewModel : ObservableObject, IDisposable
             case "track-list":
                 ParseTracks(v as string);
                 OnTracksForLiveCaptions();
+                RefreshCanHear();
                 UpdatePassthrough();
                 break;
             case "chapter-list":
@@ -424,15 +429,18 @@ public sealed partial class PlayerViewModel : ObservableObject, IDisposable
 
             case "ab-loop-a":
                 AbLoopA = v as double?;
+                OnPropertyChanged(nameof(HasAbRange));
                 break;
             case "ab-loop-b":
                 AbLoopB = v as double?;
+                OnPropertyChanged(nameof(HasAbRange));
                 break;
             case "audio-device-list":
                 OnAudioDevicesChanged(v as string);
                 break;
             case "vid":
                 IsAudioOnly = HasMedia && (v as string is null or "no" or "" || _current is { Kind: MediaKind.File } audioItem && IsAudioFile(audioItem.Source));
+                OnPropertyChanged(nameof(ShowMusicLyricsPanel));
                 break;
             case "video-target-params/gamma":
                 OnTargetGamma(v as string);
@@ -453,7 +461,12 @@ public sealed partial class PlayerViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(RemainingText));
     }
 
-    partial void OnIsLiveChanged(bool value) => OnPropertyChanged(nameof(DurationText));
+    partial void OnIsLiveChanged(bool value)
+    {
+        OnPropertyChanged(nameof(DurationText));
+        OnPropertyChanged(nameof(CanBookmark));
+        OnPropertyChanged(nameof(CanRecordLive));
+    }
 
     partial void OnVolumeChanged(double value)
     {
@@ -476,7 +489,7 @@ public sealed partial class PlayerViewModel : ObservableObject, IDisposable
 
     partial void OnSpeedChanged(double value) => OnPropertyChanged(nameof(SpeedText));
 
-    private void QueueQuotaNotice() => _ui.BeginInvoke(() => { if (!_healthClosed) OnGeminiQuotaExhausted(); });
+    private void QueueQuotaNotice(string model) => _ui.BeginInvoke(() => { if (!_healthClosed) OnGeminiQuotaExhausted(model); });
 
     private void OnFileLoaded()
     {
@@ -499,6 +512,9 @@ public sealed partial class PlayerViewModel : ObservableObject, IDisposable
         var vid = Mpv.GetString("vid");
         IsAudioOnly = vid is null or "no" || _current is { Kind: MediaKind.File } musicItem && IsAudioFile(musicItem.Source);
         UpdateMusicPresentation();
+        LoadBookmarksForCurrent();
+        OnPropertyChanged(nameof(CanRecordLive));
+        OnPropertyChanged(nameof(CanBookmark));
         // The coalesced track-list change may arrive after this event; read it now so
         // subtitle detection (and Persian translation) sees every track.
         ParseTracks(Mpv.GetString("track-list"));
@@ -506,6 +522,7 @@ public sealed partial class PlayerViewModel : ObservableObject, IDisposable
         UpdateSmoothMotionState();
         UpdateTechInfo();
         OnFileLoadedNetwork();
+        ResumeRecording();
         OnFileLoadedAudio();
         UpdatePassthrough(recheck: true);
         ResetUpNext();
@@ -567,6 +584,7 @@ public sealed partial class PlayerViewModel : ObservableObject, IDisposable
             if (_announceReconnected && _current != null && !Recent(_lastHttpAt, 20) && ScheduleReconnect(_current, "reconnect failed")) return;
             _announceReconnected = false;
             IsReconnecting = false;
+            StopLiveRecording();
             var msg = ErrorString(error);
             ErrorText = NetworkErrorText() ?? msg switch
             {
@@ -599,6 +617,7 @@ public sealed partial class PlayerViewModel : ObservableObject, IDisposable
     {
         NoteTvDrop(openFailed: false);
         if (RetryNativeTv() || TryReconnectAtEof()) return;
+        StopLiveRecording();
         IsAtEnd = true;
         SaveProgress(finished: true);
         if (SleepAtEndOfItem()) return;
@@ -729,8 +748,10 @@ public sealed partial class PlayerViewModel : ObservableObject, IDisposable
         if (!HasMedia) { TechInfo = ""; return; }
         var parts = new List<string>();
         if (!IsAudioOnly && VideoCodecName is { Length: > 0 } vc) parts.Add(vc);
-        if (VideoWidth > 0) parts.Add($"{VideoWidth:0}×{VideoHeight:0}");
-        var fps = Mpv.GetDouble("container-fps");
+        // the cover of a song is a picture too, but its size and "frame rate" say nothing about the song
+        if (IsAudioOnly) VideoBadge = "";
+        else if (VideoWidth > 0) parts.Add($"{VideoWidth:0}×{VideoHeight:0}");
+        var fps = IsAudioOnly ? null : Mpv.GetDouble("container-fps");
         if (fps is > 0) parts.Add(fps.Value.ToString("0.##", CultureInfo.InvariantCulture) + " fps");
         if (AudioCodecName is { Length: > 0 } ac) parts.Add(ac);
         if (!string.IsNullOrEmpty(HwdecCurrent) && HwdecCurrent != "no") parts.Add("GPU: " + HwdecCurrent);
@@ -814,6 +835,7 @@ public sealed partial class PlayerViewModel : ObservableObject, IDisposable
     [RelayCommand]
     public void Stop()
     {
+        StopLiveRecording();
         Mpv.BeginSelection();
         _folderOpenCts?.Cancel();
         _queuedSeek = null; _seekDispatch?.Stop();
@@ -833,6 +855,8 @@ public sealed partial class PlayerViewModel : ObservableObject, IDisposable
         Duration = 0;
         ErrorText = "";
         UpNextVisible = false;
+        Bookmarks.Clear();
+        ClearLyrics();
         if (_current != null) _current.IsCurrent = false;
         UpdateKeepAwake();
     }
@@ -974,7 +998,7 @@ public sealed partial class PlayerViewModel : ObservableObject, IDisposable
             _current.AttachedSubtitles.Insert(0, path);
         }
         SelectExternalSubtitle(path);
-        Osd?.Invoke("", L.T("زیرنویس اضافه شد: ", "Subtitles added: ") + Path.GetFileName(path));
+        Osd?.Invoke("", L.T("زیرنویس اضافه شد: ", "Subtitles added: ") + Fa.Ltr(Path.GetFileName(path)));
     }
 
     private void SelectExternalSubtitle(string path)
@@ -1052,15 +1076,15 @@ public sealed partial class PlayerViewModel : ObservableObject, IDisposable
         });
     }
 
-    private bool _awake;
+    private bool _awake, _working;
     private void UpdateKeepAwake()
     {
         bool want = SettingsService.Current.KeepScreenAwake && HasMedia && !IsPaused && !IsAudioOnly;
-        if (want == _awake) return;
+        bool work = want || IsRecording; // the screen may sleep during a recording, the PC may not
+        if (want == _awake && work == _working) return;
         _awake = want;
-        Win32.SetThreadExecutionState(want
-            ? Win32.ES_CONTINUOUS | Win32.ES_DISPLAY_REQUIRED | Win32.ES_SYSTEM_REQUIRED
-            : Win32.ES_CONTINUOUS);
+        _working = work;
+        Win32.SetThreadExecutionState(Win32.ES_CONTINUOUS | (want ? Win32.ES_DISPLAY_REQUIRED : 0) | (work ? Win32.ES_SYSTEM_REQUIRED : 0));
     }
 
     public void Shutdown()

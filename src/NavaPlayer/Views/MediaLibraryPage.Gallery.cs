@@ -71,7 +71,8 @@ public partial class MediaLibraryPage
     /// <summary>An empty library asks for a folder; a search without results offers to clear the filters.</summary>
     private void ShowEmptyState()
     {
-        bool none = _all.Count == 0, scanning = Library.MediaCatalog.IsScanning, nothing = _visible.Count == 0;
+        bool emptyList = _playlist != null && _playlistRows.Count == 0;
+        bool none = _all.Count == 0 && PlaylistFilter.Items.Count <= 1, scanning = Library.MediaCatalog.IsScanning, nothing = _visible.Count == 0;
         EmptyState.Visibility = nothing ? Visibility.Visible : Visibility.Collapsed;
         FilterBar.Visibility = PageActions.Visibility = none ? Visibility.Collapsed : Visibility.Visible;
         ContentGrid.Visibility = nothing ? Visibility.Collapsed : Visibility.Visible;
@@ -82,11 +83,13 @@ public partial class MediaLibraryPage
             none && scanning ? (Glyphs.Refresh, L.T("در حال بررسی پوشه‌ها…", "Looking through your folders…"), L.T("فیلم‌ها و سریال‌ها به‌محض پیدا شدن اینجا می‌آیند.", "Everything shows up here as it is found."), "")
             : none && _music ? (Glyphs.Code(0xE8D6), L.T("موسیقی شما کجاست؟", "Where is your music?"), L.T("پوشهٔ آهنگ‌ها را نشان دهید تا نوا آلبوم‌ها و خوانندگان را مرتب کند. فایل‌ها جابه‌جا نمی‌شوند.", "Point Nava to your music folder and it sorts the albums and artists. Your files stay where they are."), L.T("افزودن پوشه…", "Add folder…"))
             : none ? (Glyphs.Code(0xE8B7), L.T("فیلم‌های شما کجا هستند؟", "Where are your movies?"), L.T("پوشهٔ فیلم‌ها و سریال‌ها را نشان دهید تا نوا پوستر، فصل‌ها و قسمت‌ها را مرتب کند. فایل‌ها جابه‌جا نمی‌شوند.", "Point Nava to your movies folder and it sorts posters, seasons and episodes. Your files stay where they are."), L.T("افزودن پوشه…", "Add folder…"))
+            : emptyList ? (Glyphs.Code(0xE8D6), L.T("این پلی‌لیست هنوز خالی است", "This playlist is still empty"), L.T("روی یک آهنگ یا آلبوم راست‌کلیک کنید و «افزودن به پلی‌لیست» را بزنید.", "Right-click a song or an album and choose “Add to a playlist”."), L.T("نمایش همهٔ آهنگ‌ها", "Show all songs"))
             : (Glyphs.Code(0xE721), L.T("چیزی پیدا نشد", "Nothing matches"), L.T("با این جستجو و فیلترها رسانه‌ای نیست.", "There is nothing under this search and these filters."), L.T("پاک کردن جستجو و فیلترها", "Clear search and filters"));
     }
 
     private void OnEmptyAction(object sender, RoutedEventArgs e)
     {
+        if (_playlist != null && _playlistRows.Count == 0) { Choose(null); return; }
         if (_all.Count == 0) { OnAddFolder(sender, e); return; }
         Query.Text = "";
         OnClearFilters(sender, e);

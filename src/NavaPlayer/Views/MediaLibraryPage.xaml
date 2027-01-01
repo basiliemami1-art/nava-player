@@ -18,6 +18,7 @@
      <Button x:Name="MusicQueue" Content="&#xE8FD;" Style="{StaticResource IconButton}" Background="{DynamicResource Glass}" Width="40" Height="40" Click="OnMusicQueue" Margin="8,0,0,0" Visibility="Collapsed" ToolTip="{l:T 'صف پخش', 'Queue'}"/>
      <Button x:Name="RefreshButton" Content="&#xE72C;" Style="{StaticResource IconButton}" Background="{DynamicResource Glass}" Width="40" Height="40" Click="OnRefresh" Margin="8,0,0,0" ToolTip="{l:T 'بررسی دوبارهٔ پوشه‌ها', 'Rescan the folders'}"/>
      <Button Content="&#xE8B7;" Style="{StaticResource IconButton}" Background="{DynamicResource Glass}" Width="40" Height="40" Click="OnManage" Margin="8,0,0,0" ToolTip="{l:T 'پوشه‌ها و کش', 'Folders and cache'}"/>
+     <Button x:Name="ServersButton" Content="&#xE968;" Style="{StaticResource IconButton}" Background="{DynamicResource Glass}" Width="40" Height="40" Click="OnServers" Margin="8,0,0,0" ToolTip="{l:T 'سرورهای شبکه (Jellyfin و WebDAV)', 'Network servers (Jellyfin and WebDAV)'}"/>
      <Button x:Name="DetailButton" Content="&#xE946;" Style="{StaticResource IconButton}" Background="{DynamicResource Glass}" Width="40" Height="40" Click="OnDetails" Margin="8,0,0,0" Visibility="Collapsed" ToolTip="{l:T 'اطلاعات و قسمت‌ها', 'Info and episodes'}"/>
     </StackPanel>
    </WrapPanel>
@@ -27,6 +28,7 @@
    </StackPanel>
   </DockPanel>
   <WrapPanel x:Name="FilterBar" Grid.Row="1" Margin="0,0,0,10">
+   <ComboBox x:Name="PlaylistFilter" Width="190" SelectionChanged="OnPlaylist" Margin="0,0,8,8" Visibility="Collapsed" AutomationProperties.Name="{l:T 'پلی‌لیست', 'Playlist'}"/>
    <TextBox x:Name="Query" Width="230" MinHeight="36" Tag="{l:T 'نام، فایل، هنرمند یا آلبوم…', 'Name, file, artist or album…'}" TextChanged="OnFilter" Margin="0,0,8,8"/>
    <ComboBox x:Name="KindFilter" Width="110" SelectionChanged="OnFilter" Margin="0,0,8,8"><ComboBoxItem Content="{l:T 'همه', 'All'}"/><ComboBoxItem Content="{l:T 'فیلم', 'Movies'}"/><ComboBoxItem Content="{l:T 'سریال', 'Series'}"/></ComboBox>
    <ComboBox x:Name="WatchFilter" Width="145" SelectionChanged="OnFilter" Margin="0,0,8,8"><ComboBoxItem Content="{l:T 'همهٔ وضعیت‌ها', 'Every state'}"/><ComboBoxItem Content="{l:T 'دیده‌نشده', 'Unwatched'}"/><ComboBoxItem Content="{l:T 'در حال تماشا', 'Watching'}"/><ComboBoxItem Content="{l:T 'دیده‌شده', 'Watched'}"/><ComboBoxItem Content="{l:T 'در دسترس نیست', 'Unavailable'}"/></ComboBox>
@@ -35,6 +37,7 @@
     <ComboBoxItem Content="{l:T 'فهرست', 'List'}"/><ComboBoxItem Content="{l:T 'شبکه‌ای', 'Grid'}"/>
     <ComboBoxItem x:Name="PosterChoice" Content="{l:T 'پوستر', 'Posters'}"/>
    </ComboBox>
+   <Button x:Name="PlaylistButton" Style="{StaticResource SecondaryButton}" Click="OnPlaylistMenu" Padding="10,6" Margin="0,0,8,8" Visibility="Collapsed" Content="{l:T 'پلی‌لیست‌ها…', 'Playlists…'}" />
    <WrapPanel x:Name="ExtraFilters" Visibility="Collapsed">
    <ComboBox x:Name="GenreFilter" Width="125" SelectionChanged="OnFilter" Margin="0,0,8,8" ToolTip="{l:T 'ژانر', 'Genre'}"/>
    <ComboBox x:Name="YearFilter" Width="100" SelectionChanged="OnFilter" Margin="0,0,8,8" ToolTip="{l:T 'سال', 'Year'}"/>
@@ -53,6 +56,8 @@
      BorderThickness="0" GridLinesVisibility="None" HeadersVisibility="Column" RowHeight="48"
      SelectionChanged="OnSelection" MouseDoubleClick="OnPlaySelected">
     <DataGrid.Resources>
+     <!-- a name too long for its column ends in "…"; a Latin one in the Persian interface lost its first letters instead -->
+     <Style x:Key="CellName" TargetType="TextBlock"><Setter Property="Margin" Value="2,0"/><Setter Property="TextTrimming" Value="CharacterEllipsis"/><Setter Property="c:Bidi.Auto" Value="Right"/></Style>
      <Style TargetType="DataGridColumnHeader"><Setter Property="Background" Value="Transparent"/><Setter Property="Foreground" Value="{DynamicResource TextFaint}"/><Setter Property="FontSize" Value="12.5"/><Setter Property="Padding" Value="10,6"/>
       <Setter Property="BorderBrush" Value="{DynamicResource Stroke}"/><Setter Property="BorderThickness" Value="0,0,0,1"/><Setter Property="HorizontalContentAlignment" Value="Left"/>
       <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="DataGridColumnHeader">
@@ -86,14 +91,14 @@
        </DataTemplate>
       </DataGridTemplateColumn.CellTemplate>
      </DataGridTemplateColumn>
-     <DataGridTextColumn Header="{l:T 'عنوان', 'Title'}" Binding="{Binding Title}" Width="2*" MinWidth="160"/>
+     <DataGridTextColumn Header="{l:T 'عنوان', 'Title'}" Binding="{Binding Title}" Width="2*" MinWidth="160" ElementStyle="{StaticResource CellName}"/>
      <DataGridTextColumn x:Name="EpisodeColumn" Header="{l:T 'قسمت', 'Episode'}" Binding="{Binding Episode}" Width="90"/>
-     <DataGridTextColumn x:Name="ArtistColumn" Header="{l:T 'خواننده', 'Artist'}" Binding="{Binding Entry.Artist}" Width="*"/>
-     <DataGridTextColumn x:Name="AlbumColumn" Header="{l:T 'آلبوم', 'Album'}" Binding="{Binding Entry.Album}" Width="*"/>
-     <DataGridTextColumn x:Name="TrackColumn" Header="{l:T 'ترک', 'Track'}" Binding="{Binding Entry.Track}" Width="65"/>
-     <DataGridTextColumn Header="{l:T 'سال', 'Year'}" Binding="{Binding Year}" Width="70"/>
-     <DataGridTextColumn Header="{l:T 'وضعیت', 'State'}" Binding="{Binding State}" Width="120"/>
-     <DataGridTextColumn Header="{l:T 'حجم', 'Size'}" Binding="{Binding Entry.SizeText}" Width="90"/>
+     <DataGridTextColumn x:Name="ArtistColumn" Header="{l:T 'خواننده', 'Artist'}" Binding="{Binding Entry.Artist}" Width="*" MinWidth="90" ElementStyle="{StaticResource CellName}"/>
+     <DataGridTextColumn x:Name="AlbumColumn" Header="{l:T 'آلبوم', 'Album'}" Binding="{Binding Entry.Album}" Width="*" MinWidth="90" ElementStyle="{StaticResource CellName}"/>
+     <DataGridTextColumn x:Name="TrackColumn" Header="{l:T 'ترک', 'Track'}" Binding="{Binding Entry.Track, StringFormat=#}" Width="65"/>
+     <DataGridTextColumn x:Name="YearColumn" Header="{l:T 'سال', 'Year'}" Binding="{Binding Year}" Width="70"/>
+     <DataGridTextColumn x:Name="StateColumn" Header="{l:T 'وضعیت', 'State'}" Binding="{Binding State}" Width="120"/>
+     <DataGridTextColumn x:Name="SizeColumn" Header="{l:T 'حجم', 'Size'}" Binding="{Binding Entry.SizeText}" Width="90"/>
     </DataGrid.Columns>
    </DataGrid>
    <ListBox x:Name="Gallery" Margin="-5,0,0,0" Visibility="Collapsed" ScrollViewer.HorizontalScrollBarVisibility="Disabled"

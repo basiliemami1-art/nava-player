@@ -128,7 +128,7 @@
                                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" Margin="0">
                                     <TextBlock Text="{l:T 'زیرنویس هوشمند', 'Smart subtitles'}" Style="{StaticResource H2}" Margin="0" VerticalAlignment="Center" />
                                     <c:HelpButton x:Name="Help121" Margin="6,0,0,0" Heading="{l:T 'زیرنویس هوشمند', 'Smart subtitles'}"
-                                                  Explanation="{l:T 'زبان مقصد برای ترجمه، دوبله و جست‌وجوی زیرنویس است. گوگل برای ترجمهٔ سریع است و Gemini به کلید نیاز دارد. پردازش آنلاین است.', 'The target language applies to translation, voice-over and subtitle search. Google offers instant translation. Gemini needs a key. Processing is online.'}" />
+                                                  Explanation="{l:T 'زبان مقصد برای ترجمه، دوبله و جست‌وجوی زیرنویس است. گوگل برای ترجمهٔ سریع است و Gemini به کلید نیاز دارد. ترجمه آنلاین است و برای آن متن زیرنویس فرستاده می‌شود.', 'The target language applies to translation, voice-over and subtitle search. Google offers instant translation. Gemini needs a key. Translation is online and receives the subtitle text.'}" />
                                 </StackPanel>
                                 <TextBlock Text="{l:T 'برای فایل‌ها، لینک‌ها و یوتیوب — با موتورهای افزونهٔ شما', 'For files, links and YouTube — translated into your language'}" Style="{StaticResource Dim}" />
                             </StackPanel>
@@ -164,7 +164,7 @@
                             </RadioButton>
                             <RadioButton x:Name="EngGemini" GroupName="eng" Tag="gemini" Click="OnEngine" Margin="5" Style="{StaticResource EngineCard}">
                                 <StackPanel>
-                                    <TextBlock Text="✦ Gemini Flash" FontWeight="Bold" FontSize="14" FlowDirection="LeftToRight" HorizontalAlignment="Left" />
+                                    <TextBlock Text="✦ Gemini" FontWeight="Bold" FontSize="14" FlowDirection="LeftToRight" HorizontalAlignment="Left" />
                                     <TextBlock Text="{l:T 'ترجمه با واژه‌نامهٔ اختصاصی ویدیو', 'Uses a glossary for each video.'}" Style="{StaticResource Dim}" Margin="0,6,0,0" />
                                 </StackPanel>
                             </RadioButton>
@@ -220,8 +220,6 @@
                             <PasswordBox x:Name="GroqKeyBox" Grid.Column="1" PasswordChanged="OnBackupKeyChanged" />
                             <Button x:Name="TestEnginesButton" Grid.Column="2" Style="{StaticResource SecondaryButton}" Content="{l:T 'آزمایش موتورها', 'Test engines'}" Margin="6,0,0,0" Click="OnTestEngines" />
                         </Grid>
-                        <TextBlock Style="{StaticResource Dim}" TextWrapping="Wrap" Margin="2,8,0,0"
-                                   Text="{l:T 'برای ساخت زیرنویس با Whisper، صدای ویدیو به Groq ارسال می‌شود.', 'Whisper sends audio to Groq to generate subtitles.'}" />
                         <TextBlock x:Name="EnginesStatus" Style="{StaticResource Dim}" TextWrapping="Wrap" Margin="2,8,0,0" Visibility="Collapsed" />
 
                         <Grid Style="{StaticResource SettingRow}" Margin="0,14,0,0">
@@ -229,11 +227,11 @@
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <StackPanel VerticalAlignment="Center">
-                                <TextBlock Text="{l:T 'کیفیت در برابر مصرف سهمیه', 'Quality vs. quota use'}" />
-                                <TextBlock Text="{l:T '«دقیق‌تر» اصطلاحات و لحن را بهتر درمی‌آورد ولی سهمیهٔ بیشتری مصرف می‌کند.', '“More accurate” handles terms and tone better but uses more quota.'}" Style="{StaticResource Faint}" />
+                            <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+                                <TextBlock TextWrapping="Wrap" Text="{l:T 'کیفیت در برابر مصرف سهمیه', 'Quality vs. quota use'}" />
+                                <TextBlock TextWrapping="Wrap" Text="{l:T '«دقیق‌تر» اصطلاحات و لحن را بهتر درمی‌آورد ولی سهمیهٔ بیشتری مصرف می‌کند.', '“More accurate” handles terms and tone better but uses more quota.'}" Style="{StaticResource Faint}" />
                             </StackPanel>
-                            <Border Grid.Column="1" Style="{StaticResource SegmentHost}">
+                            <Border Grid.Column="1" Style="{StaticResource SegmentHost}" VerticalAlignment="Center">
                                 <StackPanel Orientation="Horizontal">
                                     <RadioButton x:Name="ThinkLow" Style="{StaticResource Segment}" GroupName="think" Content="{l:T 'اقتصادی', 'Economical'}" Click="OnPersianChanged" />
                                     <RadioButton x:Name="ThinkMedium" Style="{StaticResource Segment}" GroupName="think" Content="{l:T 'دقیق‌تر', 'More accurate'}" Click="OnPersianChanged" />
@@ -246,15 +244,15 @@
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
-                                <TextBlock Text="Gemini 4 Hydrogen" />
+                                <TextBlock Text="Gemini Helium" />
                                 <TextBlock Style="{StaticResource Faint}" TextWrapping="Wrap"
-                                           Text="{l:T 'حالت کمکی برای واژه‌نامه و رفع خطا، حالت اصلی برای همهٔ سطرهاست.', 'Assist handles glossary and retries. Main translates every line.'}" />
+                                           Text="{l:T 'در حالت اصلی همهٔ سطرها را ترجمه می‌کند و پس از پایان سهمیه، Gemini Flash ادامه می‌دهد. حالت کمکی برای واژه‌نامه و رفع خطاست.', 'Main translates every line, then Gemini Flash carries on when its quota is used up. Assist handles glossary and retries.'}" />
                             </StackPanel>
                             <Border Grid.Column="1" Style="{StaticResource SegmentHost}" VerticalAlignment="Center">
                                 <StackPanel Orientation="Horizontal">
-                                    <RadioButton x:Name="HydrogenOff" Style="{StaticResource Segment}" GroupName="hydrogen" Content="{l:T 'خاموش', 'Off'}" Click="OnPersianChanged" />
-                                    <RadioButton x:Name="HydrogenAssist" Style="{StaticResource Segment}" GroupName="hydrogen" Content="{l:T 'کمکی', 'Assist'}" Click="OnPersianChanged" />
-                                    <RadioButton x:Name="HydrogenMain" Style="{StaticResource Segment}" GroupName="hydrogen" Content="{l:T 'اصلی', 'Main'}" Click="OnPersianChanged" />
+                                    <RadioButton x:Name="HeliumOff" Style="{StaticResource Segment}" GroupName="helium" Content="{l:T 'خاموش', 'Off'}" Click="OnPersianChanged" />
+                                    <RadioButton x:Name="HeliumAssist" Style="{StaticResource Segment}" GroupName="helium" Content="{l:T 'کمکی', 'Assist'}" Click="OnPersianChanged" />
+                                    <RadioButton x:Name="HeliumMain" Style="{StaticResource Segment}" GroupName="helium" Content="{l:T 'اصلی', 'Main'}" Click="OnPersianChanged" />
                                 </StackPanel>
                             </Border>
                         </Grid>
@@ -263,7 +261,7 @@
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <TextBlock Text="{l:T 'لحن ترجمه', 'Translation tone'}" VerticalAlignment="Center" />
+                            <TextBlock Text="{l:T 'لحن ترجمه', 'Tone'}" Margin="0,0,12,0" VerticalAlignment="Center" />
                             <Border Grid.Column="1" Style="{StaticResource SegmentHost}">
                                 <StackPanel Orientation="Horizontal">
                                     <RadioButton x:Name="StyleAuto" Style="{StaticResource Segment}" GroupName="style" Content="{l:T 'متناسب با ویدیو', 'Match the video'}" Click="OnPersianChanged" />
@@ -369,10 +367,10 @@
                                     <StackPanel Orientation="Horizontal">
                                         <TextBlock Text="{l:T 'افزایش وضوح با هوش مصنوعی', 'AI upscaling'}" />
                                         <Border CornerRadius="5" Background="{DynamicResource AccentGradient}" Padding="5,0,5,1" Margin="8,1,0,0" VerticalAlignment="Center">
-                                            <TextBlock Text="RTX VSR" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource AccentText}" />
+                                            <TextBlock Text="GPU VSR" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource AccentText}" />
                                         </Border>
                                     </StackPanel>
-                                    <TextBlock x:Name="AiHint" Text="{l:T 'برای ویدیوهای کم‌وضوح با گرافیک RTX یا Intel', 'Sharpen low-resolution video with RTX or Intel graphics.'}" Style="{StaticResource Faint}" TextWrapping="Wrap" />
+                                    <TextBlock x:Name="AiHint" Text="{l:T 'برای ویدیوهای کم‌وضوح با گرافیک NVIDIA RTX یا Intel', 'Sharpen low-resolution video with NVIDIA RTX or Intel graphics.'}" Style="{StaticResource Faint}" TextWrapping="Wrap" />
                                 </StackPanel>
                             </CheckBox>
                         </Grid>
@@ -593,6 +591,22 @@
                             <TextBlock x:Name="MpvSubValue" Grid.Column="2" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource TextDim}" />
                         </Grid>
 
+                        <TextBlock Text="{l:T 'زیرنویس از روی صدا', 'Subtitles from the sound'}" Style="{StaticResource H3}" Margin="0,20,0,4" />
+                        <TextBlock Text="{l:T 'برای فیلم، کلیپ و کانال زنده‌ای که زیرنویس ندارد: هنگام پخش، کلید C را بزنید.', 'For films, clips and live channels without subtitles: press C while one plays.'}" Style="{StaticResource Faint}" TextWrapping="Wrap" />
+                        <StackPanel x:Name="HearRow" Margin="0,14,0,0">
+                            <TextBlock Text="{l:T 'چه کسی گوش بدهد؟', 'Who listens?'}" />
+                            <Border Style="{StaticResource SegmentHost}" HorizontalAlignment="Left" Margin="0,8,0,8">
+                                <StackPanel Orientation="Horizontal">
+                                    <RadioButton x:Name="HearAuto" Style="{StaticResource Segment}" GroupName="hear" Content="{l:T 'خودکار', 'Automatic'}" Click="OnHearChanged" />
+                                    <RadioButton x:Name="HearLocal" Style="{StaticResource Segment}" GroupName="hear" Content="{l:T 'همین کامپیوتر', 'This computer'}" Click="OnHearChanged" />
+                                    <RadioButton x:Name="HearOnline" Style="{StaticResource Segment}" GroupName="hear" Content="{l:T 'آنلاین', 'Online'}" Click="OnHearChanged" />
+                                </StackPanel>
+                            </Border>
+                            <TextBlock x:Name="HearHint" Style="{StaticResource Faint}" TextWrapping="Wrap" />
+                        </StackPanel>
+                        <StackPanel x:Name="PackList" Margin="0,6,0,0" />
+                        <Button x:Name="AddPackButton" Style="{StaticResource SecondaryButton}" Content="{l:T 'افزودن بستهٔ زبان…', 'Add a language pack…'}" HorizontalAlignment="Left" Margin="0,8,0,0" Click="OnAddPack" />
+
                         <TextBlock Text="{l:T 'زیرنویس از اینترنت', 'Online subtitles'}" Style="{StaticResource H3}" Margin="0,20,0,4" />
                         <Grid Style="{StaticResource SettingRow}">
                             <CheckBox x:Name="OnlineSubsBox" Style="{StaticResource Switch}" Click="OnOnlineSubsChanged">
@@ -607,6 +621,25 @@
                                 <StackPanel>
                                     <TextBlock Text="{l:T 'هم‌زمان‌سازی خودکار زیرنویس با صدای فیلم', 'Sync subtitles to the audio automatically'}" />
                                     <TextBlock Text="{l:T 'تنظیم زمان زیرنویس بر اساس گفتار فیلم', 'Match subtitle timing to speech.'}" Style="{StaticResource Faint}" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </CheckBox>
+                        </Grid>
+
+                        <TextBlock Text="{l:T 'متن آهنگ', 'Lyrics'}" Style="{StaticResource H3}" Margin="0,20,0,4" />
+                        <TextBlock Text="{l:T 'فایل LRC کنار آهنگ و متن داخل خود آهنگ همیشه و بدون اینترنت خوانده می‌شوند.', 'An LRC file next to the song and lyrics stored in the song are always read, without the internet.'}" Style="{StaticResource Faint}" TextWrapping="Wrap" />
+                        <Grid Style="{StaticResource SettingRow}">
+                            <CheckBox x:Name="OnlineLyricsBox" Style="{StaticResource Switch}" Click="OnLyricsChanged">
+                                <StackPanel>
+                                    <TextBlock Text="{l:T 'جستجوی متن آهنگ در اینترنت', 'Find lyrics online'}" />
+                                    <TextBlock Text="{l:T 'نام آهنگ و خواننده برای lrclib.net فرستاده می‌شود.', 'The song and artist names are sent to lrclib.net.'}" Style="{StaticResource Faint}" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </CheckBox>
+                        </Grid>
+                        <Grid Style="{StaticResource SettingRow}">
+                            <CheckBox x:Name="TranslateLyricsBox" Style="{StaticResource Switch}" Click="OnLyricsChanged">
+                                <StackPanel>
+                                    <TextBlock Text="{l:T 'ترجمهٔ متن آهنگ', 'Translate lyrics'}" />
+                                    <TextBlock Text="{l:T 'متن آهنگ برای مترجم گوگل فرستاده می‌شود.', 'The lyrics are sent to Google Translate.'}" Style="{StaticResource Faint}" TextWrapping="Wrap" />
                                 </StackPanel>
                             </CheckBox>
                         </Grid>
@@ -733,7 +766,15 @@
                             </Border>
                         </Grid>
                         <TextBox x:Name="ProxyBox" FlowDirection="LeftToRight" Tag="{l:T 'http://127.0.0.1:10809  یا  socks5://127.0.0.1:10808', 'http://127.0.0.1:10809  or  socks5://127.0.0.1:10808'}" LostFocus="OnProxyLost" Visibility="Collapsed" />
-                        <TextBlock Text="{l:T 'تغییر پراکسی پس از اجرای دوبارهٔ برنامه کامل اعمال می‌شود.', 'Proxy changes take full effect after the app restarts.'}" Style="{StaticResource Faint}" Margin="0,6,0,0" />
+                        <Grid x:Name="DomesticRow" Style="{StaticResource SettingRow}">
+                            <CheckBox x:Name="DomesticBox" Style="{StaticResource Switch}" Click="OnProxyChanged">
+                                <StackPanel>
+                                    <TextBlock Text="{l:T 'سایت‌های ایرانی بدون پراکسی', 'Open Iranian sites without the proxy'}" />
+                                    <TextBlock Text="{l:T 'نشانی‌های ‎.ir‎ و سایت‌هایی مثل آپارات و تلوبیون مستقیم باز می‌شوند. شبکهٔ خانگی همیشه مستقیم است.', 'Addresses ending in .ir and sites such as Aparat and Telewebion connect directly. Your home network always does.'}" Style="{StaticResource Faint}" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </CheckBox>
+                        </Grid>
+                        <TextBlock Text="{l:T 'تغییر پراکسی برای پخش بعدی به کار می‌رود؛ صفحهٔ یوتیوب پس از اجرای دوبارهٔ برنامه.', 'A change applies to the next playback, and to the YouTube page after the app restarts.'}" Style="{StaticResource Faint}" TextWrapping="Wrap" Margin="0,6,0,0" />
 
                         <Border Height="1" Background="{DynamicResource Stroke}" Margin="0,16" />
                         <Grid>

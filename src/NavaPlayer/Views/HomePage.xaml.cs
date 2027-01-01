@@ -160,16 +160,12 @@ public partial class HomePage : UserControl
         if (EntryOf(sender) is { } h) Play(h, 0);
     }
 
-    private void Play(HistoryEntry h, double? start)
+    private async void Play(HistoryEntry h, double? start)
     {
         _window.ShowPage("player");
         if (h.Kind == "file")
         {
-            if (!File.Exists(h.Source))
-            {
-                _window.ShowToast("\uE783", L.T("فایل پیدا نشد (جابه‌جا یا حذف شده است).", "File not found (moved or deleted)."), true);
-                return;
-            }
+            if (!await _window.FindFileAsync(h.Source)) return;
             if (start == 0) { h.Position = 0; }
             _window.Vm.OpenPaths(new[] { h.Source });
         }
@@ -182,8 +178,7 @@ public partial class HomePage : UserControl
     private void OnHistoryReveal(object sender, RoutedEventArgs e)
     {
         if (EntryOf(sender) is not { } h) return;
-        if (h.Kind == "file" && File.Exists(h.Source))
-            Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{h.Source}\"") { UseShellExecute = true });
+        if (h.Kind == "file") Reveal(h.Source);
         else if (h.Kind != "file")
             WebLinks.Open(h.Source);
     }
@@ -232,14 +227,16 @@ public partial class HomePage : UserControl
         if (ShelfOf(sender) is { } s) Reveal(s.Latest.Source);
     }
 
-    private static void Reveal(string path)
+    private async void Reveal(string path)
     {
-        if (File.Exists(path)) Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{path}\"") { UseShellExecute = true });
+        if (await _window.FindFileAsync(path)) Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{path}\"") { UseShellExecute = true });
     }
 
-    private void PlayShelf(ShelfItem s)
+    private async void PlayShelf(ShelfItem s)
     {
-        if (s.IsSeries && NextEpisode(s) is { } next && next != s.Latest.Source)
+        // looking through a folder on a network drive that is switched off takes half a minute: not here
+        bool away = FileProbe.NetworkPlace(s.Latest.Source) != null;
+        if (s.IsSeries && (away ? await Task.Run(() => NextEpisode(s)) : NextEpisode(s)) is { } next && next != s.Latest.Source)
         {
             PlayFile(next);
             return;
@@ -257,13 +254,9 @@ public partial class HomePage : UserControl
         return i >= 0 && i < files.Count - 1 ? files[i + 1].Path : last.Source;
     }
 
-    private void PlayFile(string path)
+    private async void PlayFile(string path)
     {
-        if (!File.Exists(path))
-        {
-            _window.ShowToast("\uE783", L.T("فایل پیدا نشد (جابه‌جا یا حذف شده است).", "File not found (moved or deleted)."), true);
-            return;
-        }
+        if (!await _window.FindFileAsync(path)) return;
         CloseDetails(animate: false);
         _window.ShowPage("player");
         _window.Vm.OpenPaths(new[] { path });

@@ -126,7 +126,7 @@ const LLM_ENGINE_NAMES = [
  */
 const LLM_DEFAULT_MODELS = {
   claude: 'claude-opus-4-8',
-  gemini: 'gemini-3.8-flash',
+  gemini: 'gemini-helium',
   deepseek: 'deepseek-v4-flash',
   openrouter: 'anthropic/claude-opus-5',
   // فهرست Inference Providers مرتب تغییر می‌کند؛ انتخاب را از /v1/models
@@ -156,7 +156,7 @@ function llmModelFor(engine, msg) {
     codecraft: msg.codecraftModel,
     routeway: msg.routewayModel
   }[engine];
-  if (engine === 'gemini' && !GEMINI_FALLBACK_CHAIN.includes(String(picked || '').trim())) {
+  if (engine === 'gemini' && !isGeminiModel(picked)) {
     return LLM_DEFAULT_MODELS.gemini;
   }
   if (typeof picked === 'string' && picked.trim()) return picked.trim();
@@ -1564,9 +1564,18 @@ async function callClaude(system, user, model, msg, schema) {
  * این تقریباً همیشه دوباره ۴۲۹ می‌خورد و برای سقف روزانه کاملاً هدر بود —
  * یعنی خودِ تلاش مجدد، سهمیه را زودتر تمام می‌کرد.
  */
-const GEMINI_FALLBACK_CHAIN = [
-  'gemini-3.8-flash', 'gemini-3.7-flash', 'gemini-3.6-flash'
-];
+const GEMINI_FALLBACK_CHAIN = ['gemini-helium', 'gemini-3.8-flash'];
+
+/** مدل‌هایی که نوا برای ترجمه می‌فرستد: Helium، Hydrogen یا یک Flash پایدار (نه preview و نه مدل صوتی). */
+function isGeminiModel(name) {
+  return /^gemini-(?:\d+(?:\.\d+)?-flash|(?:\d+(?:\.\d+)?-)?(?:helium|hydrogen)(?:-[1-9]\d?(?:\.\d+)?)?)$/.test(String(name || '').trim());
+}
+
+/** «gemini-3.8-flash» ← «Gemini 3.8»؛ «gemini-helium» ← «Gemini Helium» */
+function geminiModelLabel(name) {
+  return String(name || '').replace(/-flash$/, '').split('-')
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+}
 // بیش از این منتظر سقف دقیقه‌ای نمی‌مانیم؛ بیشتر یعنی قفل طولانی است.
 const GEMINI_MAX_WAIT_MS = 40000;
 // سقفِ مدتی که یک مدلِ «قفل طولانی» (نه روزانه) کنار گذاشته می‌شود.
@@ -1637,8 +1646,8 @@ function geminiThinkingLevel(msg) {
 /** پیام کوتاه برای کاربر وقتی ترجمه با مدل جایگزین ادامه یافت. */
 function geminiFallbackNotice(msg) {
   if (!msg || !msg.geminiFallbackUsed) return '';
-  return 'امکان ترجمه با ' + msg.geminiFallbackFrom + ' نبود؛ ترجمه با ' +
-    msg.geminiFallbackUsed + ' ادامه یافت';
+  return 'سهمیهٔ امروز ' + geminiModelLabel(msg.geminiFallbackFrom) + ' تمام شد یا در دسترس نبود؛ ترجمه با ' +
+    geminiModelLabel(msg.geminiFallbackUsed) + ' ادامه یافت';
 }
 
 /**
@@ -1658,7 +1667,7 @@ async function callGeminiModel(system, user, model, msg, schema) {
      * سقف بالا عمداً: در Gemini 3 توکن‌های «تفکر» هم از همین بودجه کم می‌شوند،
      * پس سقف کم باعث می‌شد پاسخ وسط JSON بریده شود و خط‌ها جا بیفتند.
      */
-    maxOutputTokens: 16384
+    maxOutputTokens: /-flash$/.test(model) ? 16384 : 65536
   };
 
   /*
@@ -1702,7 +1711,11 @@ async function callGeminiModel(system, user, model, msg, schema) {
       errBody.error.details.map((d) => d && d.reason).filter(Boolean)[0]) || '';
     const tail = detail ? ' — ' + detail : '';
 
-    if (reason === 'API_KEY_INVALID') throw new Error('کلید Gemini API نامعتبر است' + tail);
+    if (reason === 'API_KEY_INVALID') {
+      const err = new Error('کلید Gemini API نامعتبر است' + tail);
+      err.keyRefused = true;
+      throw err;
+    }
     /*
      * هر ۴۰۰ «کلید نامعتبر» نیست. پیش‌تر همهٔ ۴۰۰ها این پیام را می‌گرفتند،
      * درحالی‌که نام مدل اشتباه یا پارامتر ناسازگار هم ۴۰۰ می‌دهد و کاربر
@@ -1791,16 +1804,20 @@ async function callGeminiModel(system, user, model, msg, schema) {
 async function callGemini(system, user, model, msg, schema) {
   model = llmModelFor('gemini', { geminiModel: model });
   const allowFallback = !msg || msg.geminiFallback !== false;
-  const chain = allowFallback
-    ? [model].concat(GEMINI_FALLBACK_CHAIN.filter((m) => m !== model))
-    : [model];
+  const backups = msg && isGeminiModel(msg.geminiBackup) ? [msg.geminiBackup.trim()] : GEMINI_FALLBACK_CHAIN;
+  const chain = allowFallback ? [model].concat(backups.filter((m) => m !== model)) : [model];
   const unavailable = [];
 
   for (const candidate of chain) {
     if ((geminiExhaustedUntil.get(candidate) || 0) > Date.now()) continue;
+    // مدل بعدی هنوز سهمیه دارد: منتظرِ سقف دقیقه‌ای یا سرورِ شلوغِ این یکی نمی‌مانیم
+    const next = chain.slice(chain.indexOf(candidate) + 1)
+      .some((m) => (geminiExhaustedUntil.get(m) || 0) <= Date.now());
+    if (next && (geminiCooldownUntil.get(candidate) || 0) > Date.now()) continue;
     try {
       const out = await callGeminiModel(system, user, candidate, msg, schema);
-      if (candidate !== model && msg) {
+      // یک سقف دقیقه‌ای خبرِ کاربر نیست؛ فقط سهمیهٔ تمام‌شده یا مدلِ خارج از دسترس گفته می‌شود
+      if (candidate !== model && msg && (geminiExhaustedUntil.get(model) || 0) > Date.now()) {
         msg.geminiFallbackFrom = model;
         msg.geminiFallbackUsed = candidate;
       }
@@ -1812,6 +1829,13 @@ async function callGemini(system, user, model, msg, schema) {
           throw err;
         }
         unavailable.push(candidate);
+        // تا ۱۲ ساعت دوباره پرسیده نمی‌شود، وگرنه هر دسته یک درخواست بیهوده می‌فرستد
+        geminiExhaustedUntil.set(candidate, Date.now() + 12 * 60 * 60 * 1000);
+        continue;
+      }
+      if (next && err && !err.quotaExhausted && !err.keyRefused) {
+        const pause = typeof err.retryAfterMs === 'number' ? err.retryAfterMs : err.rateLimited ? 20000 : 120000;
+        geminiCooldownUntil.set(candidate, Date.now() + pause);
         continue;
       }
       if (!err || !err.quotaExhausted) throw err;

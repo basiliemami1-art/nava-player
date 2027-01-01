@@ -73,42 +73,30 @@ public sealed partial class PlayerViewModel
     public void ImportQueue(string path, bool append = false)
     {
         var entries = new List<PlaylistItem>();
-        string? title = null;
-        foreach (var raw in File.ReadLines(path).Take(15000))
+        foreach (var (source, title, isFile) in M3uFile.Read(path).Entries)
         {
-            var line = raw.Trim();
-            if (line.StartsWith("#EXTINF:", StringComparison.OrdinalIgnoreCase)) { title = line.Contains(',') ? line[(line.IndexOf(',') + 1)..] : null; continue; }
-            if (line.Length == 0 || line.StartsWith('#')) continue;
-            PlaylistItem item;
-            if (Uri.TryCreate(line, UriKind.Absolute, out var uri) && !uri.IsFile)
-            {
-                if (uri.Scheme is not ("http" or "https" or "rtsp" or "rtmp")) continue;
-                item = PlaylistItem.FromUrl(line, title);
-            }
-            else
-            {
-                var file = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(path)!, line));
-                item = PlaylistItem.FromPath(file);
-                if (!string.IsNullOrWhiteSpace(title)) item.Title = title;
-            }
-            entries.Add(item); title = null;
-            if (entries.Count >= 5000) break;
+            var item = isFile ? PlaylistItem.FromPath(source) : PlaylistItem.FromUrl(source, title);
+            if (isFile && title != null) item.Title = title;
+            entries.Add(item);
         }
+        if (entries.Count == 0) throw new InvalidDataException(L.T("در این فهرست چیزی برای پخش نیست.", "There is nothing to play in this list."));
         if (!append) ClearPlaylist();
         foreach (var item in entries) Playlist.Add(item);
         Osd?.Invoke("\uE8FD", Fa.Num(entries.Count) + L.T(" مورد در فهرست آماده است؛ برای پخش انتخاب کنید", " items are ready in the list; choose one to play"));
     }
+    /// <summary>Plays files of the library. Those on a network drive are not looked for one by one: <paramref name="sources"/> has to know the drive answers.</summary>
     public void PlayCatalog(IEnumerable<string> sources, string? start = null, bool append = false)
     {
-        var files = sources.Distinct(StringComparer.OrdinalIgnoreCase).Where(File.Exists).Take(5000).ToList();
+        static bool There(string path) => FileProbe.NetworkPlace(path) != null || File.Exists(path);
+        var files = sources.Distinct(StringComparer.OrdinalIgnoreCase).Where(There).Take(5000).ToList();
         if (files.Count == 0) return;
         int index = start == null ? 0 : files.FindIndex(f => f.Equals(start, StringComparison.OrdinalIgnoreCase));
         if (index < 0)
         {
-            if (!File.Exists(start)) { ErrorText = L.T("فایل انتخابی در دسترس نیست", "Selected file unavailable"); return; }
+            if (!There(start!)) { ErrorText = L.T("فایل انتخابی در دسترس نیست", "Selected file unavailable"); return; }
             if (files.Count == 5000) files.RemoveAt(files.Count - 1);
             index = files.Count;
-            files.Add(start);
+            files.Add(start!);
         }
         var added = files.Select(PlaylistItem.FromPath).ToList();
         Playlist.ReplaceWith(append ? Playlist.Concat(added) : added);

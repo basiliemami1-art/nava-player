@@ -67,6 +67,8 @@ public partial class PlayerPage : UserControl
             _seekTracking = false;
         };
 
+        Seek.BookmarkContextRequested += OnSeekBarMenu;
+
         _preview = new SeekPreview(Dispatcher);
         _preview.Ready += (_, img) => { if (Seek.IsHovering) Seek.SetPreview(img); };
         Seek.HoverTimeChanged += t =>
@@ -193,6 +195,14 @@ public partial class PlayerPage : UserControl
             case nameof(PlayerViewModel.ErrorText):
                 UpdateStates();
                 if (e.PropertyName == nameof(PlayerViewModel.IsAudioOnly)) ConfigureSeekPreview();
+                break;
+            case nameof(PlayerViewModel.ShowMusicLyricsPanel):
+                LayoutMusic();
+                break;
+            case nameof(PlayerViewModel.CanHaveLyrics):
+            case nameof(PlayerViewModel.MusicLyricsOn):
+            case nameof(PlayerViewModel.MusicLyricsStatus):
+                LayoutMusic();
                 break;
             case nameof(PlayerViewModel.VideoWidth):
             case nameof(PlayerViewModel.VideoHeight):
@@ -327,7 +337,10 @@ public partial class PlayerPage : UserControl
         bool empty = !media && !_vm.IsResolving && string.IsNullOrEmpty(_vm.ErrorText);
         if (empty && (EmptyState.Visibility != Visibility.Visible || EmptyRecent.ItemsSource == null)) RefreshRecent();
         EmptyState.Visibility = empty ? Visibility.Visible : Visibility.Collapsed;
-        AudioArt.Visibility = media && _vm.IsAudioOnly ? Visibility.Visible : Visibility.Collapsed;
+        bool away = _window.PipOpen;
+        PipNotice.Visibility = away && !empty ? Visibility.Visible : Visibility.Collapsed;
+        SubtitleStack.Visibility = away ? Visibility.Collapsed : Visibility.Visible; // the small window shows them
+        AudioArt.Visibility = media && _vm.IsAudioOnly && !away ? Visibility.Visible : Visibility.Collapsed;
         bool recovering = media && (_vm.IsRecoveringVideo || _vm.IsReconnecting);
         bool busy = _vm.IsResolving || recovering || (media && _vm.IsBuffering);
         Busy.Visibility = busy ? Visibility.Visible : Visibility.Collapsed;
@@ -470,7 +483,7 @@ public partial class PlayerPage : UserControl
             ? ControlBar.ActualHeight + ControlBar.Margin.Bottom + 18 : 56);
 
         // mpv's own subtitles (libass) are positioned in 720-line script units; keep them above the bar too.
-        double mpvMargin = _controlsVisible && _vm?.HasMedia == true
+        double mpvMargin = _controlsVisible && _vm?.HasMedia == true && !_window.PipOpen
             ? Math.Clamp((ControlBar.ActualHeight + ControlBar.Margin.Bottom + 12) / ActualHeight * 720, 40, 300)
             : 40;
         if (_vm != null && Math.Abs(mpvMargin - _mpvSubMargin) > 1)
@@ -501,6 +514,7 @@ public partial class PlayerPage : UserControl
             Fade(TopBar, 1);
             Fade(BottomArea, 1);
             TopBar.IsHitTestVisible = BottomArea.IsHitTestVisible = true;
+            UpdateLyricsHint();
             // The bar may have just come back from Collapsed: measure it before moving the subtitles up.
             Dispatcher.BeginInvoke(() => LayoutSubtitles(true), DispatcherPriority.Loaded);
         }
@@ -534,6 +548,7 @@ public partial class PlayerPage : UserControl
         Fade(TopBar, 0);
         Fade(BottomArea, 0);
         TopBar.IsHitTestVisible = BottomArea.IsHitTestVisible = false;
+        UpdateLyricsHint();
         if (Surface.IsMouseOver) Surface.Cursor = Cursors.None;
         LayoutSubtitles(true);
     }
@@ -584,7 +599,7 @@ public partial class PlayerPage : UserControl
     {
         while (d != null)
         {
-            if (d == ControlBar || d == TopBar || d == Drawer || d is ButtonBase || d is Slider || d == ErrorBanner) return true;
+            if (d == ControlBar || d == TopBar || d == Drawer || d == Lyrics || d is ButtonBase || d is Slider || d == ErrorBanner) return true;
             if (d == EmptyState) return true;
             d = d is Visual || d is System.Windows.Media.Media3D.Visual3D ? VisualTreeHelper.GetParent(d) : LogicalTreeHelper.GetParent(d);
         }
@@ -630,7 +645,7 @@ public partial class PlayerPage : UserControl
 
     private void OnSurfaceWheel(object sender, MouseWheelEventArgs e)
     {
-        if (Drawer.IsMouseOver || !_vm.HasMedia) return;
+        if (Drawer.IsMouseOver || Lyrics.IsMouseOver || !_vm.HasMedia) return;
         _vm.ChangeVolume(e.Delta > 0 ? 5 : -5);
         e.Handled = true;
     }
@@ -918,12 +933,21 @@ public partial class PlayerPage : UserControl
 
     // ------------------------------------------------------------------ empty state
 
-    /// <summary>The three most recent items that can still be played (a snapshot, not a live list).</summary>
+    private int _recentRound;
+
+    /// <summary>
+    /// The three most recent items that can still be played (a snapshot, not a live list). Films on another
+    /// computer or a network drive join once it has answered: switched off, it would hold the window up for half a minute.
+    /// </summary>
     public void RefreshRecent()
     {
-        var items = HistoryService.Items.Where(h => h.Kind != "file" || File.Exists(h.Source)).Take(3).ToList();
-        EmptyRecent.ItemsSource = items;
-        FitEmptyState();
+        int round = ++_recentRound;
+        _ = FileProbe.FirstReachableAsync(HistoryService.Items.ToList(), h => h.Kind == "file" ? h.Source : null, 3, items =>
+        {
+            if (round != _recentRound) return;
+            EmptyRecent.ItemsSource = items;
+            FitEmptyState();
+        });
     }
 
     /// <summary>Drops the extras on short windows so the drop zone always fits.</summary>
@@ -945,11 +969,11 @@ public partial class PlayerPage : UserControl
     internal double TestEmptyClearance() =>
         ControlBar.TranslatePoint(new Point(), this).Y - EmptyContent.TranslatePoint(new Point(0, EmptyContent.ActualHeight), this).Y;
 
-    private void OnRecentClick(object sender, RoutedEventArgs e)
+    private async void OnRecentClick(object sender, RoutedEventArgs e)
     {
         if ((sender as FrameworkElement)?.Tag is not HistoryEntry h) return;
         if (h.Kind != "file") _ = _vm.OpenUrlAsync(h.Source);
-        else if (File.Exists(h.Source)) _vm.OpenPaths(new[] { h.Source });
+        else if (await _window.FindFileAsync(h.Source)) _vm.OpenPaths(new[] { h.Source });
     }
 
     private double _cornerRadius = -1;
@@ -1067,6 +1091,11 @@ public partial class PlayerPage : UserControl
             subs.Items.Add(Item(L.T("خاموش", "Off"), null, () => _vm.SetSubtitleTrack(null), null, !_vm.SubtitleTracks.Any(t => t.IsSelected)));
             foreach (var t in _vm.SubtitleTracks) { var tr = t; subs.Items.Add(Item(t.Display, null, () => _vm.SetSubtitleTrack(tr), null, t.IsSelected)); }
             subs.Items.Add(new Separator());
+            if (_vm.CanHear)
+            {
+                subs.Items.Add(Item(L.T("ساختن از روی صدا", "Make from the sound"), Controls.Glyphs.Code(0xE720), _vm.StartFromSound, "Shift+C"));
+                subs.Items.Add(Item(L.T("زبان گفتار…", "Spoken language…"), Controls.Glyphs.Code(0xF2B7), _vm.ChooseSpokenLanguage));
+            }
             subs.Items.Add(Item(L.T("افزودن فایل زیرنویس…", "Add subtitle file…"), "", AddSubtitleDialog));
             if (_vm.Current?.Kind != MediaKind.YouTube) subs.Items.Add(Item(L.T("جستجوی زیرنویس فارسی در اینترنت…", "Search subtitles online…"), Controls.Glyphs.Code(0xE721), _window.OpenSubtitleSearch, "Ctrl+Shift+F"));
             if (_vm.SubtitleTracks.Any(t => t.IsSelected && t.IsExternal)) subs.Items.Add(Item(L.T("هم‌زمان‌سازی زیرنویس با صدا", "Sync subtitles to the audio"), Controls.Glyphs.Code(0xE916), () => _ = _vm.SyncSelectedSubtitleAsync()));
@@ -1105,6 +1134,9 @@ public partial class PlayerPage : UserControl
             menu.Items.Add(new Separator());
             menu.Items.Add(Item(L.T("عکس از تصویر", "Screenshot"), "", () => _vm.Screenshot(), "S", null, !_vm.IsAudioOnly));
             menu.Items.Add(Item(L.T("تکرار A-B", "A-B repeat"), "", () => _vm.ToggleAbLoop(), "B"));
+            menu.Items.Add(new Separator());
+            AddMediaTools(menu);
+            menu.Items.Add(new Separator());
             menu.Items.Add(Item(L.T("اطلاعات رسانه", "Media info"), "", () => OpenDrawer("info"), "I"));
         }
         menu.Items.Add(new Separator());
@@ -1154,6 +1186,13 @@ public partial class PlayerPage : UserControl
             case Key.F when ctrl && shift: _window.OpenSubtitleSearch(); break;
             case Key.F when ctrl: OpenDialogueSearch(); break;
             case Key.E when ctrl: OpenCorrection(); break;
+            case Key.B when ctrl && shift: OpenBookmarks(); break;
+            case Key.B when ctrl: _vm.ToggleBookmarkAtCurrent(); break;
+            case Key.S when ctrl && shift: OpenClipExport(); break;
+            case Key.R when ctrl: _vm.ToggleLiveRecording(); break;
+            case Key.Y when mods == ModifierKeys.None && _vm.CanHaveLyrics: _vm.ToggleMusicLyrics(); break;
+            case Key.PageDown when ctrl: _vm.JumpToBookmark(1); break;
+            case Key.PageUp when ctrl: _vm.JumpToBookmark(-1); break;
             case Key.W when mods == ModifierKeys.None: _vm.LearningMode = !_vm.LearningMode; break;
             case Key.F:
             case Key.F11:
@@ -1183,6 +1222,7 @@ public partial class PlayerPage : UserControl
             case Key.OemPeriod: _vm.FrameStep(false); break;
             case Key.OemComma: _vm.FrameStep(true); break;
             case Key.S: _vm.Screenshot(); break;
+            case Key.C when mods == ModifierKeys.Shift: _vm.StartFromSound(); break;
             case Key.C: _vm.TogglePersian(); break;
             case Key.V: CycleSubtitle(); break;
             case Key.A when ctrl && shift: AddDubDialog(); break;

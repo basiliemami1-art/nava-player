@@ -17,19 +17,22 @@ public static class ModelCatalog
     /// <summary>The model this version of Nava was written and tested with.</summary>
     public const string BuiltInGemini = "gemini-3.8-flash";
     private const string BuiltInGemma = "gemma-4-31b-it";
-    /// <summary>Gemini Hydrogen: the one Gemini 4 model with a free tier (stable, retired with 45 days' notice).</summary>
-    public const string BuiltInHydrogen = "gemini-4-hydrogen";
+    /// <summary>Gemini Helium (December 2026): Google's newest model with a free tier.</summary>
+    public const string BuiltInHelium = "gemini-helium";
+    /// <summary>Gemini Hydrogen, which Helium succeeds: for a key or region that is not offered Helium.</summary>
+    private const string BuiltInHydrogen = "gemini-4-hydrogen";
 
     // automated test runs (NAVA_TEST=1) may point at a local stand-in
     private static readonly string ListUrl =
         (TextEngine.TestBase("NAVA_GEMINI_BASE") is { } test ? test.TrimEnd('/') : "https://generativelanguage.googleapis.com/v1beta/models") + "?pageSize=1000";
 
     private static readonly Regex Flash = new(@"^gemini-(\d+)(?:\.(\d+))?-flash$", RegexOptions.CultureInvariant);
-    private static readonly Regex HydrogenName = new(@"^gemini-(\d+)(?:\.(\d+))?-hydrogen$", RegexOptions.CultureInvariant);
+    // Google names these without a fixed place for the number ("gemini-4-hydrogen", "gemini-helium", "gemini-live-1")
+    private static readonly Regex HeliumName = new(@"^gemini-(?:(\d+)(?:\.(\d+))?-)?(helium|hydrogen)(?:-([1-9]\d?)(?:\.(\d+))?)?$", RegexOptions.CultureInvariant);
     private static readonly Regex GemmaName = new(@"^gemma-(\d+)(n?)-.*?(\d+)b(?:-[a-z0-9]+)*-it$", RegexOptions.CultureInvariant);
     private static readonly object Gate = new();
     private static Task? _refresh;
-    private static string? _refused;
+    private static string? _refused, _heliumRefused;
     private static List<string>? _gemma;
 
     /// <summary>The Gemini model in use: the newest stable Flash Google lists, or the built-in one.</summary>
@@ -47,19 +50,44 @@ public static class ModelCatalog
     public static string GeminiLabel =>
         Flash.Match(Gemini) is { Success: true } m ? "Gemini " + m.Groups[1].Value + (m.Groups[2].Success ? "." + m.Groups[2].Value : "") : "Gemini";
 
-    /// <summary>The Hydrogen model in use: a newer stable one Google lists, or the built-in one.</summary>
-    public static string Hydrogen
+    /// <summary>The Helium model in use: what Google's list offers this key (Hydrogen where Helium is missing), or the built-in one.</summary>
+    public static string Helium
     {
         get
         {
-            var found = SettingsService.Current.HydrogenModelFound;
-            return found is { Length: > 0 } && Version(HydrogenName, found) > Version(HydrogenName, BuiltInHydrogen) ? found : BuiltInHydrogen;
+            var found = SettingsService.Current.HeliumModelFound;
+            var first = HeliumRank(found) > 0 ? found : BuiltInHelium;
+            return first != _heliumRefused ? first : first == BuiltInHydrogen ? BuiltInHelium : BuiltInHydrogen;
         }
     }
 
-    /// <summary>"Gemini 4 Hydrogen", for the status line.</summary>
-    public static string HydrogenLabel =>
-        HydrogenName.Match(Hydrogen) is { Success: true } m ? "Gemini " + m.Groups[1].Value + (m.Groups[2].Success ? "." + m.Groups[2].Value : "") + " Hydrogen" : "Gemini Hydrogen";
+    /// <summary>"Gemini Helium" or "Gemini 4 Hydrogen", for the status line.</summary>
+    public static string HeliumLabel
+    {
+        get
+        {
+            var m = HeliumName.Match(Helium);
+            static string Number(Group whole, Group part) => whole.Success ? " " + whole.Value + (part.Success ? "." + part.Value : "") : "";
+            return "Gemini" + Number(m.Groups[1], m.Groups[2]) + (m.Groups[3].Value == "hydrogen" ? " Hydrogen" : " Helium") + Number(m.Groups[4], m.Groups[5]);
+        }
+    }
+
+    /// <summary>Google does not offer this key the Helium asked for. True: another one is worth asking (Hydrogen).</summary>
+    public static bool RefuseHelium(string model)
+    {
+        if (_heliumRefused != null) return false;
+        _heliumRefused = model;
+        Log.Info($"models: {model} is not offered; {Helium} instead");
+        return true;
+    }
+
+    /// <summary>Another key may be offered other models: ask again, and try Helium again.</summary>
+    public static void KeyChanged()
+    {
+        _refused = _heliumRefused = null;
+        SettingsService.Current.GeminiModelsChecked = default;
+        SettingsService.Current.HeliumModelFound = "";
+    }
 
     /// <summary>Gemma's models, best first (what the list offered last; the built-in name before any list).</summary>
     public static IReadOnlyList<string> Gemma
@@ -114,16 +142,16 @@ public static class ModelCatalog
                 .Select(m => (m["name"]?.ToString() ?? "").Replace("models/", ""))
                 .Where(n => n.Length > 0).ToList();
             var (flash, gemma) = Pick(names);
-            var hydrogen = PickHydrogen(names) ?? "";
+            var helium = PickHelium(names) ?? "";
             var s = SettingsService.Current;
             lock (Gate) _gemma = gemma.Count > 0 ? gemma : null;
-            bool changed = s.GeminiModelFound != (flash ?? "") || s.GemmaModelsFound != string.Join(",", gemma) || s.HydrogenModelFound != hydrogen;
+            bool changed = s.GeminiModelFound != (flash ?? "") || s.GemmaModelsFound != string.Join(",", gemma) || s.HeliumModelFound != helium;
             s.GeminiModelFound = flash ?? "";
             s.GemmaModelsFound = string.Join(",", gemma);
-            s.HydrogenModelFound = hydrogen;
+            s.HeliumModelFound = helium;
             s.GeminiModelsChecked = DateTime.UtcNow;
             SettingsService.Save(notify: false);
-            if (changed) Log.Info($"models: Gemini → {Gemini}{(flash != null && flash != Gemini ? " (listed: " + flash + ")" : "")}; Gemma → {(gemma.Count > 0 ? string.Join(", ", gemma) : "-")}; Hydrogen → {(hydrogen.Length > 0 ? hydrogen : "not listed")}");
+            if (changed) Log.Info($"models: Gemini → {Gemini}{(flash != null && flash != Gemini ? " (listed: " + flash + ")" : "")}; Gemma → {(gemma.Count > 0 ? string.Join(", ", gemma) : "-")}; Helium → {(helium.Length > 0 ? helium : "not listed")}");
         }
         catch (Exception ex) when (ex is GeminiException or System.Text.Json.JsonException or HttpRequestException)
         {
@@ -148,15 +176,21 @@ public static class ModelCatalog
         return (flash, gemma);
     }
 
-    /// <summary>The newest stable Hydrogen in Google's list (no preview or dated variant), or null.</summary>
-    internal static string? PickHydrogen(IEnumerable<string> names) =>
-        names.Where(n => HydrogenName.IsMatch(n)).OrderByDescending(n => Version(HydrogenName, n)).FirstOrDefault();
+    /// <summary>The newest stable Helium in Google's list (no preview or dated variant), else the newest Hydrogen, or null.</summary>
+    internal static string? PickHelium(IEnumerable<string> names) =>
+        names.Where(n => HeliumRank(n) > 0).OrderByDescending(HeliumRank).FirstOrDefault();
 
-    private static double Version(string name) => Version(Flash, name);
-
-    private static double Version(Regex pattern, string name)
+    private static double HeliumRank(string? name)
     {
-        var m = pattern.Match(name);
+        var m = HeliumName.Match(name ?? "");
+        if (!m.Success) return 0;
+        static int N(Group g) => g.Success ? int.Parse(g.Value, CultureInfo.InvariantCulture) : 0;
+        return (m.Groups[3].Value == "helium" ? 1e9 : 1) + N(m.Groups[1]) * 1e6 + N(m.Groups[2]) * 1e4 + N(m.Groups[4]) * 1e2 + N(m.Groups[5]);
+    }
+
+    private static double Version(string name)
+    {
+        var m = Flash.Match(name);
         if (!m.Success) return 0;
         return int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture) * 1000
             + (m.Groups[2].Success ? int.Parse(m.Groups[2].Value, CultureInfo.InvariantCulture) : 0);

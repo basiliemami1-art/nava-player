@@ -190,6 +190,8 @@ public partial class LiveTvPage : UserControl, IGuideContext
             if (e.PropertyName is nameof(PlayerViewModel.HasMedia) or nameof(PlayerViewModel.IsResolving) or nameof(PlayerViewModel.IsBuffering)
                 or nameof(PlayerViewModel.ErrorText) or nameof(PlayerViewModel.Title) or nameof(PlayerViewModel.IsMuted))
                 Dispatcher.BeginInvoke(UpdatePreviewState, DispatcherPriority.Background);
+            else if (e.PropertyName is nameof(PlayerViewModel.IsRecording) or nameof(PlayerViewModel.RecordingStatusText) or nameof(PlayerViewModel.CanRecordLive))
+                Dispatcher.BeginInvoke(UpdateRecord, DispatcherPriority.Background);
         };
         _window.Vm.Ambient.Sampled += c => Dispatcher.BeginInvoke(() => ApplyAmbient(c), DispatcherPriority.Background);
     }
@@ -574,6 +576,7 @@ public partial class LiveTvPage : UserControl, IGuideContext
             e.Handled = true;
         }
         else if (e.Key == Key.OemQuestion || (e.Key == Key.F && Keyboard.Modifiers == ModifierKeys.Control)) { SearchBox.Focus(); e.Handled = true; }
+        else if (e.Key == Key.R && Keyboard.Modifiers == ModifierKeys.Control) { _window.Vm.ToggleLiveRecording(); e.Handled = true; }
         else if (e.Key == Key.G) { TabGuide.IsChecked = true; e.Handled = true; }
     }
 
@@ -634,6 +637,21 @@ public partial class LiveTvPage : UserControl, IGuideContext
     private void OnPreviewMute(object sender, RoutedEventArgs e) => _window.Vm.ToggleMute();
     private void OnOpenGuide(object sender, RoutedEventArgs e) => TabGuide.IsChecked = true;
     private void OnSelFavorite(object sender, RoutedEventArgs e) { if (_selected != null) ToggleFavorite(_selected); }
+
+    private void OnSelRecord(object sender, RoutedEventArgs e) => _window.Vm.ToggleLiveRecording();
+
+    /// <summary>The record button belongs to the channel that plays; while it records, it counts and stops.</summary>
+    private void UpdateRecord()
+    {
+        var vm = _window.Vm;
+        SelRecord.Visibility = vm.IsRecording || _selected is { } r && IsPlaying(r) && vm.CanRecordLive ? Visibility.Visible : Visibility.Collapsed;
+        SelRecordGlyph.Text = vm.IsRecording ? "\uE71A" : Controls.Glyphs.Record;
+        SelRecordText.Text = vm.IsRecording ? vm.RecordingStatusText.Split(L.Sep)[0] : L.T("ضبط", "Record");
+        SelRecordGlyph.SetResourceReference(ForegroundProperty, vm.IsRecording ? "Danger" : "Text");
+        if (vm.IsRecording) SelRecord.SetResourceReference(BorderBrushProperty, "Danger"); else SelRecord.ClearValue(BorderBrushProperty);
+        SelRecord.ToolTip = vm.IsRecording ? L.T("پایان ضبط، ", "Stop recording, ") + vm.RecordingStatusText + " (Ctrl+R)" : L.T("ضبط این شبکه روی کامپیوتر (Ctrl+R)", "Record this channel on the PC (Ctrl+R)");
+        System.Windows.Automation.AutomationProperties.SetName(SelRecord, vm.IsRecording ? L.T("پایان ضبط", "Stop recording") : L.T("ضبط این شبکه", "Record this channel"));
+    }
 
     /// <summary>Reminder for the selected channel's next programme.</summary>
     private void OnSelRemind(object sender, RoutedEventArgs e)
@@ -702,6 +720,7 @@ public partial class LiveTvPage : UserControl, IGuideContext
         var r = _selected;
         // before a channel is chosen there is nothing to name, record or remind of
         SelRow.Visibility = SelActions.Visibility = r == null ? Visibility.Collapsed : Visibility.Visible;
+        UpdateRecord();
         if (r == null) return;
         var c = r.Channel;
         SelName.Text = r.CleanName;

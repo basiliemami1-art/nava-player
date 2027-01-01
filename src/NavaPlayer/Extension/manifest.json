@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Nava — زیرنویس فارسی یوتیوب",
-  "version": "1.1.0",
-  "description": "زیرنویس (CC) ویدیوهای یوتیوب را با Gemini 3.8 و Google Translate به فارسی ترجمه و هماهنگ روی ویدیو نمایش می‌دهد — نسخهٔ داخلی نوا پلیر",
+  "version": "1.2.0",
+  "description": "زیرنویس (CC) ویدیوهای یوتیوب را با Gemini Helium و Google Translate به فارسی ترجمه و هماهنگ روی ویدیو نمایش می‌دهد — نسخهٔ داخلی نوا پلیر",
   "minimum_chrome_version": "111",
   "permissions": [
     "storage"

@@ -537,12 +537,15 @@ public static class YtDlpService
         psi.ArgumentList.Add("--no-warnings");
         psi.ArgumentList.Add("--encoding");
         psi.ArgumentList.Add("utf-8");
+        var options = args.ToArray();
         if (withNetworkArgs)
         {
-            if (Net.ProxyUrl is { } proxy) { psi.ArgumentList.Add("--proxy"); psi.ArgumentList.Add(proxy); }
+            // without the option yt-dlp takes the Windows proxy by itself; an empty one means a direct connection
+            var page = options.LastOrDefault(a => a.StartsWith("http", StringComparison.OrdinalIgnoreCase)) ?? "https://www.youtube.com/";
+            if (Net.ProxyFor(page) is { } proxy) { psi.ArgumentList.Add("--proxy"); psi.ArgumentList.Add(proxy); }
+            else if (SettingsService.Current.ProxyMode == "none" || Net.ShouldBypassProxy(page)) { psi.ArgumentList.Add("--proxy"); psi.ArgumentList.Add(""); }
             foreach (var rt in JsRuntimes()) { psi.ArgumentList.Add("--js-runtimes"); psi.ArgumentList.Add(rt); }
         }
-        var options = args.ToArray();
         cookies = withCookies ? YouTubeCookies.Attach(psi, options.LastOrDefault()) : null;
         for (int i = 0; i < options.Length; i++)
         {

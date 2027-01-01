@@ -6,17 +6,17 @@
 
 <p dir="rtl">هر فیلمی را روی گوشی و به زبان خودتان ببینید. نوا زیرنویس را همان موقع پخش ترجمه می‌کند، متن اصلی را زیر ترجمه نگه می‌دارد و اگر بخواهید ترجمه را برایتان می‌خواند. فیلم‌ها، سریال‌ها و آهنگ‌های گوشی را خودش پیدا می‌کند و تلویزیون زنده هم دارد. رایگان است؛ بدون تبلیغ، بدون حساب کاربری و بدون آمارگیری.</p>
 
-<p dir="rtl"><strong>نسخهٔ <!--android-->۱٫۲٫۰<!--/--></strong>، برای اندروید ۸ به بالا · <a href="../CHANGELOG.md">تازه‌ها (انگلیسی)</a> · <a href="https://basiliemami1-art.github.io/nava-player/fa/android/?utm_source=github&amp;utm_medium=readme">صفحهٔ اندروید در سایت</a></p>
+<p dir="rtl"><strong>نسخهٔ <!--android-->۱٫۲٫۱<!--/--></strong>، برای اندروید ۸ به بالا · <a href="../CHANGELOG.md">تازه‌ها (انگلیسی)</a> · <a href="https://basiliemami1-art.github.io/nava-player/fa/android/?utm_source=github&amp;utm_medium=readme">صفحهٔ اندروید در سایت</a></p>
 
-<p align="right"><a href="https://github.com/basiliemami1-art/nava-player/releases/download/android-v1.2.0/Nava-Android-1.2.0-arm64-v8a.apk"><img width="242" src="images/android-fa.svg" alt="دریافت نوا برای اندروید"></a></p>
+<p align="right"><a href="https://github.com/basiliemami1-art/nava-player/releases/download/android-v1.2.1/Nava-Android-1.2.1-arm64-v8a.apk"><img width="242" src="images/android-fa.svg" alt="دریافت نوا برای اندروید"></a></p>
 
 <h2 dir="rtl">کدام فایل را بگیرم؟</h2>
 
 <table dir="rtl">
 <tr><th>فایل</th><th>برای</th></tr>
-<tr><td><a href="https://github.com/basiliemami1-art/nava-player/releases/download/android-v1.2.0/Nava-Android-1.2.0-arm64-v8a.apk"><code dir="ltr">arm64-v8a.apk</code></a></td><td><strong>پیشنهاد ما: ARM64.</strong> تقریباً همهٔ گوشی‌ها و تبلت‌های فروخته‌شده از سال ۲۰۱۷</td></tr>
-<tr><td><a href="https://github.com/basiliemami1-art/nava-player/releases/download/android-v1.2.0/Nava-Android-1.2.0-armeabi-v7a.apk"><code dir="ltr">armeabi-v7a.apk</code></a></td><td>ARMv7: گوشی‌های قدیمی ۳۲ بیتی؛ اگر فایل اول نصب نشد</td></tr>
-<tr><td><a href="https://github.com/basiliemami1-art/nava-player/releases/download/android-v1.2.0/Nava-Android-1.2.0-x86_64.apk"><code dir="ltr">x86_64.apk</code></a></td><td>شبیه‌سازها و بعضی کروم‌بوک‌ها</td></tr>
+<tr><td><a href="https://github.com/basiliemami1-art/nava-player/releases/download/android-v1.2.1/Nava-Android-1.2.1-arm64-v8a.apk"><code dir="ltr">arm64-v8a.apk</code></a></td><td><strong>پیشنهاد ما: ARM64.</strong> تقریباً همهٔ گوشی‌ها و تبلت‌های فروخته‌شده از سال ۲۰۱۷</td></tr>
+<tr><td><a href="https://github.com/basiliemami1-art/nava-player/releases/download/android-v1.2.1/Nava-Android-1.2.1-armeabi-v7a.apk"><code dir="ltr">armeabi-v7a.apk</code></a></td><td>ARMv7: گوشی‌های قدیمی ۳۲ بیتی؛ اگر فایل اول نصب نشد</td></tr>
+<tr><td><a href="https://github.com/basiliemami1-art/nava-player/releases/download/android-v1.2.1/Nava-Android-1.2.1-x86_64.apk"><code dir="ltr">x86_64.apk</code></a></td><td>شبیه‌سازها و بعضی کروم‌بوک‌ها</td></tr>
 </table>
 
 <h2 dir="rtl">نصب</h2>
@@ -140,7 +140,7 @@
 <a id="check"></a>
 <h2 dir="rtl">بررسی اصالت فایل</h2>
 
-<p dir="rtl">مقدار <span dir="ltr">SHA-256</span> هر فایل در <a href="https://github.com/basiliemami1-art/nava-player/releases/download/android-v1.2.0/SHA256SUMS.txt">SHA256SUMS.txt</a> و کنار همان فایل در <a href="https://github.com/basiliemami1-art/nava-player/releases/tag/android-v1.2.0">صفحهٔ انتشار</a> هست. اثر انگشت گواهی امضای نوا، که در همهٔ نسخه‌ها یکی است:</p>
+<p dir="rtl">مقدار <span dir="ltr">SHA-256</span> هر فایل در <a href="https://github.com/basiliemami1-art/nava-player/releases/download/android-v1.2.1/SHA256SUMS.txt">SHA256SUMS.txt</a> و کنار همان فایل در <a href="https://github.com/basiliemami1-art/nava-player/releases/tag/android-v1.2.1">صفحهٔ انتشار</a> هست. اثر انگشت گواهی امضای نوا، که در همهٔ نسخه‌ها یکی است:</p>
 
 ```
 AF:F6:DB:5D:DB:31:BF:02:E4:92:6A:48:FC:02:30:66

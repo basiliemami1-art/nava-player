@@ -58,6 +58,17 @@ public sealed partial class PlaylistItem : ObservableObject
     public IptvChannel? Channel { get; set; }
     /// <summary>The name to recognise the video by when its address says nothing ("…/movie/u/p/500.mkv" of an IPTV service).</summary>
     public string? NameHint { get; set; }
+    /// <summary>Custom HTTP headers (e.g. WebDAV Basic Auth or Jellyfin X-Emby-Token) passed directly to libmpv.</summary>
+    public Dictionary<string, string>? Headers { get; set; }
+    /// <summary>Where the file of a server item really lies when that is another host; opened without <see cref="Headers"/>.</summary>
+    public string? RedirectedUrl { get; set; }
+    /// <summary>Subtitles waiting on the server for the moment this item is opened.</summary>
+    public List<ServerSubtitle>? ServerSubtitles { get; set; }
+    /// <summary>The address of the picture and sound for a second reader (clips, recording, speech), with what it must send.</summary>
+    public (string Url, IReadOnlyDictionary<string, string>? Headers) Readable =>
+        Resolved is { VideoUrl.Length: > 0 } r ? (r.VideoUrl, r.Headers) : RedirectedUrl is { } moved ? (moved, null) : (Source, Headers);
+    /// <summary>Direct media stream (WebDAV / Jellyfin): bypass yt-dlp page scraping even when the URL has no file extension.</summary>
+    public bool DirectStream { get; set; }
     private readonly Dictionary<string, string> _subtitleFiles = new();
     public string? OnlineSubFile
     {

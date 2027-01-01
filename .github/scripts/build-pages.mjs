@@ -2,6 +2,7 @@
 //   /, /fa/                    the home page (site/index.html, with the Persian text from home-text.mjs)
 //   /android/, /fa/android/    Nava for Android (android-page.mjs)
 //   /guides/<slug>/, /fa/…     the guides in guides.mjs
+//   /privacy/, /fa/privacy/    the privacy policy (privacy.mjs)
 //   /sitemap.xml               every page, with its translation
 // Search engines list an address, not a language switch, so each language needs a real page.
 // Versions, dates, sizes, checksums and links all come from releases.json (see releases.mjs).
@@ -11,6 +12,7 @@ import { join, resolve } from 'node:path';
 import { androidPage, ANDROID } from './android-page.mjs';
 import { GUIDES, UPDATED } from './guides.mjs';
 import { FA, META } from './home-text.mjs';
+import { PRIVACY } from './privacy.mjs';
 import { facts, read } from './releases.mjs';
 
 const out = resolve(process.argv[2] ?? '_site');
@@ -167,7 +169,7 @@ if (unused.length) throw new Error(`Persian texts no page uses: ${unused.join(',
 page = page.replaceAll('img/app/en/', 'img/app/fa/').replaceAll('nava-tour-en.', 'nava-tour-fa.').replace('nava-tour-fa.vtt" srclang="en" label="Description"', 'nava-tour-fa.vtt" srclang="fa" label="توضیح فیلم"').replaceAll('poster-en.jpg', 'poster-fa.jpg');
 // files are one folder up; links to other sites, anchors and data stay as they are, and pages exist in the reader's language
 page = page.replace(/\s(href|src|srcset|poster|data-poster)="(?!https?:|#|data:|mailto:|\/)([^"]*)"/g, ' $1="../$2"');
-page = page.replaceAll('href="../guides/', 'href="guides/').replaceAll('href="../android/', 'href="android/');
+page = page.replaceAll('href="../guides/', 'href="guides/').replaceAll('href="../android/', 'href="android/').replaceAll('href="../privacy/', 'href="privacy/');
 // the way back to English: the button in the bar and the first language in the footer
 page = once(page, '<a class="tool tool--lang" id="langButton" href="../fa/" hreflang="fa" lang="fa" aria-label="فارسی">فا</a>',
   '<a class="tool tool--lang" id="langButton" href="../" hreflang="en" lang="en" aria-label="English">EN</a>');
@@ -195,10 +197,10 @@ for (const lang of ['en', 'fa']) {
 const T = {
   en: { home: 'Nava Player', get: 'Download', other: 'فارسی', otherShort: 'فا', more: 'More guides', updated: 'Updated', skip: 'Skip to content',
         ctaTitle: 'Get Nava Player', ctaText: 'Free and open source, for Windows 10 and 11. No ads, no account.', cta: 'Download installer', zip: 'Portable ZIP', check: 'Verify files and see installation instructions', trail: 'Breadcrumbs', source: 'Source code on GitHub',
-        issue: 'Report a problem', date: (d) => new Intl.DateTimeFormat('en-GB', { dateStyle: 'long', timeZone: 'UTC' }).format(d) },
+        issue: 'Report a problem', privacy: 'Privacy policy', date: (d) => new Intl.DateTimeFormat('en-GB', { dateStyle: 'long', timeZone: 'UTC' }).format(d) },
   fa: { home: 'نوا پلیر', get: 'دانلود', other: 'English', otherShort: 'EN', more: 'راهنماهای دیگر', updated: 'به‌روزرسانی:', skip: 'رفتن به محتوا',
         ctaTitle: 'دریافت نوا پلیر', ctaText: 'رایگان و متن‌باز، برای ویندوز ۱۰ و ۱۱. بدون تبلیغ و بدون حساب کاربری.', cta: 'دانلود نسخهٔ نصبی', zip: 'نسخهٔ قابل‌حمل (ZIP)', check: 'بررسی اصالت فایل‌ها و راهنمای نصب', trail: 'مسیر صفحه', source: 'کد منبع در گیت‌هاب',
-        issue: 'گزارش مشکل', date: (d) => new Intl.DateTimeFormat('fa-IR', { dateStyle: 'long', timeZone: 'UTC' }).format(d) },
+        issue: 'گزارش مشکل', privacy: 'حریم خصوصی', date: (d) => new Intl.DateTimeFormat('fa-IR', { dateStyle: 'long', timeZone: 'UTC' }).format(d) },
 };
 const path = (lang, slug) => `${lang === 'fa' ? 'fa/' : ''}guides/${slug}/`;
 for (const g of GUIDES) {
@@ -275,6 +277,7 @@ ${GUIDES.filter((o) => o !== g).map((o) => `      <li><a href="../${o.slug}/">${
   <a href="${homeUrl}">${t.home}</a>
   <a href="https://github.com/basiliemami1-art/nava-player">${t.source}</a>
   <a href="https://github.com/basiliemami1-art/nava-player/issues/new/choose">${t.issue}</a>
+  <a href="${homeUrl}privacy/">${t.privacy}</a>
 </div></footer>
 </body>
 </html>
@@ -282,8 +285,55 @@ ${GUIDES.filter((o) => o !== g).map((o) => `      <li><a href="../${o.slug}/">${
   }
 }
 
+/* ------------------------------------------------------------------ the privacy policy */
+for (const lang of ['en', 'fa']) {
+  const c = PRIVACY[lang], t = T[lang], other = lang === 'fa' ? 'en' : 'fa', root = lang === 'fa' ? '../../' : '../', homeUrl = '../', url = SITE + PRIVACY.paths[lang];
+  save(PRIVACY.paths[lang], `<!doctype html>
+<html lang="${lang}" dir="${lang === 'fa' ? 'rtl' : 'ltr'}" data-skin="nava">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+${head({ lang, paths: PRIVACY.paths, title: c.title, description: c.description, image: PRIVACY.image, alt: c.alt, type: 'article', updated: PRIVACY.updated })}
+<link rel="stylesheet" href="${root}style.css">
+<script>
+  try { var skin = localStorage.getItem('nava.skin'); if (skin) document.documentElement.dataset.skin = skin; } catch (e) { /* private mode */ }
+</script>
+${structured({ '@context': 'https://schema.org', '@type': 'WebPage', name: c.title, description: c.description, url, inLanguage: lang, dateModified: PRIVACY.updated, publisher: PUBLISHER, about: { '@id': `${SITE}#windows` } })}
+${structured({ '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
+    { '@type': 'ListItem', position: 1, name: t.home, item: SITE + (lang === 'fa' ? 'fa/' : '') },
+    { '@type': 'ListItem', position: 2, name: c.nav, item: url }] })}
+${counter(root, 'privacy')}
+</head>
+<body class="guide-page">
+<a class="skip" href="#main">${t.skip}</a>
+<header class="bar is-solid">
+  <a class="brand" href="${homeUrl}"><img src="${root}img/logo-64.png" alt="" width="32" height="32"><span>${t.home}</span></a>
+  <div class="bar-tools">
+    <a class="tool tool--lang" href="${root}${PRIVACY.paths[other]}" hreflang="${other}" lang="${other}" aria-label="${t.other}">${t.otherShort}</a>
+    <a class="tool tool--cta" href="${homeUrl}#download">${t.get}</a>
+  </div>
+</header>
+<main id="main" class="guide policy">
+  <nav class="crumbs" aria-label="${t.trail}"><a href="${homeUrl}">${t.home}</a><span aria-hidden="true">/</span><span aria-current="page">${esc(c.nav)}</span></nav>
+  <article>
+    <h1>${esc(c.title)}</h1>
+    <p class="guide-intro">${c.intro}</p>
+${c.body.trim()}
+    <p class="guide-date">${t.updated} <time datetime="${PRIVACY.updated}">${t.date(new Date(PRIVACY.updated))}</time></p>
+  </article>
+</main>
+<footer class="foot"><div class="wrap guide-foot">
+  <a href="${homeUrl}">${t.home}</a>
+  <a href="https://github.com/basiliemami1-art/nava-player">${t.source}</a>
+  <a href="https://github.com/basiliemami1-art/nava-player/issues/new/choose">${t.issue}</a>
+</div></footer>
+</body>
+</html>
+`);
+}
+
 /* ------------------------------------------------------------------ sitemap */
-const entries = [['', 'fa/'], [ANDROID.paths.en, ANDROID.paths.fa], ...GUIDES.map((g) => [path('en', g.slug), path('fa', g.slug)])];
+const entries = [['', 'fa/'], [ANDROID.paths.en, ANDROID.paths.fa], ...GUIDES.map((g) => [path('en', g.slug), path('fa', g.slug)]), [PRIVACY.paths.en, PRIVACY.paths.fa]];
 const alternates = ([en, faPath]) => [['en', en], ['fa', faPath], ['x-default', en]]
   .map(([lang, p]) => `    <xhtml:link rel="alternate" hreflang="${lang}" href="${SITE}${p}"/>`).join('\n');
 writeFileSync(join(out, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>
@@ -291,4 +341,4 @@ writeFileSync(join(out, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>
 ${entries.flatMap((pair) => pair.map((p) => `  <url>\n    <loc>${SITE}${p}</loc>\n${alternates(pair)}\n  </url>`)).join('\n')}
 </urlset>
 `);
-console.log(`pages: 2 home, 2 Android, ${GUIDES.length * 2} guides, sitemap with ${entries.length * 2} addresses`);
+console.log(`pages: 2 home, 2 Android, ${GUIDES.length * 2} guides, 2 privacy, sitemap with ${entries.length * 2} addresses`);

@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.IO;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using NavaPlayer.Services;
 using static NavaPlayer.Interop.MpvNative;
@@ -7,9 +8,10 @@ using static NavaPlayer.Interop.MpvNative;
 namespace NavaPlayer.Playback;
 
 /// <summary>
-/// Cuts a stretch of a video's sound into a small Opus clip (16 kHz mono, ≈ 3 KB a second) with a
-/// short-lived libmpv in encoding mode: no ffmpeg needed, and the same network handling as the player
-/// (user agent, referer, proxy). It runs faster than real time and the clip is deleted once read.
+/// Cuts a stretch of a video's sound out with a short-lived libmpv in encoding mode: no ffmpeg needed, and the same
+/// network handling as the player (user agent, referer, proxy). It runs much faster than real time. For a service on
+/// the internet the sound becomes a small Opus clip (16 kHz mono, ≈ 3 KB a second); for the recognizer on this
+/// computer it stays plain samples.
 /// </summary>
 public static unsafe class AudioClipper
 {
@@ -17,15 +19,46 @@ public static unsafe class AudioClipper
 
     /// <summary>The clip's bytes (OGG/Opus), or null when the source could not be read.</summary>
     public static Task<byte[]?> CutAsync(string url, double start, double length, long? audioId, IReadOnlyDictionary<string, string>? headers, CancellationToken ct) =>
-        Task.Run(() => Cut(url, start, length, audioId, headers, ct), ct);
+        Task.Run(() => Cut(url, null, start, length, audioId, headers, opus: true, ct) is { Length: > 600 } clip ? clip : null, ct);
 
-    private static byte[]? Cut(string url, double start, double length, long? audioId, IReadOnlyDictionary<string, string>? headers, CancellationToken ct)
+    /// <summary>The samples of a stretch (16 kHz mono, -1…1), or null when the source could not be read.</summary>
+    public static Task<float[]?> SamplesAsync(string url, double start, double length, long? audioId, IReadOnlyDictionary<string, string>? headers, CancellationToken ct) =>
+        Task.Run(() => Samples(Cut(url, null, start, length, audioId, headers, opus: false, ct), (int)(length * 16000)), ct);
+
+    /// <summary>
+    /// All the sound of a piece of a stream held in memory. Null when it has none that can be read. Every real sample is
+    /// shifted by a few units, far below anything audible, so that only what the encoder adds at the end is exactly 0.
+    /// </summary>
+    public static float[]? SamplesOf(byte[] media, CancellationToken ct) => Samples(Cut("navamem://piece", media, 0, 0, null, null, opus: false, ct), int.MaxValue);
+
+    /// <summary>A 16-bit mono WAV as samples.</summary>
+    internal static float[]? Samples(byte[]? wav, int most)
+    {
+        if (wav == null || wav.Length < 44 || BitConverter.ToUInt32(wav, 0) != 0x46464952) return null; // "RIFF"
+        for (long at = 12; at + 8 <= wav.Length;)
+        {
+            uint id = BitConverter.ToUInt32(wav, (int)at), size = BitConverter.ToUInt32(wav, (int)at + 4);
+            at += 8;
+            if (id == 0x61746164) // "data", the last one here; its size may not have been filled in
+            {
+                int n = (int)Math.Min(most, Math.Min(size, wav.Length - at) / 2);
+                var pcm = new float[n];
+                for (int i = 0; i < n; i++) pcm[i] = BitConverter.ToInt16(wav, (int)at + i * 2) / 32768f;
+                return pcm;
+            }
+            at += size + (size & 1);
+        }
+        return null;
+    }
+
+    private static byte[]? Cut(string url, byte[]? memory, double start, double length, long? audioId, IReadOnlyDictionary<string, string>? headers, bool opus, CancellationToken ct)
     {
         Directory.CreateDirectory(Dir);
-        var file = Path.Combine(Dir, Guid.NewGuid().ToString("N") + ".ogg");
+        var file = Path.Combine(Dir, Guid.NewGuid().ToString("N") + (opus ? ".ogg" : ".wav"));
         var h = mpv_create();
         if (h == IntPtr.Zero) return null;
         bool ok = false;
+        GCHandle held = default;
         try
         {
             void O(string k, string v)
@@ -44,26 +77,27 @@ public static unsafe class AudioClipper
             O("load-scripts", "no");
             O("input-default-bindings", "no");
             O("o", file);
-            O("oac", "libopus");
-            O("oacopts", "b=16000");
+            O("oac", opus ? "libopus" : "pcm_s16le");
+            if (opus) O("oacopts", "b=16000");
             O("audio-samplerate", "16000");
             O("audio-channels", "mono");
-            O("start", Num(Math.Max(0, start)));
-            O("length", Num(length));
-            O("network-timeout", "20");
+            if (memory == null)
+            {
+                O("start", Num(Math.Max(0, start)));
+                O("length", Num(length));
+                O("network-timeout", "20");
+                ClipExporter.ApplyHeaders(O, url, headers);
+            }
+            else O("af", "lavfi=[aeval=val(ch)+0.0002:c=same]");
             if (audioId != null) O("aid", audioId.Value.ToString(CultureInfo.InvariantCulture));
-            string ua = Net.ChromeUserAgent;
-            var fields = new List<string>();
-            if (headers != null)
-                foreach (var (k, v) in headers)
-                {
-                    if (k.Equals("User-Agent", StringComparison.OrdinalIgnoreCase)) ua = v;
-                    else if (!k.Equals("Cookie", StringComparison.OrdinalIgnoreCase) && !v.Contains(',')) fields.Add(k + ": " + v);
-                }
-            O("user-agent", ua);
-            if (fields.Count > 0) O("http-header-fields", string.Join(",", fields));
-            if (Net.ProxyUrl is { } proxy && proxy.StartsWith("http", StringComparison.OrdinalIgnoreCase)) O("http-proxy", proxy);
             if (mpv_initialize(h) < 0) return null;
+            if (memory != null)
+            {
+                held = GCHandle.Alloc(memory);
+                var name = AllocUtf8("navamem");
+                try { if (mpv_stream_cb_add_ro(h, (byte*)name, GCHandle.ToIntPtr(held), &OpenMemory) < 0) return null; }
+                finally { Marshal.FreeHGlobal(name); }
+            }
 
             var args = new[] { AllocUtf8("loadfile"), AllocUtf8(url), IntPtr.Zero };
             try { fixed (IntPtr* p = args) mpv_command(h, p); }
@@ -81,14 +115,56 @@ public static unsafe class AudioClipper
                 break;
             }
         }
-        finally { mpv_terminate_destroy(h); } // writes the file's end
-        try
+        finally
         {
-            if (!ok || ct.IsCancellationRequested || !File.Exists(file)) return null;
-            var bytes = File.ReadAllBytes(file);
-            return bytes.Length > 600 ? bytes : null;
+            mpv_terminate_destroy(h); // writes the file's end
+            if (held.IsAllocated) held.Free();
         }
+        try { return ok && !ct.IsCancellationRequested && File.Exists(file) ? File.ReadAllBytes(file) : null; }
         catch (IOException) { return null; }
         finally { try { File.Delete(file); } catch { /* removed next time */ } }
     }
+
+    // ------------------------------------------------------------------ a stream that is in memory
+
+    private sealed class Reading(byte[] data) { public readonly byte[] Data = data; public long At; }
+
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+    private static int OpenMemory(IntPtr user, byte* uri, StreamInfo* info)
+    {
+        if (GCHandle.FromIntPtr(user).Target is not byte[] data) return -13; // MPV_ERROR_LOADING_FAILED
+        info->Cookie = GCHandle.ToIntPtr(GCHandle.Alloc(new Reading(data)));
+        info->Read = &ReadMemory;
+        info->Seek = &SeekMemory;
+        info->Size = &SizeOfMemory;
+        info->Close = &CloseMemory;
+        return 0;
+    }
+
+    private static Reading Of(IntPtr cookie) => (Reading)GCHandle.FromIntPtr(cookie).Target!;
+
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+    private static long ReadMemory(IntPtr cookie, byte* to, ulong most)
+    {
+        var r = Of(cookie);
+        int n = (int)Math.Min((long)Math.Min(most, int.MaxValue), r.Data.Length - r.At);
+        if (n <= 0) return 0;
+        r.Data.AsSpan((int)r.At, n).CopyTo(new Span<byte>(to, n));
+        r.At += n;
+        return n;
+    }
+
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+    private static long SeekMemory(IntPtr cookie, long offset)
+    {
+        var r = Of(cookie);
+        if (offset < 0 || offset > r.Data.Length) return -4; // any negative number means no
+        return r.At = offset;
+    }
+
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+    private static long SizeOfMemory(IntPtr cookie) => Of(cookie).Data.Length;
+
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+    private static void CloseMemory(IntPtr cookie) => GCHandle.FromIntPtr(cookie).Free();
 }

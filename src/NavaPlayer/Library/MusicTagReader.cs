@@ -158,4 +158,171 @@ public static class MusicTagReader
         }
         stream.Position = 0; Walk(stream.Length, 0);
     }
+
+    /// <summary>Extracts embedded lyrics (ID3v2 SYLT/USLT, FLAC/Vorbis LYRICS/UNSYNCEDLYRICS, MP4 ©lyr), or null if none.</summary>
+    public static string? ReadLyrics(string path)
+    {
+        try
+        {
+            if (!File.Exists(path)) return null;
+            using var s = File.OpenRead(path);
+            Span<byte> head = stackalloc byte[10];
+            if (s.Read(head) < 10) return null;
+            if (head[..3].SequenceEqual("ID3"u8))
+            {
+                int version = head[3], length = Sync(head[6..10]);
+                if (version is not (3 or 4) || length <= 0 || length > MaxTag || (head[5] & 0xC0) != 0) return null;
+                var tag = new byte[Math.Min(length, (int)Math.Min(int.MaxValue, s.Length - 10))];
+                s.ReadExactly(tag);
+                string? uslt = null;
+                for (int p = 0; p + 10 <= tag.Length;)
+                {
+                    string id = Encoding.ASCII.GetString(tag, p, 4);
+                    int size = version == 4 ? Sync(tag.AsSpan(p + 4, 4)) : BinaryPrimitives.ReadInt32BigEndian(tag.AsSpan(p + 4, 4));
+                    if (size <= 0 || size > tag.Length - p - 10) break;
+                    var frame = tag.AsSpan(p + 10, size);
+                    if (tag[p + 8] == 0 && tag[p + 9] == 0)
+                    {
+                        if (id == "SYLT" && DecodeSylt(frame) is { Length: > 0 } sylt) return sylt;
+                        if (id == "USLT" && uslt == null) uslt = DecodeUslt(frame);
+                    }
+                    p += 10 + size;
+                }
+                return uslt;
+            }
+            if (head[..4].SequenceEqual("fLaC"u8))
+            {
+                s.Position = 4;
+                for (int blocks = 0; blocks < 100 && s.Position + 4 <= s.Length; blocks++)
+                {
+                    var h = new byte[4]; s.ReadExactly(h);
+                    int length = (h[1] << 16) | (h[2] << 8) | h[3];
+                    if (length > MaxTag || length > s.Length - s.Position) break;
+                    if ((h[0] & 0x7F) == 4)
+                    {
+                        var bytes = new byte[length]; s.ReadExactly(bytes);
+                        return ReadVorbisLyrics(bytes);
+                    }
+                    s.Position += length;
+                    if ((h[0] & 0x80) != 0) break;
+                }
+            }
+            else if (Path.GetExtension(path).ToLowerInvariant() is ".m4a" or ".alac" or ".mp4")
+            {
+                return ReadMp4Lyrics(s);
+            }
+        }
+        catch { /* ignore malformed tags */ }
+        return null;
+    }
+
+    private static string? DecodeUslt(ReadOnlySpan<byte> frame)
+    {
+        if (frame.Length <= 5) return null;
+        byte encByte = frame[0];
+        var enc = encByte switch { 1 => Encoding.Unicode, 2 => Encoding.BigEndianUnicode, 3 => Encoding.UTF8, _ => Encoding.Latin1 };
+        int p = 4; // skip encoding (1) + language (3)
+        if (encByte is 1 or 2)
+        {
+            while (p + 1 < frame.Length && (frame[p] != 0 || frame[p + 1] != 0)) p += 2;
+            p += 2;
+        }
+        else
+        {
+            while (p < frame.Length && frame[p] != 0) p++;
+            p++;
+        }
+        if (p >= frame.Length) return null;
+        var body = frame[p..];
+        if (encByte == 1 && body.Length >= 2)
+        {
+            if (body[0] == 0xFE && body[1] == 0xFF) enc = Encoding.BigEndianUnicode;
+            if (body[0] is 0xFE or 0xFF) body = body[2..];
+        }
+        var text = enc.GetString(body).Trim('\0', '\uFEFF', ' ');
+        return text.Length > 0 ? text : null;
+    }
+
+    private static string? DecodeSylt(ReadOnlySpan<byte> frame)
+    {
+        if (frame.Length <= 7) return null;
+        byte encByte = frame[0];
+        if (frame[4] != 2) return null; // 2 = milliseconds timestamp format
+        var enc = encByte switch { 1 => Encoding.Unicode, 2 => Encoding.BigEndianUnicode, 3 => Encoding.UTF8, _ => Encoding.Latin1 };
+        int p = 6; // enc(1) + lang(3) + timeFormat(1) + contentType(1)
+        if (encByte is 1 or 2) { while (p + 1 < frame.Length && (frame[p] != 0 || frame[p + 1] != 0)) p += 2; p += 2; }
+        else { while (p < frame.Length && frame[p] != 0) p++; p++; }
+        var sb = new StringBuilder();
+        while (p < frame.Length)
+        {
+            int start = p;
+            if (encByte is 1 or 2) { while (p + 1 < frame.Length && (frame[p] != 0 || frame[p + 1] != 0)) p += 2; }
+            else { while (p < frame.Length && frame[p] != 0) p++; }
+            var line = enc.GetString(frame.Slice(start, p - start)).Trim('\0', '\uFEFF', '\r', '\n');
+            p += encByte is 1 or 2 ? 2 : 1;
+            if (p + 4 > frame.Length) break;
+            uint ms = BinaryPrimitives.ReadUInt32BigEndian(frame.Slice(p, 4));
+            p += 4;
+            var ts = TimeSpan.FromMilliseconds(ms);
+            sb.Append($"[{(int)ts.TotalMinutes:00}:{ts.Seconds:00}.{ts.Milliseconds / 10:00}]").Append(line).Append('\n');
+        }
+        return sb.Length > 0 ? sb.ToString() : null;
+    }
+
+    private static string? ReadVorbisLyrics(byte[] data)
+    {
+        int p = 0;
+        int Number() { if (p + 4 > data.Length) throw new IOException(); int n = BinaryPrimitives.ReadInt32LittleEndian(data.AsSpan(p, 4)); p += 4; return n; }
+        int vendor = Number(); if (vendor < 0 || vendor > data.Length - p) return null; p += vendor;
+        int count = Number();
+        string? unsynced = null;
+        for (int i = 0; i < Math.Min(count, 10000); i++)
+        {
+            int len = Number(); if (len < 0 || len > data.Length - p) break;
+            string text = Encoding.UTF8.GetString(data, p, len); p += len;
+            int eq = text.IndexOf('=');
+            if (eq <= 0) continue;
+            var k = text[..eq].ToUpperInvariant();
+            var v = text[(eq + 1)..].Trim();
+            if (v.Length == 0) continue;
+            if (k is "LYRICS" or "SYNCEDLYRICS") return v;
+            if (k == "UNSYNCEDLYRICS") unsynced ??= v;
+        }
+        return unsynced;
+    }
+
+    private static string? ReadMp4Lyrics(Stream stream)
+    {
+        int atoms = 0;
+        string? found = null;
+        void Walk(long end, int depth, string? tag = null)
+        {
+            if (depth > 8 || found != null) return;
+            var header = new byte[8];
+            while (stream.Position + 8 <= end && atoms++ < 20000 && found == null)
+            {
+                long start = stream.Position; stream.ReadExactly(header);
+                long size = BinaryPrimitives.ReadUInt32BigEndian(header.AsSpan(0, 4));
+                string kind = Encoding.Latin1.GetString(header, 4, 4);
+                if (size == 1) { var big = new byte[8]; stream.ReadExactly(big); ulong large = BinaryPrimitives.ReadUInt64BigEndian(big); if (large > long.MaxValue) return; size = (long)large; }
+                else if (size == 0) size = end - start;
+                if (size < stream.Position - start || size > end - start) return;
+                long next = start + size;
+                if (kind is "moov" or "udta" or "ilst") Walk(next, depth + 1);
+                else if (kind == "meta" && stream.Position + 4 <= next) { stream.Position += 4; Walk(next, depth + 1); }
+                else if (kind == "©lyr") Walk(next, depth + 1, kind);
+                else if (kind == "data" && tag == "©lyr" && next - stream.Position is > 8 and <= MaxTag)
+                {
+                    stream.Position += 8;
+                    var bytes = new byte[(int)(next - stream.Position)];
+                    stream.ReadExactly(bytes);
+                    var s = Encoding.UTF8.GetString(bytes).Trim('\0', ' ');
+                    if (s.Length > 0) found = s;
+                }
+                stream.Position = next;
+            }
+        }
+        stream.Position = 0; Walk(stream.Length, 0);
+        return found;
+    }
 }

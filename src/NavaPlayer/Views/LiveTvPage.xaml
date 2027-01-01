@@ -400,6 +400,12 @@
                                 <TextBlock x:Name="SelRemindText" Text="{l:T 'یادآوری بعدی', 'Remind next'}" FontSize="12" Margin="7,0,0,1" VerticalAlignment="Center" />
                             </StackPanel>
                         </Button>
+                        <Button x:Name="SelRecord" Style="{StaticResource SecondaryButton}" Padding="11,8" Margin="0,0,6,6" Click="OnSelRecord" Visibility="Collapsed">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock x:Name="SelRecordGlyph" Text="&#xE7C8;" FontFamily="{StaticResource IconFont}" FontSize="13" VerticalAlignment="Center" />
+                                <TextBlock x:Name="SelRecordText" FontSize="12" Margin="7,0,0,1" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
                         <Button x:Name="SelMute" Style="{StaticResource SecondaryButton}" Padding="11,8" Margin="0,0,6,6" Content="&#xE767;" FontFamily="{StaticResource IconFont}" FontSize="13"
                                 Click="OnPreviewMute" ToolTip="{l:T 'صدا', 'Audio'}" />
                         <Button Style="{StaticResource SecondaryButton}" Padding="11,8" Margin="0,0,6,6" Click="OnOpenGuide" ToolTip="{l:T 'جدول پخش همهٔ شبکه‌ها (G)', 'Program grid for all channels (G)'}">

@@ -200,8 +200,8 @@ export const ONLINE = [
     en: ['Voice-over', 'Translated subtitle lines go to Microsoft’s online speech service.'],
     fa: ['صداگذاری', 'جمله‌های ترجمه‌شده به سرویس گفتار آنلاین مایکروسافت فرستاده می‌شود.'] },
   { id: 'speech',
-    en: ['Subtitles from speech', 'Short pieces of the film’s soundtrack go to Gemini, with your key.'],
-    fa: ['زیرنویس از روی گفتار', 'تکه‌های کوتاهی از صدای فیلم با کلید خودتان به Gemini فرستاده می‌شود.'] },
+    en: ['Subtitles from speech', 'Nava listens on your PC and the sound stays there. Only with your own Groq or Gemini key can short pieces of a film’s sound go to that service.'],
+    fa: ['زیرنویس از روی گفتار', 'نوا روی کامپیوتر خودتان گوش می‌دهد و صدا همان‌جا می‌ماند. فقط با کلید Groq یا Gemini خودتان تکه‌های کوتاه صدای فیلم به آن سرویس می‌رود.'] },
   { id: 'search',
     en: ['Find subtitles online', 'The film’s title and a fingerprint of the file go to subtitle sites such as OpenSubtitles.'],
     fa: ['پیدا کردن زیرنویس از اینترنت', 'عنوان فیلم و اثر انگشت فایل به سایت‌های زیرنویس مانند OpenSubtitles فرستاده می‌شود.'] },
@@ -212,8 +212,8 @@ export const ONLINE = [
     en: ['Assistant', 'The subtitles up to this moment go to Gemini, with your key. A still frame goes only when you ask about the scene.'],
     fa: ['دستیار', 'زیرنویس تا همین لحظه با کلید خودتان به Gemini می‌رود. تصویر صحنه فقط وقتی فرستاده می‌شود که دربارهٔ آن بپرسید.'] },
   { id: 'updates',
-    en: ['Check for updates', 'A request for the latest release goes to GitHub, only when you click Check.'],
-    fa: ['بررسی به‌روزرسانی', 'فقط وقتی دکمهٔ بررسی را بزنید، درخواستی برای آخرین نسخه به گیت‌هاب فرستاده می‌شود.'] },
+    en: ['Check for updates', 'A request for the latest release goes to GitHub when you click Check. The tool that opens online videos looks for its own updates there every few days, unless you switch that off.'],
+    fa: ['بررسی به‌روزرسانی', 'با زدن دکمهٔ بررسی، درخواستی برای آخرین نسخه به گیت‌هاب می‌رود. ابزاری که ویدیوهای آنلاین را باز می‌کند هم هر چند روز آنجا دنبال نسخهٔ تازهٔ خودش می‌گردد، مگر این که خاموشش کنید.'] },
 ];
 
 /** Short English/Persian strings used by app.js. */

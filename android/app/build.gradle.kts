@@ -17,8 +17,8 @@ android {
         // Android 17 (37) puts stations and shares in the home network behind a permission of its own: that waits until it was tried on such a phone
         //noinspection OldTargetApi
         targetSdk = 36
-        versionCode = 3
-        versionName = "1.2.0"
+        versionCode = 4
+        versionName = "1.2.1"
     }
 
     // The app's two languages are always both on the phone: they can be changed inside the app

@@ -40,7 +40,6 @@ public sealed unsafe class MpvJob : IDisposable
             }
         Set("user-agent", ua);
         if (fields.Count > 0) Set("http-header-fields", string.Join(",", fields));
-        if (Net.ProxyUrl is { } proxy && proxy.StartsWith("http", StringComparison.OrdinalIgnoreCase)) Set("http-proxy", proxy);
     }
 
     public MpvJob Set(string key, string value) { _opts[key] = value; return this; }
@@ -77,11 +76,12 @@ public sealed unsafe class MpvJob : IDisposable
         finally { foreach (var a in args) if (a != IntPtr.Zero) Marshal.FreeHGlobal(a); }
     }
 
-    private bool Start()
+    private bool Start(string source)
     {
         _h = mpv_create();
         if (_h == IntPtr.Zero) return false;
         foreach (var (k, v) in _opts) Opt(k, v);
+        if (Net.MpvHttpProxyFor(source) is { } proxy) Opt("http-proxy", proxy);
         int init = mpv_initialize(_h);
         if (init < 0) { Log.Info("mpvjob: mpv did not start: " + ErrorString(init)); return false; }
         var lvl = AllocUtf8("error");
@@ -97,7 +97,7 @@ public sealed unsafe class MpvJob : IDisposable
     public string? Run(string source, CancellationToken ct, Action<double, double>? progress = null, TimeSpan? limit = null)
     {
         Set("idle", "no");
-        if (!Start()) return "mpv could not start";
+        if (!Start(source)) return "mpv could not start";
         Command("loadfile", source);
         var sw = System.Diagnostics.Stopwatch.StartNew();
         long nextReport = 0;
@@ -133,7 +133,7 @@ public sealed unsafe class MpvJob : IDisposable
     public (List<MpvAudioTrack> Tracks, double Duration)? Probe(string source, CancellationToken ct)
     {
         Set("idle", "yes").Set("vo", "null").Set("ao", "null").Set("vid", "no").Set("pause", "yes"); // paused: nothing is decoded, but a track has to be on (none at all ends the file)
-        if (!Start()) return null;
+        if (!Start(source)) return null;
         Command("loadfile", source);
         var sw = System.Diagnostics.Stopwatch.StartNew();
         while (!ct.IsCancellationRequested && sw.Elapsed < TimeSpan.FromSeconds(60))
@@ -167,7 +167,7 @@ public sealed unsafe class MpvJob : IDisposable
         Set("vf", "@idet:lavfi=[idet]").Set("deinterlace", "no").Set("video-sync", "audio");
         Set("start", Num(position)).Set("hr-seek-framedrop", "no").Set("keep-open", "always");
         if (long.TryParse(track, out long id) && id > 0) Set("vid", track!);
-        if (ct.IsCancellationRequested || !Start()) return "unknown";
+        if (ct.IsCancellationRequested || !Start(source)) return "unknown";
         Command("loadfile", source);
         (double Neither, double Top, double Bottom, double Interlaced, double Progressive)? baseline = null;
         var clock = System.Diagnostics.Stopwatch.StartNew();

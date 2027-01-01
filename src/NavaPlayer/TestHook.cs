@@ -55,7 +55,7 @@ internal static class TestHook
             {
                 SettingsService.Current.GeminiModelsChecked = default;
                 await Translation.ModelCatalog.RefreshAsync(SettingsService.Current.GeminiApiKey.Trim(), default);
-                Log.Info($"aitest models: gemini={Translation.ModelCatalog.Gemini} label={Translation.ModelCatalog.GeminiLabel} gemma={string.Join(",", Translation.ModelCatalog.Gemma)} hydrogen={Translation.ModelCatalog.Hydrogen}");
+                Log.Info($"aitest models: gemini={Translation.ModelCatalog.Gemini} label={Translation.ModelCatalog.GeminiLabel} gemma={string.Join(",", Translation.ModelCatalog.Gemma)} helium={Translation.ModelCatalog.Helium}");
             }
             else if (which == "whisper")
             {
@@ -124,7 +124,37 @@ internal static class TestHook
                 case "seek": w.Vm.Seek(double.Parse(arg, CultureInfo.InvariantCulture)); break;
                 case "persian": w.Vm.TogglePersian(); break;
                 case "fullscreen": w.ToggleFullscreen(); break;
+                case "pip":
+                    if (arg == "back") w.ExitPip(activateMain: true);
+                    else if (arg == "close") w.ExitPip(activateMain: false);
+                    else if (arg == "controls") w.Pip?.Overlay.Reveal();
+                    else w.TogglePip();
+                    Log.Info($"pip {w.PipOpen} {w.Pip?.ActualWidth:0}x{w.Pip?.ActualHeight:0} line='{w.Pip?.Overlay.ShownLine}'");
+                    break;
                 case "toast": w.ShowToast("", arg); break;
+                case "min": w.WindowState = arg == "back" ? WindowState.Normal : WindowState.Minimized; break;
+                case "playlists": w.ShowPage("music"); (w.MusicHost.Content as Views.MediaLibraryPage)?.TestPlaylists(arg); break;
+                case "keys": // with modifiers, e.g. Ctrl+Shift+S
+                {
+                    var chord = arg.Split('+');
+                    var mods = chord[..^1].Aggregate(ModifierKeys.None, (m, x) => m | (x == "Ctrl" ? ModifierKeys.Control : Enum.Parse<ModifierKeys>(x)));
+                    Log.Info($"keys {arg}: {w.Player.HandleKey(Enum.Parse<Key>(chord[^1]), mods)}");
+                    break;
+                }
+                case "hear": // "sound", "window [language]", "go [language]", "state"
+                    var hp = arg.Split(' ', 2);
+                    if (hp[0] == "sound") w.Vm.StartFromSound();
+                    else if (hp[0] == "window") w.OpenSpeechPack(hp.Length > 1 ? hp[1] : null);
+                    else if (hp[0] == "go") w.OpenSpeechPack().TestGo(hp.Length > 1 ? hp[1] : null);
+                    Log.Info($"hear: on={w.Vm.PersianOn} status={w.Vm.PersianStatus} | source={w.Vm.PersianSource} | packs={string.Join(" ", Speech.SpeechPacks.Installed.Select(p => p.Id))} | window={w.OwnedWindows.OfType<Views.SpeechPackWindow>().FirstOrDefault()?.TestState ?? "-"}");
+                    break;
+                case "servers": w.OpenServers().TestCommand(arg); break;
+                case "lyrics": // a file for the song, "online on|off", "translate on|off", or only the state
+                    if (arg.StartsWith("online ", StringComparison.Ordinal)) w.Vm.SetOnlineLyrics(arg.EndsWith("on", StringComparison.Ordinal));
+                    else if (arg.StartsWith("translate ", StringComparison.Ordinal)) w.Vm.SetTranslateLyrics(arg.EndsWith("on", StringComparison.Ordinal));
+                    else if (arg.Length > 0) _ = w.Vm.ImportLyricsFileAsync(arg);
+                    Log.Info($"lyrics {w.Vm.MusicLyrics.Count} synced={w.Vm.MusicLyricsSynced} line={w.Vm.ActiveLyricIndex} panel={w.Vm.ShowMusicLyricsPanel} status='{w.Vm.MusicLyricsStatus}'");
+                    break;
                 case "key": w.Player.HandleKey(Enum.Parse<Key>(arg), ModifierKeys.None); break;
                 case "urldialog": w.Dispatcher.BeginInvoke(() => w.OpenUrlDialog(arg.Length > 0 ? arg : null)); break;
                 case "dub": w.Vm.AddDubFiles(arg.Split('|')); break;
@@ -412,6 +442,7 @@ internal static class TestHook
                 case "detailscroll": w.Home.TestDetailsScroll(double.Parse(arg, CultureInfo.InvariantCulture)); break;
                 case "identify": w.Home.TestIdentify(arg); break;
                 case "section": w.ShowPage("settings"); (w.SettingsHost.Content as Views.SettingsPage)?.TestSection(arg); break;
+                case "show-setting": w.ShowPage("settings"); ((w.SettingsHost.Content as Views.SettingsPage)?.FindName(arg) as FrameworkElement)?.BringIntoView(new Rect(0, -160, 1, 420)); break;
                 case "fixtitle":
                     var ty = arg.Split('|');
                     w.Home.TestCorrect(ty[0], ty.Length > 1 ? ty[1] : "");

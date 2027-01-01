@@ -98,9 +98,7 @@ public static class NeuralVoice
             o.SetRequestHeader("Cookie", "muid=" + Convert.ToHexString(RandomNumberGenerator.GetBytes(16)) + ";");
             o.CollectHttpResponseDetails = true;
             o.KeepAliveInterval = TimeSpan.FromSeconds(20);
-            var s = SettingsService.Current;
-            if (s.ProxyMode == "none") o.Proxy = null;
-            else if (s.ProxyMode == "custom" && Net.ProxyUrl is { } url) o.Proxy = new WebProxy(url);
+            o.Proxy = Net.DynamicProxy;
 
             var url2 = $"{Endpoint}?TrustedClientToken={Token}&ConnectionId={Guid.NewGuid():N}&Sec-MS-GEC={Signature()}&Sec-MS-GEC-Version=1-{EdgeVersion}";
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);

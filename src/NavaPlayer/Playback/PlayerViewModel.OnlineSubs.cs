@@ -210,13 +210,13 @@ public sealed partial class PlayerViewModel
     private async Task<AlignResult?> AlignToSpeechAsync(PlaylistItem item, List<SubtitleCue> cues, CancellationToken ct)
     {
         string source = item.Resolved?.VideoUrl is { Length: > 0 } v && item.Resolved.AudioUrl == null ? v
-            : item.Resolved?.AudioUrl ?? item.Source;
+            : item.Resolved?.AudioUrl ?? item.Readable.Url;
         bool local = item.Kind == MediaKind.File;
         // a local file is read whole (up to 50 min, enough for offset and stretch); a link only a few
         // minutes from the 5th, so as not to download the film a second time
         double length = local ? 3000 : 240;
         double start = local ? 0 : SubtitleAligner.DensestWindow(cues, length, Duration);
-        var speech = await SpeechScanner.ScanAsync(source, start, length, item.Resolved?.Headers, ct);
+        var speech = await SpeechScanner.ScanAsync(source, start, length, item.Readable.Headers, ct);
         if (speech == null) return null;
         if (SpeechScanner.Diagnostics)
         {

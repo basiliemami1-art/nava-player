@@ -7,6 +7,7 @@ using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using NavaPlayer.Services;
+using NavaPlayer.Speech;
 using NavaPlayer.Subtitles;
 using NavaPlayer.Translation;
 
@@ -15,6 +16,8 @@ namespace NavaPlayer.Playback;
 public sealed partial class PlayerViewModel
 {
     private TranslationSession? _session;
+    /// <summary>The lines being shown (for the automated checks).</summary>
+    internal TranslationSession? Session => _session;
     private bool _liveMode;
     private int _persianGen;
     private string? _lastSubText;
@@ -34,7 +37,7 @@ public sealed partial class PlayerViewModel
 
     public string PersianEngineName => PersianEngine switch
     {
-        "gemini" => Translation.ModelCatalog.GeminiLabel,
+        "gemini" => Translation.GeminiTranslator.GeminiName,
         "google" => L.T("گوگل", "Google"),
         _ => L.T("فوری (گوگل ← Gemini)", "Instant (Google → Gemini)"),
     };
@@ -131,13 +134,13 @@ public sealed partial class PlayerViewModel
         if (HasMedia && PersianOn) _ = StartPersianAsync(userInitiated: true);
     }
 
-    /// <summary>Today's free Gemini quota ran out: subtitles carry on in instant mode with Google, by themselves.</summary>
-    private void OnGeminiQuotaExhausted()
+    /// <summary>Today's free quota of a Gemini model ran out: the next engine carries on, or Google in instant mode, by itself.</summary>
+    private void OnGeminiQuotaExhausted(string model)
     {
         if (TextEngine.Chain.FirstOrDefault(e => e.Ready) is { } next)
         {
             // the next engine of the chain carries on with natural Persian
-            if (PersianOn) Osd?.Invoke("", L.T($"سهمیهٔ امروز Gemini تمام شد — ترجمهٔ روان با {next.Label} ادامه دارد", $"Today's Gemini quota is used up — the fluent translation continues with {next.Label}"));
+            if (PersianOn) Osd?.Invoke("", L.T($"سهمیهٔ امروز {model} تمام شد — ترجمهٔ روان با {next.Label} ادامه دارد", $"Today's {model} quota is used up — the fluent translation continues with {next.Label}"));
             return;
         }
         if (PersianEngine == "gemini") PersianEngine = "instant"; // instant uses Gemini again once the quota is back
@@ -151,6 +154,7 @@ public sealed partial class PlayerViewModel
         _persianGen++;
         StopLiveFeed();
         StopSpeechSubs();
+        StopHearing();
         _session?.Dispose();
         _session = null;
         _liveMode = false;
@@ -165,7 +169,7 @@ public sealed partial class PlayerViewModel
         if (junkSource && HasMedia) Mpv.SetString("sid", "no");
     }
 
-    private async Task StartPersianAsync(bool userInitiated, TrackItem? sourceOverride = null)
+    private async Task StartPersianAsync(bool userInitiated, TrackItem? sourceOverride = null, bool fromSound = false)
     {
         var item = _current;
         if (item == null || !HasMedia) return;
@@ -182,6 +186,14 @@ public sealed partial class PlayerViewModel
         OnPropertyChanged(nameof(HasSubtitleChoice));
 
         if (!userInitiated && !s.TranslateEnabled && !TvPersianWanted) return;
+
+        _hearQuiet = !userInitiated;
+        _hearSoundOnly = fromSound;
+        if (fromSound)
+        {
+            if (!TryFromSound(gen, item, asked: true)) Osd?.Invoke("", PersianStatus = L.T("صدای این پخش برای ساخت زیرنویس خوانده نمی‌شود", "This sound can't be read to make subtitles"));
+            return;
+        }
 
         // The file already carries Persian subtitles: show those, no translation needed.
         if (persianTrack != null && sourceOverride == null && !userInitiated && item.OnlineSubFile == null)
@@ -315,27 +327,14 @@ public sealed partial class PlayerViewModel
 
         if (src != null)
         {
+            if (item.Channel != null && item.Channel.Key == _emptyCaptions && IsJustInTime(src) && SpeechEngine.Ready) { StartHearing(gen, item); return; }
             // A stream (TV channel, online film): its lines are read ahead of playback and translated as they come.
             if (!_liveMode) StartLive(gen, src);
             return;
         }
 
-        // no subtitles at all: on request, Gemini writes them from the speech
-        if (userInitiated && SpeechSource(item) is { } speech)
-        {
-            if (CanHearSpeech)
-            {
-                StartSpeechSubs(gen, item, speech);
-                Osd?.Invoke("", L.T("این ویدیو زیرنویس ندارد — ", "This video has no subtitles — ") + _speechEngine + L.T(" از روی گفتار زیرنویس می‌سازد", " is making subtitles from the speech"));
-                return;
-            }
-            PersianAvailable = false;
-            PersianStatus = GeminiTranslator.IsBlocked && !string.IsNullOrWhiteSpace(s.GeminiApiKey)
-                ? L.T("این ویدیو زیرنویس ندارد — ساخت زیرنویس از روی گفتار پس از برگشتن سهمیهٔ Gemini ممکن است (", "This video has no subtitles — making subtitles from speech will be possible once the Gemini quota is back (") + GeminiTranslator.QuotaNote + L.T(")؛ با کلید رایگان Groq (تنظیمات) همین حالا هم می‌شود", "); with a free Groq key (Settings) it works right now")
-                : L.T("این ویدیو زیرنویس ندارد — با کلید رایگان Groq یا Gemini (تنظیمات)، نوا از روی گفتار زیرنویس می‌سازد", "This video has no subtitles — with a free Groq or Gemini key (Settings), Nava makes subtitles from the speech");
-            Osd?.Invoke("", PersianStatus);
-            return;
-        }
+        // no subtitles at all: on request they are made from the sound
+        if (TryFromSound(gen, item, userInitiated)) return;
 
         PersianAvailable = false;
         PersianStatus = item.Kind == MediaKind.File
@@ -490,8 +489,8 @@ public sealed partial class PlayerViewModel
     {
         var session = _session;
         if (session == null) return;
-        session.UpdatePosition(t, jumped);
-        var q = t - SubDelay - SettingsService.Current.PersianDelay;
+        session.UpdatePosition(t - _hearLag, jumped);
+        var q = t - SubDelay - SettingsService.Current.PersianDelay - _hearLag;
         var (fa, prev, src) = session.At(q);
         if (AiDubOn && !AiDubShowText) fa = prev = src = null; // the voice alone, without the text
         if (MainWindow.IsTestMode && (fa != PersianText || prev != PersianPrevText)) Log.Info($"fa@{q:0.00}: {fa ?? "-"} || prev: {prev ?? "-"}");
@@ -505,6 +504,7 @@ public sealed partial class PlayerViewModel
     private void OnSubText(string? text)
     {
         WatchCaptionField(text);
+        CaptionWhileHearing(text);
         if (!_liveMode || _session is not { IsLive: true } session) return;
         text = text?.Trim();
         if (text == _lastSubText) return;

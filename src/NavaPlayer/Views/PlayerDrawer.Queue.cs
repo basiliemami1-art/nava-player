@@ -47,6 +47,13 @@ public partial class PlayerDrawer
             var dlg = new OpenFileDialog { Filter = "M3U playlist|*.m3u;*.m3u8" };
             if (dlg.ShowDialog() == true) try { _vm?.ImportQueue(dlg.FileName, true); } catch (Exception ex) { _vm?.ShowMessage("\uE783", ex.Message); }
         });
+        var songs = _vm?.Playlist.Where(i => i.Kind == MediaKind.File && PlayerViewModel.IsAudioFile(i.Source)).Select(i => i.Source).ToList() ?? new();
+        if (songs.Count > 1) Add(L.T("ذخیرهٔ آهنگ‌ها به‌صورت پلی‌لیست…", "Save the songs as a playlist…"), () =>
+        {
+            if (BookmarksWindow.PromptText(Window.GetWindow(this)!, L.T("نام پلی‌لیست جدید", "Name the new playlist"), "", L.T("ساختن", "Create")) is not { Length: > 0 } name) return;
+            Services.MusicPlaylistService.Create(name, songs);
+            _vm?.ShowMessage("\uE8D6", L.T("پلی‌لیست در صفحهٔ موسیقی است", "The playlist is on the Music page"));
+        });
         Add(L.T("مرتب‌سازی بر اساس نام", "Sort by name"), () => _vm?.SortQueue());
         Add(L.T("مرتب‌سازی بر اساس مدت", "Sort by duration"), () => _vm?.SortQueue(true));
         Add(L.T("حذف موارد تکراری", "Remove duplicates"), () => { int count = _vm?.RemoveQueueDuplicates() ?? 0; _vm?.ShowMessage("\uE8FD", Services.Fa.Num(count) + L.T(" مورد تکراری حذف شد", " duplicates removed")); });

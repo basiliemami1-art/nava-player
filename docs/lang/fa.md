@@ -16,15 +16,15 @@
 <tr>
 <td align="center" valign="top" width="50%">
 <strong>ویندوز</strong><br><br>
-<a href="https://github.com/basiliemami1-art/nava-player/releases/download/v2.5.2/NavaPlayer-Setup-2.5.2.exe"><img width="242" src="../images/setup-fa.svg" alt="دانلود نوا برای ویندوز، فایل نصبی"></a><br>
+<a href="https://github.com/basiliemami1-art/nava-player/releases/download/v2.6.0/NavaPlayer-Setup-2.6.0.exe"><img width="242" src="../images/setup-fa.svg" alt="دانلود نوا برای ویندوز، فایل نصبی"></a><br>
 <a href="https://github.com/basiliemami1-art/nava-player/releases/latest"><img src="https://img.shields.io/github/v/release/basiliemami1-art/nava-player?filter=v*&amp;label=newest&amp;color=2F5BD0" alt="تازه‌ترین نسخهٔ ویندوز"></a> <a href="https://github.com/basiliemami1-art/nava-player/releases"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fbasiliemami1-art.github.io%2Fnava-player%2Fbadges%2Fwindows.json" alt="تعداد دانلود نسخهٔ ویندوز"></a><br>
-<sub>نسخهٔ <!--windows-->۲٫۵٫۲<!--/-->، ویندوز ۱۰ (۱۸۰۹ به بعد) و ۱۱<br><a href="https://github.com/basiliemami1-art/nava-player/releases/download/v2.5.2/NavaPlayer-Portable-2.5.2.zip">نسخهٔ قابل‌حمل (zip)</a> · <a href="#user-content-install-windows">راهنمای نصب</a></sub>
+<sub>نسخهٔ <!--windows-->۲٫۶٫۰<!--/-->، ویندوز ۱۰ (۱۸۰۹ به بعد) و ۱۱<br><a href="https://github.com/basiliemami1-art/nava-player/releases/download/v2.6.0/NavaPlayer-Portable-2.6.0.zip">نسخهٔ قابل‌حمل (zip)</a> · <a href="#user-content-install-windows">راهنمای نصب</a></sub>
 </td>
 <td align="center" valign="top" width="50%">
 <strong>اندروید</strong><br><br>
-<a href="https://github.com/basiliemami1-art/nava-player/releases/download/android-v1.2.0/Nava-Android-1.2.0-arm64-v8a.apk"><img width="242" src="../images/android-fa.svg" alt="دانلود نوا برای اندروید، ARM64"></a><br>
+<a href="https://github.com/basiliemami1-art/nava-player/releases/download/android-v1.2.1/Nava-Android-1.2.1-arm64-v8a.apk"><img width="242" src="../images/android-fa.svg" alt="دانلود نوا برای اندروید، ARM64"></a><br>
 <a href="https://github.com/basiliemami1-art/nava-player/releases?q=android"><img src="https://img.shields.io/github/v/release/basiliemami1-art/nava-player?filter=android-v*&amp;label=newest&amp;color=2F5BD0" alt="تازه‌ترین نسخهٔ اندروید"></a> <a href="https://github.com/basiliemami1-art/nava-player/releases?q=android"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fbasiliemami1-art.github.io%2Fnava-player%2Fbadges%2Fandroid.json" alt="تعداد دانلود نسخهٔ اندروید"></a><br>
-<sub>نسخهٔ <!--android-->۱٫۲٫۰<!--/-->، اندروید ۸ به بعد، ARM64<br><a href="https://github.com/basiliemami1-art/nava-player/releases/download/android-v1.2.0/Nava-Android-1.2.0-armeabi-v7a.apk">ARMv7</a> · <a href="https://github.com/basiliemami1-art/nava-player/releases/download/android-v1.2.0/Nava-Android-1.2.0-x86_64.apk">x86_64</a> · <a href="#user-content-install-android">کدام فایل و چطور؟</a></sub>
+<sub>نسخهٔ <!--android-->۱٫۲٫۱<!--/-->، اندروید ۸ به بعد، ARM64<br><a href="https://github.com/basiliemami1-art/nava-player/releases/download/android-v1.2.1/Nava-Android-1.2.1-armeabi-v7a.apk">ARMv7</a> · <a href="https://github.com/basiliemami1-art/nava-player/releases/download/android-v1.2.1/Nava-Android-1.2.1-x86_64.apk">x86_64</a> · <a href="#user-content-install-android">کدام فایل و چطور؟</a></sub>
 </td>
 </tr>
 </table>
@@ -37,8 +37,8 @@
 
 <h2 dir="rtl">تازه‌ها</h2>
 
-<p dir="rtl"><strong>ویندوز <a href="https://github.com/basiliemami1-art/nava-player/releases/tag/v2.5.2">۲٫۵٫۲</a>:</strong> شروع فیلم بدون بریدگی صدا، باز شدن یکنواخت نخستین فیلم، و پیام روشن وقتی دیسک پر است.</p>
-<p dir="rtl"><strong>اندروید <a href="https://github.com/basiliemami1-art/nava-player/releases/tag/android-v1.2.0">۱٫۲٫۰</a>:</strong> تلویزیون زنده با همان کیفیتی که خواسته‌اید، راهنمای برنامه‌ها برای فهرست شما، بهبود تصویر تازه در چند درجه، و رابطی که سراسر فارسی یا سراسر انگلیسی است.</p>
+<p dir="rtl"><strong>ویندوز <a href="https://github.com/basiliemami1-art/nava-player/releases/tag/v2.6.0">۲٫۶٫۰</a>:</strong> زیرنویس از روی صدا روی کامپیوتر خودتان برای فیلم، کلیپ و تلویزیون زنده؛ Gemini Helium به‌عنوان مترجم اصلی؛ پنجرهٔ کوچک، نشانک، برش فیلم، متن آهنگ و سرور رسانهٔ خودتان.</p>
+<p dir="rtl"><strong>اندروید <a href="https://github.com/basiliemami1-art/nava-player/releases/tag/android-v1.2.1">۱٫۲٫۱</a>:</strong> Gemini Helium مترجم اصلی است و وقتی سهمیهٔ رایگانش تمام شود Gemini 3.8 Flash ادامه می‌دهد.</p>
 <p dir="rtl"><a href="../../CHANGELOG.md">فهرست تغییرات (انگلیسی)</a> · <a href="https://basiliemami1-art.github.io/nava-player/fa/#tour">فیلم معرفی، ۷۷ ثانیه</a></p>
 
 <a id="features"></a>
@@ -52,16 +52,17 @@
 <tr><td><strong>بهبود تصویر هنگام پخش</strong></td><td><span dir="ltr">RTX Video, Intel VSR, ArtCNN, Anime4K</span> و چند فیلتر دیگر</td><td><span dir="ltr">ArtCNN, Anime4K</span> و فیلترهای خود نوا</td></tr>
 <tr><td><strong>تلویزیون زنده با راهنما و کیفیت ثابت</strong></td><td><span dir="ltr">M3U, Xtream</span></td><td><span dir="ltr">M3U</span></td></tr>
 <tr><td><strong>کتابخانهٔ فیلم، سریال و موسیقی</strong></td><td>✓</td><td>✓</td></tr>
-<tr><td><strong>ساختن زیرنویس از روی گفتار</strong></td><td>✓</td><td></td></tr>
+<tr><td><strong>ساختن زیرنویس از روی گفتار، روی کامپیوتر خودتان</strong></td><td>✓</td><td></td></tr>
 <tr><td><strong>یوتیوب با زیرنویس ترجمه‌شده</strong></td><td>✓</td><td></td></tr>
 <tr><td><strong>دستیار: مرور داستان تا همین لحظه و پرسش دربارهٔ صحنه</strong></td><td>✓</td><td></td></tr>
+<tr><td><strong>نشانک، برش فیلم، متن آهنگ و سرور رسانهٔ خودتان <span dir="ltr">(WebDAV, Jellyfin)</span></strong></td><td>✓</td><td></td></tr>
 <tr><td><strong>کنترل با گوشی در شبکهٔ خانه</strong></td><td>✓</td><td></td></tr>
 <tr><td><strong>پنجرهٔ شناور، حرکت‌های انگشت، صدا در پس‌زمینه</strong></td><td></td><td>✓</td></tr>
 <tr><td><strong>رابط فارسی راست‌به‌چپ و انگلیسی</strong></td><td>✓</td><td>✓</td></tr>
 </table>
 
 <h3 dir="rtl">زیرنویس و صدا</h3>
-<p dir="rtl">زیرنویس می‌تواند داخل فایل باشد، کنار آن، یا از اینترنت پیدا شود. گوگل کلید نمی‌خواهد و جمینای با کلید رایگان خودتان روان‌تر ترجمه می‌کند. در ویندوز اگر فیلم زیرنویس نداشته باشد، نوا از روی گفتار آن را می‌سازد.</p>
+<p dir="rtl">زیرنویس می‌تواند داخل فایل باشد، کنار آن، یا از اینترنت پیدا شود. گوگل کلید نمی‌خواهد و جمینای با کلید رایگان خودتان روان‌تر ترجمه می‌کند. در ویندوز اگر فیلم، کلیپ یا شبکهٔ تلویزیونی زیرنویس نداشته باشد، با <kbd>Shift</kbd>+<kbd>C</kbd> نوا آن را از روی صدا و روی کامپیوتر خودتان می‌سازد.</p>
 
 <h3 dir="rtl">تصویر</h3>
 
@@ -103,7 +104,7 @@
 <tr><td><strong>دو زیرنویس با هم</strong></td><td>بله</td><td>مستند نشده</td><td>بله <a href="https://t1.daumcdn.net/potplayer/PotPlayer/v4/Update2/UpdateEng.html">منبع</a></td><td>بله <a href="https://mpv.io/manual/stable/">منبع</a></td></tr>
 <tr><td><strong>ترجمهٔ زیرنویس هنگام پخش</strong></td><td>بله، ۲۰ زبان</td><td>مستند نشده</td><td>بله <a href="https://t1.daumcdn.net/potplayer/PotPlayer/v4/Update2/UpdateEng.html">منبع</a></td><td>مستند نشده</td></tr>
 <tr><td><strong>خواندن ترجمه با صدا</strong></td><td>بله</td><td>مستند نشده</td><td>مستند نشده</td><td>مستند نشده</td></tr>
-<tr><td><strong>زیرنویس از روی گفتار</strong></td><td>فقط ویندوز، با Groq یا Gemini</td><td>فقط نمایش آزمایشی <a href="https://www.videolan.org/news.html">منبع</a></td><td>بله، با Whisper <a href="https://t1.daumcdn.net/potplayer/PotPlayer/v4/Update2/UpdateEng.html">منبع</a></td><td>مستند نشده</td></tr>
+<tr><td><strong>زیرنویس از روی گفتار</strong></td><td>فقط ویندوز، روی کامپیوتر خودتان یا با Groq و Gemini</td><td>فقط نمایش آزمایشی <a href="https://www.videolan.org/news.html">منبع</a></td><td>بله، با Whisper <a href="https://t1.daumcdn.net/potplayer/PotPlayer/v4/Update2/UpdateEng.html">منبع</a></td><td>مستند نشده</td></tr>
 <tr><td><strong>افزایش وضوح با کارت گرافیک</strong></td><td>RTX و Intel در ویندوز؛ ArtCNN و Anime4K در هر دو</td><td>AMD، NVIDIA و Intel <a href="https://www.videolan.org/news.html">منبع</a></td><td>بله، و RTX HDR <a href="https://t1.daumcdn.net/potplayer/PotPlayer/v4/Update2/UpdateEng.html">منبع</a></td><td>با شیدرهایی که خودتان اضافه کنید <a href="https://mpv.io/manual/stable/">منبع</a></td></tr>
 <tr><td><strong>تلویزیون زنده با راهنمای برنامه‌ها</strong></td><td>بله</td><td>راهنما مستند نشده</td><td>راهنما مستند نشده</td><td>راهنما مستند نشده</td></tr>
 </table>
@@ -116,7 +117,7 @@
 <a id="install-windows"></a>
 <h3 dir="rtl">نصب در ویندوز</h3>
 <ol dir="rtl">
-<li><a href="https://github.com/basiliemami1-art/nava-player/releases/download/v2.5.2/NavaPlayer-Setup-2.5.2.exe">فایل نصبی</a> را اجرا کنید؛ دسترسی مدیر نمی‌خواهد. یا همهٔ <a href="https://github.com/basiliemami1-art/nava-player/releases/download/v2.5.2/NavaPlayer-Portable-2.5.2.zip">نسخهٔ قابل‌حمل</a> را از حالت فشرده خارج کنید و <code dir="ltr">NavaPlayer.exe</code> را باز کنید. چون فایل امضا ندارد، شاید ویندوز هشدار دهد؛ <a href="../../README.md#code-signing-policy">اول اصالت فایل را بررسی کنید</a>.</li>
+<li><a href="https://github.com/basiliemami1-art/nava-player/releases/download/v2.6.0/NavaPlayer-Setup-2.6.0.exe">فایل نصبی</a> را اجرا کنید؛ دسترسی مدیر نمی‌خواهد. یا همهٔ <a href="https://github.com/basiliemami1-art/nava-player/releases/download/v2.6.0/NavaPlayer-Portable-2.6.0.zip">نسخهٔ قابل‌حمل</a> را از حالت فشرده خارج کنید و <code dir="ltr">NavaPlayer.exe</code> را باز کنید. چون فایل امضا ندارد، شاید ویندوز هشدار دهد؛ <a href="../../README.md#code-signing-policy">اول اصالت فایل را بررسی کنید</a>.</li>
 <li>فارسی یا انگلیسی را انتخاب کنید. اگر فقط فایل‌های خودتان را می‌بینید، بخش‌های آنلاین را خاموش بگذارید.</li>
 <li>فیلم را با <kbd>Ctrl</kbd>+<kbd>O</kbd> باز کنید یا روی پنجره بیندازید.</li>
 </ol>
@@ -125,7 +126,7 @@
 <a id="install-android"></a>
 <h3 dir="rtl">نصب در اندروید</h3>
 <ol dir="rtl">
-<li>با خود گوشی <a href="https://github.com/basiliemami1-art/nava-player/releases/download/android-v1.2.0/Nava-Android-1.2.0-arm64-v8a.apk">فایل ARM64</a> را بگیرید که با تقریباً همهٔ گوشی‌ها و تبلت‌های فروخته‌شده از سال ۲۰۱۷ جور است. اگر اندروید گفت «برنامه نصب نشد»، <a href="https://github.com/basiliemami1-art/nava-player/releases/download/android-v1.2.0/Nava-Android-1.2.0-armeabi-v7a.apk">ARMv7</a> را بگیرید. <a href="https://github.com/basiliemami1-art/nava-player/releases/download/android-v1.2.0/Nava-Android-1.2.0-x86_64.apk">x86_64</a> برای شبیه‌سازها و بعضی کروم‌بوک‌هاست.</li>
+<li>با خود گوشی <a href="https://github.com/basiliemami1-art/nava-player/releases/download/android-v1.2.1/Nava-Android-1.2.1-arm64-v8a.apk">فایل ARM64</a> را بگیرید که با تقریباً همهٔ گوشی‌ها و تبلت‌های فروخته‌شده از سال ۲۰۱۷ جور است. اگر اندروید گفت «برنامه نصب نشد»، <a href="https://github.com/basiliemami1-art/nava-player/releases/download/android-v1.2.1/Nava-Android-1.2.1-armeabi-v7a.apk">ARMv7</a> را بگیرید. <a href="https://github.com/basiliemami1-art/nava-player/releases/download/android-v1.2.1/Nava-Android-1.2.1-x86_64.apk">x86_64</a> برای شبیه‌سازها و بعضی کروم‌بوک‌هاست.</li>
 <li>روی فایل بزنید، به مرورگر اجازهٔ نصب بدهید، برگردید و «نصب» را بزنید.</li>
 <li>زبان را انتخاب کنید و بگویید نوا اجازهٔ ترجمه و گرفتن پوستر دارد یا نه.</li>
 </ol>
@@ -163,12 +164,14 @@
 <tr><th>وقتی استفاده می‌کنید از</th><th>چه چیزی و به کجا</th></tr>
 <tr><td><strong>ترجمه</strong></td><td>متن زیرنویس، به گوگل یا جمینای</td></tr>
 <tr><td><strong>خواندن ترجمه با صدا</strong></td><td>جملهٔ ترجمه‌شده، به مایکروسافت</td></tr>
-<tr><td><strong>زیرنویس از روی گفتار (ویندوز)</strong></td><td>تکه‌های صدا، به Groq یا جمینای</td></tr>
+<tr><td><strong>زیرنویس از روی صدا، روی کامپیوتر خودتان (ویندوز)</strong></td><td>هیچ صدایی فرستاده نمی‌شود؛ بستهٔ زبان یک بار از Hugging Face دریافت می‌شود و برای ترجمه فقط متن می‌رود</td></tr>
+<tr><td><strong>زیرنویس از روی صدا، آنلاین (ویندوز، با کلید خودتان)</strong></td><td>تکه‌های صدای فیلم، به Groq یا جمینای</td></tr>
+<tr><td><strong>متن آهنگ (ویندوز، فقط اگر روشنش کنید)</strong></td><td>نام آهنگ و خواننده، به LRCLIB</td></tr>
 <tr><td><strong>دستیار (ویندوز)</strong></td><td>پرسش، بخشی از متن فیلم و اگر بخواهید تصویر همان لحظه، به جمینای</td></tr>
 <tr><td><strong>پوستر و جستجوی زیرنویس</strong></td><td>نام فیلم، به TVmaze، IMDb، TMDB یا سایت‌های زیرنویس</td></tr>
 <tr><td><strong>تلویزیون، لینک و به‌روزرسانی</strong></td><td>درخواست به همان سایت؛ به‌روزرسانی از گیت‌هاب</td></tr>
 </table>
-<p dir="rtl"><a href="../../README.md#privacy">جزئیات ویندوز (انگلیسی)</a> · <a href="../ANDROID.fa.md">جزئیات اندروید</a></p>
+<p dir="rtl"><a href="https://basiliemami1-art.github.io/nava-player/fa/privacy/?utm_source=github&amp;utm_medium=readme">سیاست حریم خصوصی</a> · <a href="../../README.md#privacy">جزئیات ویندوز (انگلیسی)</a> · <a href="../ANDROID.fa.md">جزئیات اندروید</a></p>
 
 <a id="faq"></a>
 <h2 dir="rtl">پرسش‌ها</h2>
@@ -228,15 +231,15 @@
 <tr>
 <td align="center" valign="top" width="50%">
 <strong>ویندوز</strong><br><br>
-<a href="https://github.com/basiliemami1-art/nava-player/releases/download/v2.5.2/NavaPlayer-Setup-2.5.2.exe"><img width="242" src="../images/setup-fa.svg" alt="دانلود نوا برای ویندوز، فایل نصبی"></a><br>
+<a href="https://github.com/basiliemami1-art/nava-player/releases/download/v2.6.0/NavaPlayer-Setup-2.6.0.exe"><img width="242" src="../images/setup-fa.svg" alt="دانلود نوا برای ویندوز، فایل نصبی"></a><br>
 <a href="https://github.com/basiliemami1-art/nava-player/releases/latest"><img src="https://img.shields.io/github/v/release/basiliemami1-art/nava-player?filter=v*&amp;label=newest&amp;color=2F5BD0" alt="تازه‌ترین نسخهٔ ویندوز"></a> <a href="https://github.com/basiliemami1-art/nava-player/releases"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fbasiliemami1-art.github.io%2Fnava-player%2Fbadges%2Fwindows.json" alt="تعداد دانلود نسخهٔ ویندوز"></a><br>
-<sub>نسخهٔ <!--windows-->۲٫۵٫۲<!--/-->، ویندوز ۱۰ (۱۸۰۹ به بعد) و ۱۱<br><a href="https://github.com/basiliemami1-art/nava-player/releases/download/v2.5.2/NavaPlayer-Portable-2.5.2.zip">نسخهٔ قابل‌حمل (zip)</a> · <a href="#user-content-install-windows">راهنمای نصب</a></sub>
+<sub>نسخهٔ <!--windows-->۲٫۶٫۰<!--/-->، ویندوز ۱۰ (۱۸۰۹ به بعد) و ۱۱<br><a href="https://github.com/basiliemami1-art/nava-player/releases/download/v2.6.0/NavaPlayer-Portable-2.6.0.zip">نسخهٔ قابل‌حمل (zip)</a> · <a href="#user-content-install-windows">راهنمای نصب</a></sub>
 </td>
 <td align="center" valign="top" width="50%">
 <strong>اندروید</strong><br><br>
-<a href="https://github.com/basiliemami1-art/nava-player/releases/download/android-v1.2.0/Nava-Android-1.2.0-arm64-v8a.apk"><img width="242" src="../images/android-fa.svg" alt="دانلود نوا برای اندروید، ARM64"></a><br>
+<a href="https://github.com/basiliemami1-art/nava-player/releases/download/android-v1.2.1/Nava-Android-1.2.1-arm64-v8a.apk"><img width="242" src="../images/android-fa.svg" alt="دانلود نوا برای اندروید، ARM64"></a><br>
 <a href="https://github.com/basiliemami1-art/nava-player/releases?q=android"><img src="https://img.shields.io/github/v/release/basiliemami1-art/nava-player?filter=android-v*&amp;label=newest&amp;color=2F5BD0" alt="تازه‌ترین نسخهٔ اندروید"></a> <a href="https://github.com/basiliemami1-art/nava-player/releases?q=android"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fbasiliemami1-art.github.io%2Fnava-player%2Fbadges%2Fandroid.json" alt="تعداد دانلود نسخهٔ اندروید"></a><br>
-<sub>نسخهٔ <!--android-->۱٫۲٫۰<!--/-->، اندروید ۸ به بعد، ARM64<br><a href="https://github.com/basiliemami1-art/nava-player/releases/download/android-v1.2.0/Nava-Android-1.2.0-armeabi-v7a.apk">ARMv7</a> · <a href="https://github.com/basiliemami1-art/nava-player/releases/download/android-v1.2.0/Nava-Android-1.2.0-x86_64.apk">x86_64</a> · <a href="#user-content-install-android">کدام فایل و چطور؟</a></sub>
+<sub>نسخهٔ <!--android-->۱٫۲٫۱<!--/-->، اندروید ۸ به بعد، ARM64<br><a href="https://github.com/basiliemami1-art/nava-player/releases/download/android-v1.2.1/Nava-Android-1.2.1-armeabi-v7a.apk">ARMv7</a> · <a href="https://github.com/basiliemami1-art/nava-player/releases/download/android-v1.2.1/Nava-Android-1.2.1-x86_64.apk">x86_64</a> · <a href="#user-content-install-android">کدام فایل و چطور؟</a></sub>
 </td>
 </tr>
 </table>

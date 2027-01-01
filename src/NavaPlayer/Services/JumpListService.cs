@@ -41,7 +41,7 @@ public static class JumpListService
             // what the list would hold: nothing is sent when that has not changed
             var recent = SettingsService.Current.ShowRecentFilesOnTaskbar
                 ? HistoryService.Items.Where(h => h.Kind == "file" && Path.IsPathFullyQualified(h.Source)
-                    && !h.Source.StartsWith(@"\\") && File.Exists(h.Source)).Take(8).ToArray()
+                    && FileProbe.NetworkPlace(h.Source) == null && File.Exists(h.Source)).Take(8).ToArray() // a drive that is switched off would hold the interface
                 : Array.Empty<HistoryEntry>();
             var signature = L.Code + "|" + string.Join(";;", recent.Select(h => h.Title + "|" + h.Source));
             if (signature == _applied) return;

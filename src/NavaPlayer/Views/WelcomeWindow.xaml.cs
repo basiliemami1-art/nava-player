@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Input;
 using System.Windows.Navigation;
 using NavaPlayer.Services;
+using NavaPlayer.Translation;
 
 namespace NavaPlayer.Views;
 
@@ -60,7 +61,8 @@ public partial class WelcomeWindow : Window
         if (key.Length > 0)
         {
             s.GeminiApiKey = key;
-            s.GeminiModelsChecked = default;
+            ModelCatalog.KeyChanged();
+            TextEngine.Helium.BlockedUntil = default;
             s.TranslateEngine = "gemini";
         }
         bool languageChanged = ChosenLanguage != L.Code;

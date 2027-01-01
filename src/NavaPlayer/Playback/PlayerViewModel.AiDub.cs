@@ -95,7 +95,7 @@ public sealed partial class PlayerViewModel
         L.T("صدای ", "Voice: ") + AiDubVoiceName + (_dubCues != null ? L.T("، از زیرنویس خود فیلم", " · from the film's own subtitles") : L.T("، از ترجمه", " · from the translation"));
 
     /// <summary>The time on the clock the dub's lines use (the viewer's subtitle offsets included).</summary>
-    private double DubClock(double t) => t - SubDelay - (_dubCues == null ? SettingsService.Current.PersianDelay : 0);
+    private double DubClock(double t) => t - SubDelay - (_dubCues == null ? SettingsService.Current.PersianDelay + _hearLag : 0);
 
     private List<DubLine> DubLinesBetween(double from, double to)
     {

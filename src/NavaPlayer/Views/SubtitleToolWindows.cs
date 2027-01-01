@@ -33,6 +33,15 @@ internal static class ToolWindow
         return b;
     }
 
+    /// <summary>A thin progress line, hidden until something runs.</summary>
+    public static ProgressBar Bar(Thickness margin)
+    {
+        var bar = new ProgressBar { Height = 6, Maximum = 1, BorderThickness = default, Margin = margin, Visibility = Visibility.Collapsed };
+        bar.SetResourceReference(Control.ForegroundProperty, "Accent");
+        bar.SetResourceReference(Control.BackgroundProperty, "GlassHover");
+        return bar;
+    }
+
     public static TextBlock Dim(string text) { var t = new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap }; t.SetResourceReference(TextBlock.ForegroundProperty, "TextDim"); return t; }
 
     public static string Clock(double t) => Fa.Digits(TimeSpan.FromSeconds(Math.Max(0, t)).ToString(t >= 3600 ? @"h\:mm\:ss" : @"m\:ss", CultureInfo.InvariantCulture));
@@ -260,7 +269,7 @@ public sealed class VocabularyWindow : Window
             var sb = new StringBuilder("word,ipa,meaning,note,sentence,source\n");
             foreach (var v in list) sb.Append(string.Join(",", Q(v.Word), Q(v.Ipa), Q(v.Fa), Q(v.Note), Q(v.Sentence), Q(v.Source))).Append('\n');
             File.WriteAllText(dlg.FileName, sb.ToString(), new UTF8Encoding(true));
-            status.Text = L.T("ذخیره شد: ", "Saved: ") + Path.GetFileName(dlg.FileName);
+            status.Text = L.T("ذخیره شد: ", "Saved: ") + Fa.Ltr(Path.GetFileName(dlg.FileName));
         }));
         bottom.Children.Add(status);
         if (list.Count == 0)
@@ -286,7 +295,7 @@ public sealed class BurnWindow : Window
         ResizeMode = ResizeMode.NoResize; SizeToContent = SizeToContent.Height;
         var vm = owner.Vm;
         var panel = new StackPanel { Margin = new Thickness(22) }; Content = panel;
-        var label = new TextBlock { Text = L.T("زیرنویس روی تصویر نوشته می‌شود — ", "The subtitles are burned into the picture — ") + Path.GetFileName(output), TextWrapping = TextWrapping.Wrap };
+        var label = new TextBlock { Text = L.T("زیرنویس روی تصویر نوشته می‌شود — ", "The subtitles are burned into the picture — ") + Fa.Ltr(Path.GetFileName(output)), TextWrapping = TextWrapping.Wrap };
         panel.Children.Add(label);
         var bar = new ProgressBar { Height = 8, Margin = new Thickness(0, 12, 0, 8), Maximum = 1 };
         bar.SetResourceReference(ForegroundProperty, "Accent");

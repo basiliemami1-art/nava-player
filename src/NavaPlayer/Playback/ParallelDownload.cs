@@ -64,9 +64,8 @@ internal sealed class ParallelDownload
         var handler = new SocketsHttpHandler
         {
             UseCookies = false, AutomaticDecompression = DecompressionMethods.None, ConnectTimeout = TimeSpan.FromSeconds(10),
-            UseProxy = SettingsService.Current.ProxyMode != "none",
+            UseProxy = true, Proxy = Net.DynamicProxy,
         };
-        if (SettingsService.Current.ProxyMode == "custom" && Net.ProxyUrl is { } proxy) handler.Proxy = new WebProxy(proxy);
         var http = new HttpClient(handler) { Timeout = Timeout.InfiniteTimeSpan };
         http.DefaultRequestHeaders.UserAgent.ParseAdd(Net.ChromeUserAgent);
         try

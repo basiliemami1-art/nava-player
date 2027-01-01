@@ -20,10 +20,17 @@ public static class GpuInfo
                     using (candidate)
                         if (candidate.Description1.Description == requested) return requested;
             }
-            if (factory.EnumAdapters1(0, out var adapter).Success)
+            string fallback = "";
+            for (uint i = 0; factory.EnumAdapters1(i, out var adapter).Success; i++)
             {
-                using (adapter) return adapter.Description1.Description;
+                using (adapter)
+                {
+                    var d = adapter.Description1;
+                    if (fallback.Length == 0) fallback = d.Description;
+                    if ((d.Flags & AdapterFlags.Software) == 0) return d.Description;
+                }
             }
+            if (fallback.Length > 0) return fallback;
         }
         catch (Exception ex) { Log.Warn("adapter query failed: " + ex.Message); }
         return "";

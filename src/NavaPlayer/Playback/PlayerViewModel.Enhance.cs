@@ -54,9 +54,16 @@ public sealed partial class PlayerViewModel
         timer.Start();
     }
 
-    public string? VsrVendor =>
-        _gpuName.Contains("NVIDIA", StringComparison.OrdinalIgnoreCase) ? "nvidia" :
-        _gpuName.Contains("Intel", StringComparison.OrdinalIgnoreCase) ? "intel" : null;
+    public static string? DetectVsrVendor(string? gpuName)
+    {
+        if (string.IsNullOrWhiteSpace(gpuName)) return null;
+        if (gpuName.Contains("Microsoft Basic", StringComparison.OrdinalIgnoreCase)) return null;
+        if (gpuName.Contains("NVIDIA", StringComparison.OrdinalIgnoreCase)) return "nvidia";
+        if (gpuName.Contains("Intel", StringComparison.OrdinalIgnoreCase)) return "intel";
+        return null; // AMD: the playback engine has no way to ask its driver for this; Nava's own upscaling does the work there
+    }
+
+    public string? VsrVendor => DetectVsrVendor(_gpuName);
 
     public bool VsrSupported => VsrVendor != null;
 

@@ -1,0 +1,61 @@
+<UserControl x:Class="NavaPlayer.Views.LyricsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="clr-namespace:NavaPlayer.Services"
+             xmlns:c="clr-namespace:NavaPlayer.Controls"
+             Focusable="False" FlowDirection="LeftToRight" AutomationProperties.Name="{l:T 'متن آهنگ', 'Lyrics'}">
+    <!-- The words of the song, over the cover's dark ground (always dark, in every skin). The line being sung is bright and stays
+         in the middle; the others wait dimmed. Lines fade out at the top and the bottom instead of being cut. -->
+    <ScrollViewer x:Name="Scroller" VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled" CanContentScroll="False" Focusable="False" PanningMode="VerticalOnly">
+        <ScrollViewer.OpacityMask>
+            <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                <GradientStop Color="#00000000" Offset="0" />
+                <GradientStop Color="#FF000000" Offset="0.13" />
+                <GradientStop Color="#FF000000" Offset="0.87" />
+                <GradientStop Color="#00000000" Offset="1" />
+            </LinearGradientBrush>
+        </ScrollViewer.OpacityMask>
+        <ItemsControl x:Name="Lines" ItemsSource="{Binding MusicLyrics}" Focusable="False">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                    <Border x:Name="Row" Background="Transparent" CornerRadius="12" Padding="14,8" Margin="0,2">
+                        <StackPanel x:Name="Words" Opacity="0.62">
+                            <TextBlock x:Name="First" Text="{Binding Original}" Foreground="White" FontSize="21" FontWeight="SemiBold" TextWrapping="Wrap" TextAlignment="Center" c:Bidi.Auto="Keep" />
+                            <TextBlock x:Name="Second" Text="{Binding Translation}" Foreground="#E6FFFFFF" FontSize="16" TextWrapping="Wrap" TextAlignment="Center" Margin="0,3,0,0" c:Bidi.Auto="Keep" />
+                        </StackPanel>
+                    </Border>
+                    <DataTemplate.Triggers>
+                        <DataTrigger Binding="{Binding Translation}" Value="{x:Null}">
+                            <Setter TargetName="Second" Property="Visibility" Value="Collapsed" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding DataContext.MusicLyricsBilingual, RelativeSource={RelativeSource AncestorType=ItemsControl}}" Value="False">
+                            <Setter TargetName="Second" Property="Visibility" Value="Collapsed" />
+                        </DataTrigger>
+                        <!-- a break in the singing -->
+                        <DataTrigger Binding="{Binding Original}" Value="">
+                            <Setter TargetName="First" Property="Text" Value="&#x266A;" />
+                        </DataTrigger>
+                        <!-- without times nothing follows the song: all lines are read alike -->
+                        <DataTrigger Binding="{Binding IsSynced}" Value="False">
+                            <Setter TargetName="Words" Property="Opacity" Value="0.92" />
+                            <Setter TargetName="First" Property="FontSize" Value="18" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding IsActive}" Value="True">
+                            <Setter TargetName="Words" Property="Opacity" Value="1" />
+                            <Setter TargetName="Second" Property="Foreground" Value="White" />
+                        </DataTrigger>
+                        <MultiDataTrigger>
+                            <MultiDataTrigger.Conditions>
+                                <Condition Binding="{Binding IsSynced}" Value="True" />
+                                <Condition Binding="{Binding IsMouseOver, ElementName=Row}" Value="True" />
+                            </MultiDataTrigger.Conditions>
+                            <Setter TargetName="Row" Property="Background" Value="#1FFFFFFF" />
+                            <Setter TargetName="Row" Property="Cursor" Value="Hand" />
+                            <Setter TargetName="Words" Property="Opacity" Value="1" />
+                        </MultiDataTrigger>
+                    </DataTemplate.Triggers>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+    </ScrollViewer>
+</UserControl>

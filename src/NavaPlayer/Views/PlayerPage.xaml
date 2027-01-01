@@ -17,15 +17,16 @@
     <Grid x:Name="Surface" Background="#01000000" ClipToBounds="True">
 
         <!-- ================================================== audio-only artwork -->
-        <Grid x:Name="AudioArt" Visibility="Collapsed" IsHitTestVisible="False">
+        <Grid x:Name="AudioArt" Visibility="Collapsed" SizeChanged="OnAudioArtSize">
             <Grid.Background>
                 <RadialGradientBrush Center="0.5,0.45" RadiusX="0.75" RadiusY="0.8">
                     <GradientStop Color="{DynamicResource AccentColor}" Offset="-0.6" />
                     <GradientStop Color="#0A0A0F" Offset="1" />
                 </RadialGradientBrush>
             </Grid.Background>
-            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,0,0,60">
-                <Grid Width="190" Height="190">
+            <Grid x:Name="AudioCard" Margin="0,0,0,60">
+            <StackPanel x:Name="AudioStack" VerticalAlignment="Center" HorizontalAlignment="Center">
+                <Viewbox x:Name="AudioCover" Width="190" Height="190"><Grid Width="190" Height="190">
                     <Ellipse x:Name="Pulse" Fill="{DynamicResource AccentGradient}" Opacity="0.25" RenderTransformOrigin="0.5,0.5">
                         <Ellipse.RenderTransform>
                             <ScaleTransform x:Name="PulseScale" />
@@ -34,10 +35,35 @@
                     <Ellipse Margin="22" Fill="{DynamicResource AccentGradient}" />
                     <TextBlock Text="&#xE8D6;" FontFamily="{StaticResource IconFont}" FontSize="58" Foreground="{DynamicResource AccentText}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                     <Border CornerRadius="16" ClipToBounds="True" Margin="12"><Image Source="{Binding MusicCover, Converter={StaticResource Thumb}}" Stretch="UniformToFill" /></Border>
-                </Grid>
+                </Grid></Viewbox>
                 <TextBlock Text="{Binding Title}" Foreground="White" FontSize="22" FontWeight="Bold" Margin="0,26,0,0" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" MaxWidth="640" c:Bidi.Auto="Keep" />
                 <TextBlock Text="{Binding TechInfo}" Foreground="#99FFFFFF" FontSize="12" Margin="0,8,0,0" HorizontalAlignment="Center" />
-                <TextBlock Text="{Binding MusicArtistAlbum}" Foreground="#CCFFFFFF" FontSize="15" Margin="12,10,12,0" TextWrapping="Wrap" TextAlignment="Center" HorizontalAlignment="Center" />
+                <TextBlock Text="{Binding MusicArtistAlbum}" Foreground="#CCFFFFFF" FontSize="15" Margin="12,10,12,0" TextWrapping="Wrap" TextAlignment="Center" HorizontalAlignment="Center" c:Bidi.Auto="Keep" />
+                <!-- no lyrics: says so, and offers the two ways to get them (only while the controls are up) -->
+                <StackPanel x:Name="LyricsHint" Margin="24,22,24,0" MaxWidth="460" Visibility="Collapsed" FlowDirection="{x:Static l:L.Flow}">
+                    <TextBlock x:Name="LyricsHintText" Text="{Binding MusicLyricsStatus}" Foreground="#CCFFFFFF" FontSize="13" TextAlignment="Center" TextWrapping="Wrap" />
+                    <WrapPanel HorizontalAlignment="Center" Margin="0,8,0,0">
+                        <Button x:Name="LyricsOnlineButton" Style="{StaticResource OverlayTextButton}" Content="{l:T 'روشن کردن جستجوی اینترنتی', 'Turn on the online search'}" Click="OnLyricsOnline" />
+                        <Button Style="{StaticResource OverlayTextButton}" Content="{l:T 'افزودن فایل متن (LRC)…', 'Add a lyrics file (LRC)…'}" Click="OnLyricsFile" />
+                    </WrapPanel>
+                    <TextBlock x:Name="LyricsHintNote" Text="{l:T 'با روشن کردن آن، نام و خوانندهٔ آهنگ‌های بی‌متن به سایت lrclib.net فرستاده می‌شود. در تنظیمات می‌شود خاموشش کرد.', 'Once on, the title and artist of songs without lyrics are sent to lrclib.net. You can turn it off in Settings.'}"
+                               Foreground="#B3FFFFFF" FontSize="12" TextAlignment="Center" TextWrapping="Wrap" Margin="0,8,0,0" />
+                </StackPanel>
+            </StackPanel>
+            </Grid>
+            <v:LyricsView x:Name="Lyrics" Visibility="Collapsed" />
+        </Grid>
+
+        <!-- ================================================== the film is in the small window -->
+        <Grid x:Name="PipNotice" Visibility="Collapsed" Background="{DynamicResource Bg1}" FlowDirection="{x:Static l:L.Flow}">
+            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="420" Margin="24,24,24,120">
+                <Border Width="76" Height="76" CornerRadius="38" Background="{DynamicResource Glass}" BorderBrush="{DynamicResource Edge}" BorderThickness="1" HorizontalAlignment="Center">
+                    <TextBlock Text="&#xEE47;" FontFamily="{StaticResource IconFont}" FontSize="30" Foreground="{DynamicResource Accent2Ink}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+                <TextBlock Text="{l:T 'پخش در پنجرهٔ کوچک ادامه دارد', 'Playing in the small window'}" Style="{StaticResource H2}" TextWrapping="Wrap" TextAlignment="Center" Margin="0,20,0,0" />
+                <TextBlock Text="{l:T 'آن پنجره همیشه روی برنامه‌های دیگر می‌ماند. با کشیدن، جابه‌جا و با گرفتن لبه‌هایش بزرگ و کوچک می‌شود.', 'It stays above your other programs. Drag it to move it, or pull its edges to resize it.'}"
+                           Style="{StaticResource Dim}" TextWrapping="Wrap" TextAlignment="Center" Margin="0,8,0,0" />
+                <Button Style="{StaticResource PrimaryButton}" HorizontalAlignment="Center" Margin="0,22,0,0" Content="{l:T 'برگرداندن به این پنجره', 'Bring it back here'}" Click="OnPipButton" ToolTip="Ctrl+M" />
             </StackPanel>
         </Grid>
 
@@ -338,6 +364,13 @@
                                 MouseLeftButtonUp="OnLiveChip" ToolTip="{l:T 'مکث با Space، عقب و جلو با ← →، بازگشت به زنده با End یا کلیک روی همین', 'Pause with Space · seek with ← → · back to live with End or by clicking here'}">
                             <TextBlock Text="{Binding LiveChipText}" Foreground="White" FontSize="11" FontWeight="SemiBold" />
                         </Border>
+                        <Border x:Name="RecordChip" Style="{StaticResource OverlayChip}" Visibility="{Binding IsRecording, Converter={StaticResource BoolToVis}}" Margin="0,0,6,0" Background="#CCB3123A" Cursor="Hand"
+                                MouseLeftButtonUp="OnRecordChip" ToolTip="{l:T 'پایان ضبط (Ctrl+R)', 'Stop recording (Ctrl+R)'}">
+                            <StackPanel Orientation="Horizontal">
+                                <Ellipse Width="8" Height="8" Fill="White" VerticalAlignment="Center" Margin="0,0,6,0" />
+                                <TextBlock Text="{Binding RecordingStatusText}" Foreground="White" FontSize="11" FontWeight="SemiBold" />
+                            </StackPanel>
+                        </Border>
                         <Border x:Name="DownloadChip" Style="{StaticResource OverlayChip}" Margin="0,0,6,0" Cursor="Hand" MouseLeftButtonUp="OnDownloadChip"
                                 Visibility="Collapsed" ToolTip="{l:T 'دانلودها', 'Downloads'}">
                             <StackPanel Orientation="Horizontal">
@@ -391,7 +424,7 @@
                         <TextBlock Text="{Binding PositionText}" Foreground="White" FontSize="12.5" VerticalAlignment="Center" MinWidth="44" TextAlignment="Center" />
                         <c:SeekBar x:Name="Seek" Grid.Column="1" Margin="12,0"
                                    Value="{Binding Position, Mode=OneWay}" Maximum="{Binding Duration}" Buffered="{Binding BufferedEnd}"
-                                   Chapters="{Binding Chapters}" Segments="{Binding SkipSegments}" AbA="{Binding AbLoopA}" AbB="{Binding AbLoopB}" />
+                                   Chapters="{Binding Chapters}" Segments="{Binding SkipSegments}" Bookmarks="{Binding Bookmarks}" AbA="{Binding AbLoopA}" AbB="{Binding AbLoopB}" />
                         <TextBlock x:Name="DurationLabel" Grid.Column="2" Foreground="#CCFFFFFF" FontSize="12.5" VerticalAlignment="Center" MinWidth="44" TextAlignment="Center"
                                    Cursor="Hand" MouseLeftButtonUp="OnToggleRemaining" ToolTip="{l:T 'نمایش زمان باقی‌مانده', 'Show remaining time'}" />
                     </Grid>
@@ -481,6 +514,8 @@
                             <Button Style="{StaticResource OverlayIconButton}" Content="&#xE713;" AutomationProperties.Name="{l:T 'تنظیمات تصویر و پخش', 'Picture and playback settings'}" ToolTip="{l:T 'تنظیمات تصویر و پخش', 'Picture and playback settings'}" Click="OnSettingsButton" />
                             <Button x:Name="MoreControls" Style="{StaticResource OverlayIconButton}" Content="&#xE712;" Click="OnMoreControls"
                                     ToolTip="{l:T 'بیشتر و چیدمان کنترل‌ها', 'More and control layout'}" AutomationProperties.Name="{l:T 'بیشتر', 'More'}" />
+                            <Button x:Name="PipButton" Style="{StaticResource OverlayIconButton}" Content="&#xEE47;" Click="OnPipButton"
+                                    AutomationProperties.Name="{l:T 'پنجرهٔ کوچک (Ctrl+M)', 'Small window (Ctrl+M)'}" ToolTip="{l:T 'پنجرهٔ کوچک، همیشه روی برنامه‌های دیگر (Ctrl+M)', 'Small window above other programs (Ctrl+M)'}" />
                             <Button x:Name="FullscreenButton" Style="{StaticResource OverlayIconButton}" Content="&#xE740;" AutomationProperties.Name="{l:T 'تمام‌صفحه (F)', 'Full screen (F)'}" ToolTip="{l:T 'تمام‌صفحه (F)', 'Full screen (F)'}" Click="OnFullscreen" />
                         </StackPanel>
                     </Grid>

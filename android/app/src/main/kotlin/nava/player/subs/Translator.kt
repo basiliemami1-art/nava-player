@@ -1,5 +1,6 @@
 package nava.player.subs
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonArray
@@ -72,19 +73,45 @@ object GoogleTranslate {
 
 /** Gemini with the viewer's own key: reads the lines as a scene and writes them as a subtitler would. */
 object Gemini {
-    /** The model the Windows app was written and tested with; a newer stable Flash takes over when Google lists one. */
-    private const val BUILT_IN = "gemini-3.8-flash"
-    private const val BASE = "https://generativelanguage.googleapis.com/v1beta/models"
+    /** The two that take turns: [lead] writes every line, [flash] carries on when its free quota is used up. Each has a quota of its own. */
+    internal data class Models(val lead: String, val flash: String)
+    private val BUILT_IN = Models("gemini-helium", "gemini-3.8-flash")
+    internal var base = "https://generativelanguage.googleapis.com/v1beta/models"
     private val flash = Regex("""^gemini-(\d+)(?:\.(\d+))?-flash$""")
-    private var model: String? = null
+    private val lead = Regex("""^gemini-(?:(\d+)(?:\.(\d+))?-)?(helium|hydrogen)(?:-([1-9]\d?)(?:\.(\d+))?)?$""")
+    private var found: Pair<String, Models>? = null
+    private var leadRests = 0L
 
     private fun version(name: String) = flash.find(name)?.let { it.groupValues[1].toInt() * 1000 + (it.groupValues[2].toIntOrNull() ?: 0) } ?: 0
+    private fun rank(name: String) = lead.find(name)?.groupValues?.let { g ->
+        fun n(i: Int) = g[i].toLongOrNull() ?: 0L
+        (if (g[3] == "helium") 1_000_000_000L else 0L) + n(1) * 1_000_000 + n(2) * 10_000 + n(4) * 100 + n(5)
+    } ?: -1L
 
-    private suspend fun pick(key: String): String = model ?: runCatching {
-        AppJson.parseToJsonElement(Net.text("$BASE?pageSize=1000", headers = mapOf("x-goog-api-key" to key))).jsonObject["models"]!!.jsonArray
-            .map { it.jsonObject["name"]!!.jsonPrimitive.content.removePrefix("models/") }.filter { flash.matches(it) }.maxByOrNull(::version)
-            ?.takeIf { version(it) > version(BUILT_IN) } ?: BUILT_IN
-    }.getOrDefault(BUILT_IN).also { model = it }
+    /** From Google's list: the newest Helium (Hydrogen where Helium is not offered) and the newest stable Flash; no previews. */
+    internal fun choose(names: List<String>) = Models(
+        names.filter { lead.matches(it) }.maxByOrNull(::rank) ?: BUILT_IN.lead,
+        names.filter { flash.matches(it) }.maxByOrNull(::version)?.takeIf { version(it) > version(BUILT_IN.flash) } ?: BUILT_IN.flash,
+    )
+
+    private suspend fun pick(key: String): Models = found?.takeIf { it.first == key }?.second ?: run {
+        val models = try {
+            choose(AppJson.parseToJsonElement(Net.text("$base?pageSize=1000", headers = mapOf("x-goog-api-key" to key))).jsonObject["models"]!!.jsonArray
+                .map { it.jsonObject["name"]!!.jsonPrimitive.content.removePrefix("models/") })
+        } catch (e: CancellationException) { throw e } catch (_: Exception) { BUILT_IN }
+        if (found?.first != key) leadRests = 0L
+        models.also { found = key to it }
+    }
+
+    /** How long the lead rests after an answer like this: a used-up day until Google's midnight, a full minute for a minute. */
+    internal fun rest(code: Int, body: String, now: Long = System.currentTimeMillis()): Long = when {
+        code == 429 && body.contains("PerDay", true) -> java.time.Instant.ofEpochMilli(now).atZone(java.time.ZoneId.of("America/Los_Angeles")).toLocalDate().plusDays(1)
+            .atStartOfDay(java.time.ZoneId.of("America/Los_Angeles")).toInstant().toEpochMilli() - now
+        code == 429 -> 60_000L
+        code == 404 -> 12 * 3_600_000L
+        code == 400 -> 30 * 60_000L
+        else -> 2 * 60_000L
+    }
 
     suspend fun translate(lines: List<String>, before: List<String>, title: String, style: String, target: TargetLang, key: String): List<String> {
         val tone = when (style) {
@@ -107,20 +134,40 @@ object Gemini {
         return out.map { GoogleTranslate.polish(it, target) }
     }
 
-    suspend fun ask(system: String, user: String, key: String, config: kotlinx.serialization.json.JsonObjectBuilder.() -> Unit = {}): String = withContext(Dispatchers.IO) {
+    suspend fun ask(system: String, user: String, key: String, config: kotlinx.serialization.json.JsonObjectBuilder.() -> Unit = {}): String {
+        val models = pick(key)
+        if (System.currentTimeMillis() >= leadRests) try { return send(models.lead, system, user, key, config) }
+        catch (e: CancellationException) { throw e }
+        catch (e: Exception) {
+            val refused = e as? Refused
+            leadRests = System.currentTimeMillis() + rest(refused?.code ?: 0, refused?.body ?: "")
+            nava.player.core.Note.w("Nava", "translation: ${models.lead}: ${refused?.code ?: e.javaClass.simpleName}; ${models.flash} carries on")
+        }
+        return try { send(models.flash, system, user, key, config) } catch (r: Refused) {
+            throw when (r.code) {
+                429 -> TranslationError(Say("سهمیهٔ جمینای پر شده است", "Gemini's quota is used up for now"), true)
+                400, 401, 403 -> TranslationError(Say("جمینای کلید را نپذیرفت", "Gemini didn't accept the key"))
+                else -> TranslationError("Gemini: HTTP ${r.code}", true)
+            }
+        }
+    }
+
+    private class Refused(val code: Int, val body: String) : IOException("Gemini: HTTP $code")
+
+    private suspend fun send(model: String, system: String, user: String, key: String, config: kotlinx.serialization.json.JsonObjectBuilder.() -> Unit): String = withContext(Dispatchers.IO) {
         val body = buildJsonObject {
             putJsonObject("systemInstruction") { putJsonArray("parts") { add(buildJsonObject { put("text", system) }) } }
             put("contents", buildJsonArray { add(buildJsonObject { put("role", "user"); putJsonArray("parts") { add(buildJsonObject { put("text", user) }) } }) })
-            putJsonObject("generationConfig") { put("temperature", 0.3); config() }
+            putJsonObject("generationConfig") {
+                // Helium takes no temperature, and thinks at length unless told otherwise
+                if (flash.matches(model)) put("temperature", 0.3) else putJsonObject("thinkingConfig") { put("thinkingLevel", "low") }
+                config()
+            }
         }.toString()
-        val req = Request.Builder().url("$BASE/${pick(key)}:generateContent").header("x-goog-api-key", key).post(body.toRequestBody("application/json".toMediaType())).build()
+        val req = Request.Builder().url("$base/$model:generateContent").header("x-goog-api-key", key).post(body.toRequestBody("application/json".toMediaType())).build()
         Net.call(req).use { r ->
             val text = r.body.string()
-            when {
-                r.code == 429 -> throw TranslationError(Say("سهمیهٔ جمینای پر شده است", "Gemini's quota is used up for now"), true)
-                r.code in setOf(400, 401, 403) -> throw TranslationError(Say("جمینای کلید را نپذیرفت", "Gemini didn't accept the key"))
-                !r.isSuccessful -> throw TranslationError("Gemini: HTTP ${r.code}", true)
-            }
+            if (!r.isSuccessful) throw Refused(r.code, text)
             val parts = (AppJson.parseToJsonElement(text).jsonObject["candidates"] as? JsonArray)?.getOrNull(0)?.jsonObject?.get("content")?.jsonObject?.get("parts") as? JsonArray
             parts?.mapNotNull { p -> (p as JsonObject).takeIf { it["thought"]?.jsonPrimitive?.contentOrNull != "true" }?.get("text")?.jsonPrimitive?.contentOrNull }?.joinToString("")
                 ?.ifBlank { null } ?: throw TranslationError(Say("پاسخ جمینای خالی بود", "Gemini's reply was empty"))

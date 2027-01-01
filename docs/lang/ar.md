@@ -5,7 +5,7 @@
 <h1 dir="rtl">نافا بلاير — شاهد الأفلام بلغتك</h1>
 <p dir="rtl">ترجم الترجمة النصية أثناء المشاهدة إلى واحدة من ٢٠ لغة، واستمع إلى الحوار المترجم وحسّن صورة الأفلام القديمة.</p>
 
-<p align="center"><strong><a href="https://github.com/basiliemami1-art/nava-player/releases/download/v2.5.2/NavaPlayer-Setup-2.5.2.exe">تثبيت على ويندوز (.exe)</a> · <a href="https://github.com/basiliemami1-art/nava-player/releases/download/v2.5.2/NavaPlayer-Portable-2.5.2.zip">نسخة محمولة (.zip)</a> · <a href="https://github.com/basiliemami1-art/nava-player/releases/download/android-v1.2.0/Nava-Android-1.2.0-arm64-v8a.apk">أندرويد (.apk)</a></strong><br>Windows 10 (1809+) / 11 · x64 · <a href="../ANDROID.md">Android 8+ (التفاصيل (بالإنجليزية))</a> · GPL-3.0<br><sub>هواتف 32 بت الأقدم: <a href="https://github.com/basiliemami1-art/nava-player/releases/download/android-v1.2.0/Nava-Android-1.2.0-armeabi-v7a.apk">ARMv7</a> · للمحاكيات: <a href="https://github.com/basiliemami1-art/nava-player/releases/download/android-v1.2.0/Nava-Android-1.2.0-x86_64.apk">x86_64</a></sub></p>
+<p align="center"><strong><a href="https://github.com/basiliemami1-art/nava-player/releases/download/v2.6.0/NavaPlayer-Setup-2.6.0.exe">تثبيت على ويندوز (.exe)</a> · <a href="https://github.com/basiliemami1-art/nava-player/releases/download/v2.6.0/NavaPlayer-Portable-2.6.0.zip">نسخة محمولة (.zip)</a> · <a href="https://github.com/basiliemami1-art/nava-player/releases/download/android-v1.2.1/Nava-Android-1.2.1-arm64-v8a.apk">أندرويد (.apk)</a></strong><br>Windows 10 (1809+) / 11 · x64 · <a href="../ANDROID.md">Android 8+ (التفاصيل (بالإنجليزية))</a> · GPL-3.0<br><sub>هواتف 32 بت الأقدم: <a href="https://github.com/basiliemami1-art/nava-player/releases/download/android-v1.2.1/Nava-Android-1.2.1-armeabi-v7a.apk">ARMv7</a> · للمحاكيات: <a href="https://github.com/basiliemami1-art/nava-player/releases/download/android-v1.2.1/Nava-Android-1.2.1-x86_64.apk">x86_64</a></sub></p>
 
 <p align="center"><a href="../../README.md#nava-in-77-seconds">شاهد العرض</a> · <a href="../../README.md#code-signing-policy">التحقق من التنزيل</a> · <a href="../FEATURES.md">دليل الميزات</a></p>
 
@@ -23,6 +23,6 @@
 ![الصورة والمكتبة](../images/library.jpg)
 
 <h2 dir="rtl">الخصوصية</h2>
-<p dir="rtl">يعمل التشغيل المحلي دون اتصال. تتلقى خدمة الترجمة النص، وتتلقى Microsoft السطور المترجمة لقراءتها. يتطلب تحويل الكلام إلى نص إرسال مقاطع صوتية إلى Groq أو Gemini. قد يرسل المساعد المحادثة ونص الحوار وصورة الإطار المختار إلى Gemini.</p>
+<p dir="rtl">يعمل التشغيل المحلي دون اتصال. تتلقى خدمة الترجمة النص، وتتلقى Microsoft السطور المترجمة لقراءتها. يتم تحويل الكلام إلى نص على حاسوبك؛ ولا تُرسل مقاطع صوتية إلى Groq أو Gemini إلا باستخدام مفتاحك الخاص. قد يرسل المساعد المحادثة ونص الحوار وصورة الإطار المختار إلى Gemini.</p>
 
 <p align="center"><a href="../../README.md#privacy">الخصوصية</a> · <a href="https://github.com/basiliemami1-art/nava-player/releases/latest">GitHub Releases</a> · <a href="https://github.com/basiliemami1-art/nava-player/issues">GitHub Issues</a></p>

@@ -16,15 +16,15 @@
 <tr>
 <td align="center" valign="top" width="50%">
 <strong>Windows</strong><br><br>
-<a href="https://github.com/basiliemami1-art/nava-player/releases/download/v2.5.2/NavaPlayer-Setup-2.5.2.exe"><img width="242" src="docs/images/setup.svg" alt="Download Nava for Windows, installer (.exe)"></a><br>
+<a href="https://github.com/basiliemami1-art/nava-player/releases/download/v2.6.0/NavaPlayer-Setup-2.6.0.exe"><img width="242" src="docs/images/setup.svg" alt="Download Nava for Windows, installer (.exe)"></a><br>
 <a href="https://github.com/basiliemami1-art/nava-player/releases/latest"><img src="https://img.shields.io/github/v/release/basiliemami1-art/nava-player?filter=v*&amp;label=newest&amp;color=2F5BD0" alt="Newest Windows version"></a> <a href="https://github.com/basiliemami1-art/nava-player/releases"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fbasiliemami1-art.github.io%2Fnava-player%2Fbadges%2Fwindows.json" alt="Downloads of the Windows app"></a><br>
-<sub>Version <!--windows-->2.5.2<!--/--> · Windows 10 (1809+) or 11, x64<br><a href="https://github.com/basiliemami1-art/nava-player/releases/download/v2.5.2/NavaPlayer-Portable-2.5.2.zip">Portable ZIP</a> · <a href="#install-on-windows">How to install</a></sub>
+<sub>Version <!--windows-->2.6.0<!--/--> · Windows 10 (1809+) or 11, x64<br><a href="https://github.com/basiliemami1-art/nava-player/releases/download/v2.6.0/NavaPlayer-Portable-2.6.0.zip">Portable ZIP</a> · <a href="#install-on-windows">How to install</a></sub>
 </td>
 <td align="center" valign="top" width="50%">
 <strong>Android</strong><br><br>
-<a href="https://github.com/basiliemami1-art/nava-player/releases/download/android-v1.2.0/Nava-Android-1.2.0-arm64-v8a.apk"><img width="242" src="docs/images/android.svg" alt="Download Nava for Android, ARM64 (.apk)"></a><br>
+<a href="https://github.com/basiliemami1-art/nava-player/releases/download/android-v1.2.1/Nava-Android-1.2.1-arm64-v8a.apk"><img width="242" src="docs/images/android.svg" alt="Download Nava for Android, ARM64 (.apk)"></a><br>
 <a href="https://github.com/basiliemami1-art/nava-player/releases?q=android"><img src="https://img.shields.io/github/v/release/basiliemami1-art/nava-player?filter=android-v*&amp;label=newest&amp;color=2F5BD0" alt="Newest Android version"></a> <a href="https://github.com/basiliemami1-art/nava-player/releases?q=android"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fbasiliemami1-art.github.io%2Fnava-player%2Fbadges%2Fandroid.json" alt="Downloads of the Android app"></a><br>
-<sub>Version <!--android-->1.2.0<!--/--> · Android 8 or newer, ARM64<br><a href="https://github.com/basiliemami1-art/nava-player/releases/download/android-v1.2.0/Nava-Android-1.2.0-armeabi-v7a.apk">ARMv7</a> · <a href="https://github.com/basiliemami1-art/nava-player/releases/download/android-v1.2.0/Nava-Android-1.2.0-x86_64.apk">x86_64</a> · <a href="#install-on-android">Which file, and how to install</a></sub>
+<sub>Version <!--android-->1.2.1<!--/--> · Android 8 or newer, ARM64<br><a href="https://github.com/basiliemami1-art/nava-player/releases/download/android-v1.2.1/Nava-Android-1.2.1-armeabi-v7a.apk">ARMv7</a> · <a href="https://github.com/basiliemami1-art/nava-player/releases/download/android-v1.2.1/Nava-Android-1.2.1-x86_64.apk">x86_64</a> · <a href="#install-on-android">Which file, and how to install</a></sub>
 </td>
 </tr>
 </table>
@@ -49,9 +49,9 @@
 
 ## What's new
 
-**Windows [2.5.2](https://github.com/basiliemami1-art/nava-player/releases/tag/v2.5.2)**: films start without gaps in the sound, the first film opens steadily, and Nava says so when a disk is full.
+**Windows [2.6.0](https://github.com/basiliemami1-art/nava-player/releases/tag/v2.6.0)**: subtitles written from the sound on your own PC, for films, clips and live TV; Gemini Helium as the main translator; small window, bookmarks, clips, lyrics and your own media server.
 
-**Android [1.2.0](https://github.com/basiliemami1-art/nava-player/releases/tag/android-v1.2.0)**: live TV stays at the quality you choose, a programme guide for your lists, new picture enhancement in steps, and English or Persian from end to end.
+**Android [1.2.1](https://github.com/basiliemami1-art/nava-player/releases/tag/android-v1.2.1)**: Gemini Helium as the main translator, with Gemini 3.8 Flash behind it.
 
 [Changelog](CHANGELOG.md)
 
@@ -73,9 +73,10 @@ https://github.com/user-attachments/assets/ab4d8bf1-c2db-4f1a-b236-c7750a6263fc
 | [Picture enhancement while playing](#picture-enhancement) | RTX Video, Intel VSR, ArtCNN, Anime4K and more | ArtCNN, Anime4K and Nava's own filters |
 | [Live TV](#live-tv-iptv) with guide and fixed quality | M3U and Xtream | M3U |
 | Library for films, series and music | ✓ | ✓ |
-| Subtitles written from speech | ✓ | |
+| Subtitles written from speech, on your own PC | ✓ | |
 | YouTube with translated subtitles | ✓ | |
 | [Assistant](#voice-and-assistant): recap so far, questions about a scene | ✓ | |
+| Bookmarks, clips, lyrics and your own media server (WebDAV, Jellyfin) | ✓ | |
 | Control from a phone in the same network | ✓ | |
 | Floating window, gestures, sound in the background | | ✓ |
 | English and Persian interface, right to left where it should be | ✓ | ✓ |
@@ -88,7 +89,7 @@ https://github.com/user-attachments/assets/ab4d8bf1-c2db-4f1a-b236-c7750a6263fc
 
 <picture><source type="image/avif" srcset="site/img/chapters/en-captions.avif"><img src="docs/tour/captions.jpg" alt="A Spanish line and its translation over a moonlit harbor" width="100%"></picture>
 
-Load a subtitle file, use an embedded track or search online. With translation enabled, choose **Instant**, **Gemini** or **Google Translate**. No captions? Enable automatic subtitle generation with Groq Whisper or Gemini.
+Load a subtitle file, use an embedded track or search online. With translation enabled, choose **Instant**, **Gemini** or **Google Translate**. No captions? Press <kbd>Shift</kbd>+<kbd>C</kbd>: Nava writes them from the sound on your own PC, also for live TV. With your own key, Groq Whisper or Gemini can do it for films.
 
 <details><summary>20 target languages and subtitle tools</summary>
 
@@ -184,7 +185,7 @@ Written natively for the phone. Subtitles are translated while the film plays, t
 
 So far it was tested on Android's emulator, as a phone, a foldable and a tablet, but **not yet on real phones**. [Tell us](https://github.com/basiliemami1-art/nava-player/issues/new?template=bug.yml) how it does on yours.
 
-[All details](https://basiliemami1-art.github.io/nava-player/android/?utm_source=github&utm_medium=readme) · [Guide and checksums](docs/ANDROID.md) · [Other files](https://github.com/basiliemami1-art/nava-player/releases/tag/android-v1.2.0)
+[All details](https://basiliemami1-art.github.io/nava-player/android/?utm_source=github&utm_medium=readme) · [Guide and checksums](docs/ANDROID.md) · [Other files](https://github.com/basiliemami1-art/nava-player/releases/tag/android-v1.2.1)
 
 ## How it compares
 
@@ -197,7 +198,7 @@ What the makers' own pages say, read on 28 December 2026. *Not documented* means
 | Two subtitles at once | Yes | Not documented | Yes [⁴](https://t1.daumcdn.net/potplayer/PotPlayer/v4/Update2/UpdateEng.html) | Yes [⁵](https://mpv.io/manual/stable/) |
 | Translates subtitles while playing | Yes, 20 languages | Not documented | Yes [⁴](https://t1.daumcdn.net/potplayer/PotPlayer/v4/Update2/UpdateEng.html) | Not documented |
 | Reads the translation aloud | Yes | Not documented | Not documented | Not documented |
-| Subtitles from speech | Windows only, through Groq or Gemini | Shown as a demo [⁶](https://www.videolan.org/news.html) | Yes, with Whisper [⁴](https://t1.daumcdn.net/potplayer/PotPlayer/v4/Update2/UpdateEng.html) | Not documented |
+| Subtitles from speech | Windows only, on your PC or through Groq or Gemini | Shown as a demo [⁶](https://www.videolan.org/news.html) | Yes, with Whisper [⁴](https://t1.daumcdn.net/potplayer/PotPlayer/v4/Update2/UpdateEng.html) | Not documented |
 | Super resolution by the graphics card | RTX and Intel on Windows; ArtCNN and Anime4K on both | AMD, NVIDIA and Intel [⁶](https://www.videolan.org/news.html) | Yes, and RTX HDR [⁴](https://t1.daumcdn.net/potplayer/PotPlayer/v4/Update2/UpdateEng.html) | With shaders you add [⁵](https://mpv.io/manual/stable/) |
 | Live TV with a programme guide | Yes | Guide not documented | Guide not documented | Guide not documented |
 
@@ -209,7 +210,7 @@ What the makers' own pages say, read on 28 December 2026. *Not documented* means
 
 ### Install on Windows
 
-1. Run the [installer](https://github.com/basiliemami1-art/nava-player/releases/download/v2.5.2/NavaPlayer-Setup-2.5.2.exe), which needs no administrator, or unpack the whole [portable ZIP](https://github.com/basiliemami1-art/nava-player/releases/download/v2.5.2/NavaPlayer-Portable-2.5.2.zip) and open `NavaPlayer.exe`. .NET is included. [Check the file first](#code-signing-policy): SmartScreen may warn, because it is unsigned.
+1. Run the [installer](https://github.com/basiliemami1-art/nava-player/releases/download/v2.6.0/NavaPlayer-Setup-2.6.0.exe), which needs no administrator, or unpack the whole [portable ZIP](https://github.com/basiliemami1-art/nava-player/releases/download/v2.6.0/NavaPlayer-Portable-2.6.0.zip) and open `NavaPlayer.exe`. .NET is included. [Check the file first](#code-signing-policy): SmartScreen may warn, because it is unsigned.
 2. Choose English or Persian. Leave the online features off if you only watch your own files. YouTube uses Microsoft Edge WebView2.
 3. Open a film with <kbd>Ctrl</kbd>+<kbd>O</kbd>, or drop it on the window.
 
@@ -217,7 +218,7 @@ What the makers' own pages say, read on 28 December 2026. *Not documented* means
 
 ### Install on Android
 
-1. On the phone, download the [ARM64 file](https://github.com/basiliemami1-art/nava-player/releases/download/android-v1.2.0/Nava-Android-1.2.0-arm64-v8a.apk). It fits nearly every phone and tablet sold since 2017. If Android says “App not installed”, take [ARMv7](https://github.com/basiliemami1-art/nava-player/releases/download/android-v1.2.0/Nava-Android-1.2.0-armeabi-v7a.apk). [x86_64](https://github.com/basiliemami1-art/nava-player/releases/download/android-v1.2.0/Nava-Android-1.2.0-x86_64.apk) is for emulators and some Chromebooks.
+1. On the phone, download the [ARM64 file](https://github.com/basiliemami1-art/nava-player/releases/download/android-v1.2.1/Nava-Android-1.2.1-arm64-v8a.apk). It fits nearly every phone and tablet sold since 2017. If Android says “App not installed”, take [ARMv7](https://github.com/basiliemami1-art/nava-player/releases/download/android-v1.2.1/Nava-Android-1.2.1-armeabi-v7a.apk). [x86_64](https://github.com/basiliemami1-art/nava-player/releases/download/android-v1.2.1/Nava-Android-1.2.1-x86_64.apk) is for emulators and some Chromebooks.
 2. Tap the finished download, allow your browser to install apps, go back, and tap **Install**.
 3. Choose the language, and whether Nava may translate and fetch posters.
 
@@ -232,7 +233,7 @@ What the makers' own pages say, read on 28 December 2026. *Not documented* means
 | Meaning of a word | <kbd>W</kbd>, then click the word | Tap the word |
 | Better sentences | Your own free Gemini key in Settings | The same |
 
-The film needs subtitles made of text: inside the file, beside it, or found online. Picture subtitles (Blu-ray PGS, DVD) can't be translated. On Windows, Nava can write subtitles from the speech. [Translate while you watch](https://basiliemami1-art.github.io/nava-player/guides/translate-subtitles-while-watching/?utm_source=github&utm_medium=readme) · [Learn a language with two subtitles](https://basiliemami1-art.github.io/nava-player/guides/dual-subtitles-language-learning/?utm_source=github&utm_medium=readme)
+The film needs subtitles made of text: inside the file, beside it, or found online. Picture subtitles (Blu-ray PGS, DVD) can't be translated. On Windows, <kbd>Shift</kbd>+<kbd>C</kbd> writes subtitles from the speech. [Translate while you watch](https://basiliemami1-art.github.io/nava-player/guides/translate-subtitles-while-watching/?utm_source=github&utm_medium=readme) · [Learn a language with two subtitles](https://basiliemami1-art.github.io/nava-player/guides/dual-subtitles-language-learning/?utm_source=github&utm_medium=readme)
 
 ### Live TV (IPTV)
 
@@ -252,16 +253,21 @@ Everything runs on your own graphics chip, without the internet. ArtCNN, Anime4K
 
 ## Privacy
 
+[Privacy policy](https://basiliemami1-art.github.io/nava-player/privacy/?utm_source=github&utm_medium=readme) for Windows and Android.
+
 Nava has no server of its own and no usage statistics. Local playback works offline. You choose which online services to enable. Settings, history and library data are stored locally. Windows DPAPI protects saved API keys.
 
 | When you use | Data that can leave your PC |
 | --- | --- |
 | Translation | Subtitle text and, depending on the engine, title, glossary and surrounding lines go to the translation provider. |
 | Voice-over | Microsoft receives translated lines for speech synthesis. |
-| Speech subtitles | [Audio clips and title context](src/NavaPlayer/Playback/PlayerViewModel.SpeechSubs.cs) go to Groq Whisper or Gemini. Gemini can take over if Groq fails and both are configured. Translation can follow. |
+| Speech subtitles on your PC | Nothing of the sound. The language pack is downloaded from Hugging Face once, when you ask for it. Translation, if you want it, receives the text. |
+| Speech subtitles online | With a Groq or Gemini key, [audio clips and title context](src/NavaPlayer/Playback/PlayerViewModel.SpeechSubs.cs) of films go to Groq Whisper or Gemini. Gemini can take over if Groq fails and both are configured. Translation can follow. To keep the sound on your PC, choose *This computer* in Settings. |
+| Song lyrics | Only after you turn on the search: the artist and title go to LRCLIB. |
+| Your own media server | Nava contacts only the address you enter. |
 | AI assistant | Gemini receives questions, chat history, media context, position and a transcript excerpt or the full transcript. [Scene requests](src/NavaPlayer/Views/AssistantWindow.xaml.cs) can include a JPEG of the current frame. |
 | Library and subtitle lookup | Services such as TVmaze, TMDB and subtitle providers receive search terms or media identifiers. |
-| Streaming and updates | Media requests go to the chosen sites and TV providers. Update checks contact GitHub. SponsorBlock is optional. |
+| Streaming and updates | Media requests go to the chosen sites and TV providers. Update checks contact GitHub: for Nava when you press the button, and every few days for yt-dlp, the tool that opens online videos (switch it off in Settings). SponsorBlock is optional. |
 
 Keep the phone remote off on shared networks. Anyone with the pairing code may be able to control playback.
 
@@ -326,9 +332,9 @@ An idea? [Suggest a feature](https://github.com/basiliemami1-art/nava-player/iss
 
 Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org), starting with the first release after SignPath Foundation accepts the project. Until then the Windows releases are unsigned. The Android packages carry [Nava's own certificate](docs/ANDROID.md#check-your-download).
 
-**Nava Player <!--windows-->2.5.2<!--/--> is unsigned.** **Windows SmartScreen** may flag this unsigned build. Download from this repository and compare the SHA-256 with the release checksum. Only if it matches and you trust the source, choose **More info → Run anyway** if Windows offers it. If verification fails, do not run the file.
+**Nava Player <!--windows-->2.6.0<!--/--> is unsigned.** **Windows SmartScreen** may flag this unsigned build. Download from this repository and compare the SHA-256 with the release checksum. Only if it matches and you trust the source, choose **More info → Run anyway** if Windows offers it. If verification fails, do not run the file.
 
-[Checksums for <!--windows-->2.5.2<!--/-->](https://github.com/basiliemami1-art/nava-player/releases/download/v2.5.2/SHA256SUMS-2.5.2.txt)
+[Checksums for <!--windows-->2.6.0<!--/-->](https://github.com/basiliemami1-art/nava-player/releases/download/v2.6.0/SHA256SUMS-2.6.0.txt)
 
 [Release notes and SHA-256 files](https://github.com/basiliemami1-art/nava-player/releases/latest) · [Build attestations](https://github.com/basiliemami1-art/nava-player/attestations)
 
@@ -337,8 +343,8 @@ Free code signing provided by [SignPath.io](https://about.signpath.io), certific
 In PowerShell, replace the example name with your downloaded file. Compare the result with the matching entry in the release checksum file. With GitHub CLI installed, verify the build attestation too.
 
 ```powershell
-Get-FileHash .\NavaPlayer-Setup-2.5.2.exe -Algorithm SHA256
-gh attestation verify .\NavaPlayer-Setup-2.5.2.exe --repo basiliemami1-art/nava-player
+Get-FileHash .\NavaPlayer-Setup-2.6.0.exe -Algorithm SHA256
+gh attestation verify .\NavaPlayer-Setup-2.6.0.exe --repo basiliemami1-art/nava-player
 ```
 
 A matching checksum checks file integrity. It does not establish the publisher’s identity.
@@ -368,15 +374,15 @@ YouTube, Gemini and Google Translate are services of Google LLC; NVIDIA RTX Vide
 <tr>
 <td align="center" valign="top" width="50%">
 <strong>Windows</strong><br><br>
-<a href="https://github.com/basiliemami1-art/nava-player/releases/download/v2.5.2/NavaPlayer-Setup-2.5.2.exe"><img width="242" src="docs/images/setup.svg" alt="Download Nava for Windows, installer (.exe)"></a><br>
+<a href="https://github.com/basiliemami1-art/nava-player/releases/download/v2.6.0/NavaPlayer-Setup-2.6.0.exe"><img width="242" src="docs/images/setup.svg" alt="Download Nava for Windows, installer (.exe)"></a><br>
 <a href="https://github.com/basiliemami1-art/nava-player/releases/latest"><img src="https://img.shields.io/github/v/release/basiliemami1-art/nava-player?filter=v*&amp;label=newest&amp;color=2F5BD0" alt="Newest Windows version"></a> <a href="https://github.com/basiliemami1-art/nava-player/releases"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fbasiliemami1-art.github.io%2Fnava-player%2Fbadges%2Fwindows.json" alt="Downloads of the Windows app"></a><br>
-<sub>Version <!--windows-->2.5.2<!--/--> · Windows 10 (1809+) or 11, x64<br><a href="https://github.com/basiliemami1-art/nava-player/releases/download/v2.5.2/NavaPlayer-Portable-2.5.2.zip">Portable ZIP</a> · <a href="#install-on-windows">How to install</a></sub>
+<sub>Version <!--windows-->2.6.0<!--/--> · Windows 10 (1809+) or 11, x64<br><a href="https://github.com/basiliemami1-art/nava-player/releases/download/v2.6.0/NavaPlayer-Portable-2.6.0.zip">Portable ZIP</a> · <a href="#install-on-windows">How to install</a></sub>
 </td>
 <td align="center" valign="top" width="50%">
 <strong>Android</strong><br><br>
-<a href="https://github.com/basiliemami1-art/nava-player/releases/download/android-v1.2.0/Nava-Android-1.2.0-arm64-v8a.apk"><img width="242" src="docs/images/android.svg" alt="Download Nava for Android, ARM64 (.apk)"></a><br>
+<a href="https://github.com/basiliemami1-art/nava-player/releases/download/android-v1.2.1/Nava-Android-1.2.1-arm64-v8a.apk"><img width="242" src="docs/images/android.svg" alt="Download Nava for Android, ARM64 (.apk)"></a><br>
 <a href="https://github.com/basiliemami1-art/nava-player/releases?q=android"><img src="https://img.shields.io/github/v/release/basiliemami1-art/nava-player?filter=android-v*&amp;label=newest&amp;color=2F5BD0" alt="Newest Android version"></a> <a href="https://github.com/basiliemami1-art/nava-player/releases?q=android"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fbasiliemami1-art.github.io%2Fnava-player%2Fbadges%2Fandroid.json" alt="Downloads of the Android app"></a><br>
-<sub>Version <!--android-->1.2.0<!--/--> · Android 8 or newer, ARM64<br><a href="https://github.com/basiliemami1-art/nava-player/releases/download/android-v1.2.0/Nava-Android-1.2.0-armeabi-v7a.apk">ARMv7</a> · <a href="https://github.com/basiliemami1-art/nava-player/releases/download/android-v1.2.0/Nava-Android-1.2.0-x86_64.apk">x86_64</a> · <a href="#install-on-android">Which file, and how to install</a></sub>
+<sub>Version <!--android-->1.2.1<!--/--> · Android 8 or newer, ARM64<br><a href="https://github.com/basiliemami1-art/nava-player/releases/download/android-v1.2.1/Nava-Android-1.2.1-armeabi-v7a.apk">ARMv7</a> · <a href="https://github.com/basiliemami1-art/nava-player/releases/download/android-v1.2.1/Nava-Android-1.2.1-x86_64.apk">x86_64</a> · <a href="#install-on-android">Which file, and how to install</a></sub>
 </td>
 </tr>
 </table>

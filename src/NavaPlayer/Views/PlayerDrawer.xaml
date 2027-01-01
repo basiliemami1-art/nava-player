@@ -116,7 +116,7 @@
                                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" Margin="0">
                                         <TextBlock Text="{l:T 'زیرنویس هوشمند', 'Smart subtitles'}" FontWeight="Bold" FontSize="13.5" Margin="0" VerticalAlignment="Center" />
                                         <c:HelpButton x:Name="Help116" Margin="6,0,0,0" Heading="{l:T 'زیرنویس هوشمند', 'Smart subtitles'}"
-                                                      Explanation="{l:T 'زبان مقصد را از تنظیمات انتخاب کنید. گوگل ترجمهٔ فوری ارائه می‌دهد و Gemini متن را بازبینی می‌کند. پردازش آنلاین است.', 'Choose the target language in Settings. Google translates instantly and Gemini can refine the text. Processing is online.'}" />
+                                                      Explanation="{l:T 'زبان مقصد را از تنظیمات انتخاب کنید. گوگل ترجمهٔ فوری ارائه می‌دهد و Gemini متن را بازبینی می‌کند. ترجمه آنلاین است و برای آن فقط متن زیرنویس فرستاده می‌شود.', 'Choose the target language in Settings. Google translates instantly and Gemini can refine the text. Translation is online; only the subtitle text is sent for it.'}" />
                                     </StackPanel>
                                     <TextBlock Text="{l:T 'ترجمهٔ خودکار زیرنویس', 'Auto-translate subtitles'}" Style="{StaticResource PanelHint}" TextWrapping="Wrap" />
                                 </StackPanel>
@@ -139,8 +139,6 @@
                             </RadioButton>
                         </WrapPanel>
                         <TextBlock x:Name="EngineHint" Style="{StaticResource PanelHint}" Margin="0,2,0,0" />
-                        <TextBlock Style="{StaticResource PanelHint}" Margin="0,4,0,0" Foreground="#B36EE7B7"
-                                   Text="{l:T 'بدون زیرنویس، گفتار برای ترجمه به سرویس آنلاین فرستاده می‌شود.', 'If subtitles are missing, speech is sent for online translation.'}" />
                         <Border x:Name="KeyWarning" Margin="0,10,0,0" Padding="10,8" CornerRadius="10" Background="#33FBBF24" Visibility="Collapsed">
                             <Grid>
                                 <TextBlock Text="{l:T 'برای Gemini کلید رایگان API لازم است.', 'Gemini needs a free API key.'}" Style="{StaticResource PanelHint}" Foreground="#FFFDE68A" VerticalAlignment="Center" Margin="0,0,90,0" />
@@ -156,6 +154,18 @@
                             <Run Text="{l:T 'منبع ترجمه:', 'Translation source:'}" />
                             <Run Text="{Binding PersianSource, Mode=OneWay}" Foreground="#CCFFFFFF" />
                         </TextBlock>
+                        <StackPanel Visibility="{Binding CanHear, Converter={StaticResource BoolToVis}}" Margin="0,12,0,0">
+                            <WrapPanel>
+                                <Button x:Name="FromSoundButton" Style="{StaticResource PillButton}" Margin="0,0,6,6" Click="OnFromSound" ToolTip="Shift+C">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="&#xE720;" FontFamily="{StaticResource IconFont}" Margin="0,1,6,0" VerticalAlignment="Center" />
+                                        <TextBlock Text="{l:T 'ساختن از روی صدا', 'Make from the sound'}" />
+                                    </StackPanel>
+                                </Button>
+                                <Button Style="{StaticResource PillButton}" Margin="0,0,0,6" Click="OnSpokenLanguage" Content="{l:T 'زبان گفتار…', 'Spoken language…'}" />
+                            </WrapPanel>
+                            <TextBlock Text="{Binding HearingHint, Mode=OneWay}" Style="{StaticResource PanelHint}" TextWrapping="Wrap" />
+                        </StackPanel>
                         <Button Style="{StaticResource PillButton}" HorizontalAlignment="Left" Margin="0,10,0,0" Click="OnSavePersian"
                                 Visibility="{Binding PersianOn, Converter={StaticResource BoolToVis}}" ToolTip="{l:T 'فایل ‎.fa.srt‎ کنار ویدیو، دفعهٔ بعد خودکار نمایش داده می‌شود', 'A subtitle file saved next to the video is shown automatically next time'}">
                             <StackPanel Orientation="Horizontal">
@@ -545,7 +555,7 @@
                         </StackPanel>
                         <WrapPanel x:Name="PictureDetailPanel" ToolTip="{l:T 'برای وضوح بیشتر از حالت ملایم شروع کنید.', 'Start with mild sharpening.'}" />
                         <Border Height="1" Background="#14FFFFFF" Margin="0,12,0,6" />
-                        <CheckBox Style="{StaticResource PanelSwitch}" Content="{l:T 'افزایش وضوح با RTX یا Intel VSR', 'RTX or Intel super resolution'}"
+                        <CheckBox Style="{StaticResource PanelSwitch}" Content="{l:T 'افزایش وضوح سخت‌افزاری (RTX / Intel VSR)', 'Hardware super resolution (RTX / Intel VSR)'}"
                                   IsChecked="{Binding AiUpscale}" IsEnabled="{Binding VsrSupported}" />
                         <TextBlock Style="{StaticResource PanelHint}" Text="{Binding AiUpscaleState}" Foreground="{DynamicResource Accent2}"
                                    Visibility="{Binding AiUpscaleState, Converter={StaticResource NullToVis}}" />

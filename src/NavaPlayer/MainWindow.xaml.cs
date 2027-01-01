@@ -94,6 +94,7 @@ public partial class MainWindow : Window
         Home.Initialize(this);
         _media = MediaSession.TryCreate(hwnd, Vm, Dispatcher);
 
+        Vm.SpeechPackNeeded += language => OpenSpeechPack(language);
         Vm.PropertyChanged += OnVmChanged;
         Vm.MediaStarted += () =>
         {
@@ -149,6 +150,9 @@ public partial class MainWindow : Window
                 "settings.json" => L.T("تنظیمات", "settings"),
                 "history.json" => L.T("تاریخچهٔ تماشا", "watch history"),
                 "playlist.json" => L.T("صف پخش", "play queue"),
+                "bookmarks.json" => L.T("نشانک‌ها", "bookmarks"),
+                "music-playlists.json" => L.T("پلی‌لیست‌های موسیقی", "music playlists"),
+                "media-servers.json" => L.T("سرورهای شبکه", "network servers"),
                 "media-progress.json" => L.T("پیشرفت تماشا", "watch progress"),
                 "media-catalog.json" => L.T("فهرست کتابخانه", "library index"),
                 "library-overrides.json" => L.T("اصلاح عنوان‌های کتابخانه", "library title fixes"),
@@ -286,11 +290,12 @@ public partial class MainWindow : Window
             double radiusDip = full ? 0 : PageInnerRadius();
             Player.SetCornerRadius(radiusDip);
             int radiusPx = (int)Math.Round(radiusDip * VisualTreeHelper.GetDpi(this).DpiScaleX);
-            _videoHost.Place(c.X, c.Y, c.W, c.H, video, radiusPx, allCorners: true);
+            if (_pip == null) _videoHost.Place(c.X, c.Y, c.W, c.H, video, radiusPx, allCorners: true);
         }
         else
         {
             _overlay.Place(0, 0, 0, 0, false);
+            if (_pip != null) return; // the picture is in the small window
             if (onTv && TryScreenRect(LiveTv!.PreviewArea, out var tv))
             {
                 // the TV page's preview: the channel plays beside the list
@@ -413,7 +418,7 @@ public partial class MainWindow : Window
 
     private void UpdateMiniPlayer()
     {
-        bool show = Vm.HasMedia && !_fullscreen && !_webFullscreen && (_page is "home" or "settings");
+        bool show = Vm.HasMedia && !_fullscreen && !_webFullscreen && _pip == null && (_page is "home" or "settings");
         MiniPlayer.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
     }
 
@@ -717,6 +722,7 @@ public partial class MainWindow : Window
     public void ToggleFullscreen()
     {
         if (_webFullscreen) return;
+        if (_pip != null) ExitPip(activateMain: true); // the whole screen needs the picture back here
         if (!_fullscreen)
         {
             if (_page != "player") ShowPage("player");
@@ -921,6 +927,25 @@ public partial class MainWindow : Window
         FlashWindowEx(ref fi);
     }
 
+    /// <summary>
+    /// Whether a file from the history or the library can be played now; says so when it cannot. A file on another
+    /// computer is asked for in the background, so the window keeps answering while Windows waits for it.
+    /// </summary>
+    public async Task<bool> FindFileAsync(string path)
+    {
+        var asked = FileProbe.ExistsAsync(path);
+        if (!asked.IsCompleted)
+        {
+            await Task.WhenAny(asked, Task.Delay(700));
+            if (!asked.IsCompleted) ShowToast(Glyphs.Server, L.T($"در انتظار پاسخ {Fa.Ltr(FileProbe.NetworkPlace(path)!)}…", $"Waiting for {FileProbe.NetworkPlace(path)} to answer…"));
+        }
+        if (await asked) return true;
+        ShowToast(Glyphs.Warning, FileProbe.IsAway(path)
+            ? L.T($"{Fa.Ltr(FileProbe.NetworkPlace(path)!)} پاسخ نمی‌دهد. کامپیوتر یا درایو شبکه را روشن کنید و دوباره امتحان کنید.", $"{FileProbe.NetworkPlace(path)} does not answer. Turn that computer or network drive on and try again.")
+            : L.T("فایل پیدا نشد (جابه‌جا یا حذف شده است).", "File not found (moved or deleted)."), true);
+        return false;
+    }
+
     public void ShowToast(string glyph, string text, bool error = false, double seconds = 0)
     {
         var border = new Border
@@ -1031,13 +1056,16 @@ public partial class MainWindow : Window
                 case Key.T: ToggleTopmost(); e.Handled = true; return;
                 case Key.OemComma: ShowPage("settings"); e.Handled = true; return;
                 case Key.K: OpenPalette(); e.Handled = true; return;
+                case Key.M: TogglePip(); e.Handled = true; return;
             }
         }
+        if (mods == (ModifierKeys.Control | ModifierKeys.Shift) && e.Key == Key.N) { OpenServers(); e.Handled = true; return; }
         if (mods == (ModifierKeys.Control | ModifierKeys.Shift) && e.Key == Key.O) { Player.OpenFolderDialog(); e.Handled = true; return; }
 
         // Typing in a text field or browsing YouTube: leave keys alone.
         if (Keyboard.FocusedElement is TextBox or PasswordBox or ComboBox) return;
         if (_page == "youtube") return;
+        if (_page == "tv" && mods == ModifierKeys.Control && e.Key == Key.R && (Vm.CanRecordLive || Vm.IsRecording)) { Vm.ToggleLiveRecording(); e.Handled = true; return; }
         if (_page != "player" && !(e.Key is Key.MediaPlayPause or Key.MediaNextTrack or Key.MediaPreviousTrack)) return;
         if (_page == "player" && e.Key == Key.F6 && mods == ModifierKeys.None && Vm.HasMedia)
         {
@@ -1121,6 +1149,32 @@ public partial class MainWindow : Window
         try { dlg.ShowDialog(); } finally { SubtitleDialog = null; }
     }
 
+    private SpeechPackWindow? _speechPack;
+
+    /// <summary>The window for subtitles from the sound: the spoken language and its pack.</summary>
+    public SpeechPackWindow OpenSpeechPack(string? language = null)
+    {
+        if (_speechPack != null) { _speechPack.Activate(); return _speechPack; }
+        if (_fullscreen) ToggleFullscreen();
+        _speechPack = new SpeechPackWindow(this, language);
+        _speechPack.Closed += (_, _) => _speechPack = null;
+        _speechPack.Show();
+        return _speechPack;
+    }
+
+    private MediaServerWindow? _servers;
+
+    /// <summary>The network servers' window; one that is already open comes forward.</summary>
+    public MediaServerWindow OpenServers()
+    {
+        if (_servers != null) { _servers.Activate(); return _servers; }
+        if (_fullscreen) ToggleFullscreen();
+        _servers = new MediaServerWindow(this);
+        _servers.Closed += (_, _) => _servers = null;
+        _servers.Show();
+        return _servers;
+    }
+
     internal DubSearchDialog? DubDialog { get; private set; }
 
     /// <summary>A Persian dub from the internet (or a link or file) for what plays, synced to it.</summary>
@@ -1176,6 +1230,7 @@ public partial class MainWindow : Window
     private void OnClosing(object? sender, CancelEventArgs e)
     {
         if (_fullscreen) ToggleFullscreen();
+        _pip?.Close(); // gives the video window back before mpv lets go of it
         var s = SettingsService.Current;
         var b = RestoreBounds;
         if (!b.IsEmpty && !IsTestMode)

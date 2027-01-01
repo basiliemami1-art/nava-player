@@ -18,17 +18,34 @@ public static class GoogleTranslator
     public static async Task<string[]> TranslateAsync(IReadOnlyList<string> texts, string sl, string tl, CancellationToken ct)
     {
         if (texts.Count == 0) return Array.Empty<string>();
+        if (TestAnswer is { } test) return await test(texts, ct);
         try
         {
             return await BatchAsync(texts, sl, tl, ct);
         }
         catch (OperationCanceledException) { throw; }
+        catch (HttpRequestException ex) when (ex.StatusCode == null) { throw; } // no connection: line by line would only fail once per line
         catch (Exception ex)
         {
             Log.Warn("google batch failed, falling back to single: " + ex.Message);
             return await SingleAllAsync(texts, sl, tl, ct);
         }
     }
+
+    /// <summary>For the automated checks: answers in place of the site.</summary>
+    internal static Func<IReadOnlyList<string>, CancellationToken, Task<string[]>>? TestAnswer;
+
+    /// <summary>
+    /// The site could not be reached or did not want to answer now (no internet, a filter page, too many requests):
+    /// the same lines will go through later. False for a reply that is about these lines.
+    /// </summary>
+    public static bool IsOutage(Exception ex) => ex switch
+    {
+        HttpRequestException { StatusCode: null } => true,
+        HttpRequestException { StatusCode: { } status } => (int)status is 403 or 407 or 408 or 429 or 451 or >= 500,
+        OperationCanceledException or TimeoutException or System.IO.IOException or JsonException => true, // the request's own time limit; a page of a filter instead of the reply
+        _ => false,
+    };
 
     private static async Task<string[]> BatchAsync(IReadOnlyList<string> texts, string sl, string tl, CancellationToken ct)
     {
@@ -39,7 +56,7 @@ public static class GoogleTranslator
             Content = new StringContent(body, Encoding.UTF8, "application/x-www-form-urlencoded"),
         };
         using var res = await Net.Client.SendAsync(req, ct);
-        if (!res.IsSuccessStatusCode) throw new HttpRequestException("Google Translate HTTP " + (int)res.StatusCode);
+        if (!res.IsSuccessStatusCode) throw new HttpRequestException("Google Translate HTTP " + (int)res.StatusCode, null, res.StatusCode);
         using var doc = JsonDocument.Parse(await res.Content.ReadAsStringAsync(ct));
         var root = doc.RootElement;
 
@@ -72,12 +89,19 @@ public static class GoogleTranslator
     {
         var outArr = new string[texts.Count];
         using var gate = new SemaphoreSlim(4);
-        await Task.WhenAll(texts.Select(async (t, i) =>
+        using var stop = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        Exception? failure = null;
+        try
         {
-            await gate.WaitAsync(ct);
-            try { outArr[i] = await SingleAsync(t, sl, tl, ct); }
-            finally { gate.Release(); }
-        }));
+            await Task.WhenAll(texts.Select(async (t, i) =>
+            {
+                await gate.WaitAsync(stop.Token);
+                try { outArr[i] = await SingleAsync(t, sl, tl, stop.Token); }
+                catch (Exception ex) when (!stop.IsCancellationRequested) { failure ??= ex; stop.Cancel(); throw; } // refused once: the rest would be too
+                finally { gate.Release(); }
+            }));
+        }
+        catch (Exception) when (failure != null && !ct.IsCancellationRequested) { System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw(failure); }
         return outArr;
     }
 
@@ -85,7 +109,7 @@ public static class GoogleTranslator
     {
         var url = $"{SingleUrl}&sl={Uri.EscapeDataString(sl)}&tl={Uri.EscapeDataString(tl)}&q={Uri.EscapeDataString(text)}";
         using var res = await Net.Client.GetAsync(url, ct);
-        if (!res.IsSuccessStatusCode) throw new HttpRequestException("Google Translate HTTP " + (int)res.StatusCode);
+        if (!res.IsSuccessStatusCode) throw new HttpRequestException("Google Translate HTTP " + (int)res.StatusCode, null, res.StatusCode);
         using var doc = JsonDocument.Parse(await res.Content.ReadAsStringAsync(ct));
         var root = doc.RootElement;
         if (root.ValueKind != JsonValueKind.Array || root[0].ValueKind != JsonValueKind.Array)

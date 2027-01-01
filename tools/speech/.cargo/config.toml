@@ -1,0 +1,3 @@
+[build]
+# no Visual C++ runtime needed on the viewer's PC
+rustflags = ["-C", "target-feature=+crt-static"]

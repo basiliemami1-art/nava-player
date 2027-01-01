@@ -42,6 +42,24 @@ public sealed class AppSettings
     public string ArtCnnBuilt { get; set; } = "";
     /// <summary>NVIDIA RTX / Intel Video Super Resolution for videos smaller than the screen.</summary>
     public bool AiUpscale { get; set; }
+    /// <summary>Floating Picture-in-Picture window position and size.</summary>
+    public double PipLeft { get; set; } = double.NaN;
+    public double PipTop { get; set; } = double.NaN;
+    public double PipWidth { get; set; } = 460;
+    public double PipHeight { get; set; } = 259;
+    /// <summary>Show the lyrics of a song beside its cover, and under each line its translation when there is one. Nothing is sent for these two.</summary>
+    public bool MusicLyricsOn { get; set; } = true;
+    public bool MusicLyricsBilingual { get; set; } = true;
+    /// <summary>Ask lrclib.net for lyrics that are not on this PC: sends the song's title and artist. Off until the user turns it on.</summary>
+    public bool OnlineLyrics { get; set; }
+    /// <summary>Who writes subtitles from the sound: "auto" (a service on the internet when the viewer has a key for one, else this computer), "local" or "online".</summary>
+    public string SpeechEngine { get; set; } = "auto";
+    /// <summary>Translate lyrics with the translators of the smart subtitles: sends the lyrics. Off until the user turns it on.</summary>
+    public bool TranslateLyrics { get; set; }
+    /// <summary>The network server (its account's id) that was open last.</summary>
+    public string? LastMediaServer { get; set; }
+    /// <summary>Pause PC automatically when phone starts Handoff playback.</summary>
+    public bool HandoffAutoPausePc { get; set; } = true;
     /// <summary>Filmed (non-cartoon) video smaller than the screen is enlarged by small neural networks
     /// (FSRCNNX / RAVU) with edge-aware colour (KrigBilateral) on any graphics card, when VSR is not doing it.</summary>
     public bool LiveUpscale { get; set; } = true;
@@ -181,13 +199,15 @@ public sealed class AppSettings
     /// <summary>The newest stable Gemini Flash and the Gemma models Google's list offered this key, and when it was asked (UTC).</summary>
     public string GeminiModelFound { get; set; } = "";
     public string GemmaModelsFound { get; set; } = "";
-    /// <summary>The newest Hydrogen Google lists (empty: the built-in name).</summary>
-    public string HydrogenModelFound { get; set; } = "";
+    /// <summary>The newest Helium (or Hydrogen) Google lists (empty: the built-in name).</summary>
+    public string HeliumModelFound { get; set; } = "";
     public DateTime GeminiModelsChecked { get; set; }
     /// <summary>
-    /// Gemini Hydrogen (same key, a free quota of its own whose size Google does not publish):
-    /// off | assist (the video's glossary, lines the first engine left out, the last stand-in) | main (every line first).
+    /// Gemini Helium (same key, a free quota of its own whose size Google does not publish):
+    /// main (every line first) | assist (the video's glossary, lines the first engine left out, the last stand-in) | off.
     /// </summary>
+    public string HeliumMode { get; set; } = "";
+    /// <summary>The same choice for Gemini Hydrogen, up to 2.5.2: only its "off" is taken over.</summary>
     public string HydrogenMode { get; set; } = "assist";
     public string TranslationStyle { get; set; } = "auto";
     public string CustomGlossary { get; set; } = ""; // legacy single-language glossary
@@ -247,6 +267,10 @@ public sealed class AppSettings
     /// <summary>system | none | custom</summary>
     public string ProxyMode { get; set; } = "system";
     public string ProxyUrl { get; set; } = "";
+    /// <summary>Iranian sites (.ir, Aparat, Telewebion…) are opened without the proxy; addresses of the home network always are.</summary>
+    public bool BypassDomesticProxy { get; set; } = true;
+    /// <summary>Collapse episodes of the same TV series into one grouped entry in the library views.</summary>
+    public bool GroupSeriesInLibrary { get; set; } = true;
     public bool AutoUpdateYtDlp { get; set; } = true;
     public DateTime LastYtDlpUpdate { get; set; }
     public List<string> RecentUrls { get; set; } = new();
@@ -342,7 +366,7 @@ public static class SettingsService
         if (Current.Equalizer is not { Length: 10 }) Current.Equalizer = new double[10];
         if (Current.TranslateEngine is not ("instant" or "gemini" or "google")) Current.TranslateEngine = "instant";
         if (Current.GeminiThinking is not ("low" or "medium")) Current.GeminiThinking = "low";
-        if (Current.HydrogenMode is not ("off" or "assist" or "main")) Current.HydrogenMode = "assist";
+        Current.HeliumMode = HeliumChoice(Current.HeliumMode, Current.HydrogenMode);
         if (!Current.PictureQualityMigrated)
         {
             // the old "high-quality scaling" switch: on stays high; off becomes automatic (high on mains power)
@@ -377,6 +401,10 @@ public static class SettingsService
     }
 
     /// <summary>Saves shortly after the last change so sliders don't hammer the disk.</summary>
+    /// <summary>A choice made for Helium stands; before there was one, Helium leads unless Hydrogen had been switched off.</summary>
+    internal static string HeliumChoice(string? helium, string? hydrogen) =>
+        helium is "off" or "assist" or "main" ? helium : hydrogen == "off" ? "off" : "main";
+
     public static void Save(bool notify = true)
     {
         _saveTimer?.Dispose();

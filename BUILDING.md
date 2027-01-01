@@ -14,6 +14,7 @@ Or by hand:
 1. **Native files** — not kept in git; put them in `native\`:
    - `libmpv-2.dll` from an mpv development build, e.g. [shinchiro/mpv-winbuild-cmake](https://github.com/shinchiro/mpv-winbuild-cmake/releases) (`mpv-dev-x86_64-*.7z`).
    - `d3dcompiler_47.dll` — copy it from `C:\Windows\System32`.
+   - `tinyasr_native.dll` (optional) writes down speech for *Subtitles from the sound*. With [Rust](https://rustup.rs) 1.85 or newer, run `cargo build --release --locked` in `tools\speech` and copy it from `tools\speech\target\release`. Without it Nava works, but cannot listen on your PC.
 2. **Tools** (optional, bundled with releases) — put them in `tools\`:
    - `yt-dlp.exe` from [yt-dlp releases](https://github.com/yt-dlp/yt-dlp/releases); Nava keeps it updated by itself.
    - `qjs.exe` from [QuickJS-NG releases](https://github.com/quickjs-ng/quickjs/releases) (JavaScript runtime that yt-dlp uses for YouTube).
@@ -50,6 +51,8 @@ dotnet run --project tests/NavaPlayer.Checks/NavaPlayer.Checks.csproj -c Release
 ```
 
 Set `NAVA_LANG=fa` to run them with the Persian interface (and `NAVA_TEST_AO=null` on a PC without a sound card, `NAVA_TEST_NO_GPU=1` without a graphics card). GitHub Actions runs them in both languages on every push (`.github/workflows/checks.yml`).
+
+The check of subtitles from the sound needs a language pack and is skipped without one. Put `en-fa.tzf`, `tinylid.bin` and `silero_vad.onnx` (unpacked, from [TelegramMessenger/TinyASR](https://huggingface.co/TelegramMessenger/TinyASR)) in a folder and name it in `NAVA_TEST_SPEECH_DIR`. `NAVA_TOOLS_ONLY` runs only some parts: any of `songs clips film servers recording speech captions`, or `none` for everything else.
 
 ### Release build
 

@@ -24,6 +24,16 @@ public static class Glyphs
     public static readonly string Speaker = G(0xE767);
     public static readonly string History = G(0xE81C);
     public static readonly string Quality = G(0xE714);
+    public static readonly string SmallWindow = G(0xEE47);
+    public static readonly string BigWindow = G(0xEE49);
+    public static readonly string Bookmark = G(0xE735);
+    public static readonly string Bin = G(0xE74D);
+    public static readonly string Scissors = G(0xE8C6);
+    public static readonly string Record = G(0xE7C8);
+    public static readonly string Server = G(0xE968);
+    public static readonly string Lyrics = G(0xE90B);
+    public static readonly string Search = G(0xE721);
+    public static readonly string Folder = G(0xE838);
     private static string G(int codePoint) => ((char)codePoint).ToString();
     public static string Code(int codePoint) => G(codePoint);
 

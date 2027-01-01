@@ -216,14 +216,19 @@ public sealed partial class PlayerViewModel
         SettingsService.Current.IptvBufferMode = Math.Clamp(mode, 0, 2);
         SettingsService.Save(false);
         if (!IsChannelMode) return;
-        foreach (var (key, value) in TvCacheOptions()) Mpv.SetString("file-local-options/" + key, value);
+        ApplyTvCache();
         _tvRate = new();
     }
 
-    private static IEnumerable<(string, string)> TvCacheOptions()
+    private void ApplyTvCache()
+    {
+        foreach (var (key, value) in TvCacheOptions()) Mpv.SetString("file-local-options/" + key, value);
+    }
+
+    private IEnumerable<(string, string)> TvCacheOptions()
     {
         int seconds = new[] { 3, 8, 20 }[Math.Clamp(SettingsService.Current.IptvBufferMode, 0, 2)];
-        var duration = seconds.ToString(CultureInfo.InvariantCulture);
+        var duration = (Hearing ? 30 : seconds).ToString(CultureInfo.InvariantCulture); // subtitles from the sound keep the channel some seconds back
         yield return ("cache-secs", duration);
         yield return ("demuxer-readahead-secs", duration);
         yield return ("cache-pause-wait", seconds > 10 ? "3" : seconds < 5 ? "0.4" : "1");

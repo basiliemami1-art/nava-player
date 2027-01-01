@@ -72,6 +72,13 @@ public sealed partial class PlayerViewModel
     private void OpenPathsCore(IEnumerable<string> paths, bool append = false)
     {
         var list = paths.ToList();
+        var lrcs = list.Where(p => Path.GetExtension(p).Equals(".lrc", StringComparison.OrdinalIgnoreCase) && File.Exists(p)).ToList();
+        if (lrcs.Count > 0 && list.Count == lrcs.Count)
+        {
+            if (HasMedia && IsAudioOnly) _ = ImportLyricsFileAsync(Path.GetFullPath(lrcs[0]));
+            else foreach (var path in lrcs) AddSubtitleFile(Path.GetFullPath(path));
+            return;
+        }
         var subs = list.Where(p => SubtitleExtensions.Contains(Path.GetExtension(p)) && File.Exists(p))
             .Select(Path.GetFullPath).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         if (subs.Count > 0 && list.All(p => SubtitleExtensions.Contains(Path.GetExtension(p))))
@@ -305,6 +312,7 @@ public sealed partial class PlayerViewModel
         var cts = _resolveCts = new CancellationTokenSource();
         CancelReconnect();
 
+        OnOpeningWhileRecording(item);
         if (HasMedia)
         {
             SaveProgress();
@@ -348,6 +356,12 @@ public sealed partial class PlayerViewModel
         }
 
         _pendingStart = startAt;
+        if (item.Kind == MediaKind.Url && item.Channel == null && item.Resolved == null)
+        {
+            try { await MediaServerService.PrepareAsync(item, cts.Token); }
+            catch (OperationCanceledException) { return; }
+            if (cts.IsCancellationRequested || cts != _resolveCts) return;
+        }
         var opts = new List<(string, string)>();
         if (TemporalClean && item.Kind == MediaKind.File && SettingsService.Current.HwDec != "no")
             opts.Add(("hwdec", "auto-copy"));
@@ -374,9 +388,14 @@ public sealed partial class PlayerViewModel
             if (!string.IsNullOrEmpty(ch.UserAgent)) opts.Add(("user-agent", ch.UserAgent));
             if (!string.IsNullOrEmpty(ch.Referer)) opts.Add(("referrer", ch.Referer));
         }
+        if (item.Headers is { Count: > 0 } customHeaders)
+        {
+            if (item.RedirectedUrl == null && MpvHeaders.List(customHeaders) is { Length: > 0 } fields) opts.Add(("http-header-fields", fields));
+            if (!string.IsNullOrWhiteSpace(item.Title)) opts.Add(("force-media-title", item.Title));
+        }
 
-        string target = item.Source;
-        if (item.Kind != MediaKind.File && (item.Channel == null || item.Resolved != null || item.Kind == MediaKind.YouTube) && !LooksDirect(item.Source))
+        string target = item.RedirectedUrl ?? item.Source;
+        if (item.Kind != MediaKind.File && !item.DirectStream && (item.Channel == null || item.Resolved != null || item.Kind == MediaKind.YouTube) && !LooksDirect(item.Source))
         {
             // A download page the open-link dialog already read: straight to its links.
             if (item.Resolved == null && PageLinkFinder.Cached(item.Source) is { Links.Count: > 0 } known)
@@ -497,6 +516,13 @@ public sealed partial class PlayerViewModel
             opts.Add(("http-proxy", ""));
         }
         if (cts.IsCancellationRequested || cts != _resolveCts) return;
+        // each address its own way: a server at home or a domestic site goes past the proxy
+        if (item.Kind != MediaKind.File && !opts.Any(o => o.Item1 == "http-proxy"))
+        {
+            var address = target;
+            opts.Add(("http-proxy", await Task.Run(() => Net.MpvHttpProxyFor(address)) ?? "")); // Windows may have to ask a proxy script
+            if (cts.IsCancellationRequested || cts != _resolveCts) return;
+        }
         var optString = string.Join(",", opts.Select(o => o.Item1 + "=" + Escape(o.Item2)));
         _loadRequestedAt = Environment.TickCount64;
         Log.Info($"loadfile {item.Kind}");
@@ -530,6 +556,7 @@ public sealed partial class PlayerViewModel
         _historyEntry = null;
         _sponsorCts?.Cancel();
         SkipSegments.Clear();
+        Bookmarks.Clear();
     }
 
     [RelayCommand]

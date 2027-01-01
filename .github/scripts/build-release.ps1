@@ -25,7 +25,7 @@ $issVersion = [regex]::Match((Get-Content $iss -Raw), '#define AppVersion "([^"]
 if ($projectVersion -ne $Version -or $issVersion -ne $Version) {
     throw "Version mismatch: requested $Version, NavaPlayer.csproj has $projectVersion, NavaPlayer.iss has $issVersion."
 }
-foreach ($required in "native\libmpv-2.dll", "native\d3dcompiler_47.dll", "tools\yt-dlp.exe", "tools\qjs.exe") {
+foreach ($required in "native\libmpv-2.dll", "native\d3dcompiler_47.dll", "native\tinyasr_native.dll", "tools\yt-dlp.exe", "tools\qjs.exe") {
     if (-not (Test-Path (Join-Path $Root $required))) { throw "Missing $required (run .github/scripts/fetch-deps.ps1 -Tools)." }
 }
 

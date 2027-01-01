@@ -178,9 +178,8 @@ internal sealed class ContinuousHls
         if (address.Scheme is not ("http" or "https") || address.UserInfo.Length != 0 ||
             !address.AbsolutePath.EndsWith(".m3u8", StringComparison.OrdinalIgnoreCase)) return null;
         var handler = new SocketsHttpHandler { AllowAutoRedirect = false, UseCookies = false,
-            AutomaticDecompression = DecompressionMethods.All, UseProxy = SettingsService.Current.ProxyMode != "none",
+            AutomaticDecompression = DecompressionMethods.All, UseProxy = true, Proxy = Net.DynamicProxy,
             MaxResponseDrainSize = 64 * 1024 }; // a transfer that was given up must not go on in the background
-        if (SettingsService.Current.ProxyMode == "custom" && Net.ProxyUrl is { } proxy) handler.Proxy = new WebProxy(proxy);
         var http = new HttpClient(handler);
         http.DefaultRequestHeaders.UserAgent.ParseAdd(Net.ChromeUserAgent);
         try

@@ -62,6 +62,18 @@ public partial class App : Application
         TaskScheduler.UnobservedTaskException += (_, a) => { Log.Error("unobserved task", a.Exception); a.SetObserved(); };
 
         Log.Info($"Nava Player starting, argument count: {e.Args.Length}");
+        try { if (!Open()) Shutdown(1); }
+        catch (Exception ex)
+        {
+            Log.Error("start failed", ex);
+            Views.StartProblemWindow.Tell(ex);
+            Shutdown(1);
+        }
+    }
+
+    /// <summary>Settings, look and the main window. False: Nava cannot run here, and the viewer has been told why.</summary>
+    private bool Open()
+    {
         SettingsService.Load();
         ApplyLanguage();
         CacheManager.Start();
@@ -72,6 +84,7 @@ public partial class App : Application
         try { File.Delete(Path.Combine(AppPaths.DataDir, "extension", "nava-settings.json")); }
         catch (Exception ex) { Log.Warn("Legacy extension cleanup failed: " + ex.GetType().Name); }
         ThemeService.Apply(SettingsService.Current.Skin, SettingsService.Current.Translucent);
+        if (!Views.StartProblemWindow.EngineReady()) return false;
         YtDlpService.EnsureInstalled();
 
         Library.LibraryService.Initialize();
@@ -88,6 +101,7 @@ public partial class App : Application
             await Task.Delay(8000);
             await YtDlpService.UpdateAsync();
         });
+        return true;
     }
 
     /// <summary>
@@ -135,7 +149,7 @@ public partial class App : Application
     {
         Log.Error("UI exception", e.Exception);
         e.Handled = true;
-        if (MainWindow is MainWindow mw) mw.ShowToast("", L.T("خطای غیرمنتظره: ", "Unexpected error: ") + e.Exception.Message);
+        if (MainWindow is MainWindow { IsLoaded: true } mw) mw.ShowToast("", L.T("خطای غیرمنتظره: ", "Unexpected error: ") + e.Exception.Message);
     }
 
     /// <summary>"Clear YouTube data" is applied at the next start, before WebView2 opens its profile.</summary>

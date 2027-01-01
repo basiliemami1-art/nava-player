@@ -5,13 +5,13 @@
     "files": {
       "setup": {
         "name": "NavaPlayer-Setup-2.5.2.exe",
-        "size": 111038925,
-        "sha": "e14140ce987a32b2666e7a596bb389e003ce0617322bfa2627b7b16d66f8fe04"
+        "size": 111099015,
+        "sha": "a151a0b21169617854a2b3b7e04d47f9e81b969c3242c55827bfe5c0af290c83"
       },
       "zip": {
         "name": "NavaPlayer-Portable-2.5.2.zip",
-        "size": 146362805,
-        "sha": "618e9dbd8e1649537f91737276fc4c6df4164c264d148b4394f60da6298e344d"
+        "size": 150282218,
+        "sha": "02d25465b39266cc1f0ea07122e583229a3c6e539b98b9415bc6a3c17e1d8a19"
       }
     }
   },

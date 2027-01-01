@@ -199,7 +199,7 @@ public static class HistoryService
         {
             // Same film, new link (or now downloaded): continue that entry. A downloaded copy stays the
             // entry's source when the film is streamed again — the file does not expire.
-            bool keepLocalFile = same.Kind == "file" && kind != "file" && File.Exists(same.Source);
+            bool keepLocalFile = same.Kind == "file" && kind != "file" && (FileProbe.NetworkPlace(same.Source) != null || File.Exists(same.Source));
             if (!keepLocalFile)
             {
                 same.Key = key;

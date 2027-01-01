@@ -1,4 +1,5 @@
 using System.IO;
+using System.Net.Http;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -45,7 +46,7 @@ public sealed partial class TranslationSession
 
     private async Task GoogleLoop(bool draftOnly, CancellationToken ct)
     {
-        int failures = 0;
+        int failures = 0, outage = 0;
         while (!ct.IsCancellationRequested)
         {
             var batch = _live
@@ -67,36 +68,88 @@ public sealed partial class TranslationSession
                 var sent = batch.Select(u => u.Source).ToList();
                 var tr = await GoogleTranslator.TranslateAsync(sent.Select(s => s.Replace('\n', ' ')).ToList(), _sourceLang, Target.Code, ct);
                 ct.ThrowIfCancellationRequested();
-                lock (_gate)
-                {
-                    for (int i = 0; i < batch.Count; i++)
-                    {
-                        if (batch[i].Source != sent[i]) continue; // the live line changed meanwhile: translated again
-                        batch[i].GoogleTried = true;
-                        if (batch[i].Fa != null && !batch[i].Draft && !batch[i].Stale) continue; // Gemini got there first
-                        batch[i].Fa = TargetLanguage.Normalize(tr[i], Target);
-                        batch[i].Engine = "google";
-                        batch[i].Draft = _useGemini && !_geminiStopped;
-                        batch[i].Stale = false;
-                    }
-                }
-                failures = 0;
+                TakeGoogle(batch, sent, tr);
+                failures = outage = 0;
+                _out = false;
                 QueueSave();
                 ReportProgress();
             }
-            catch (OperationCanceledException) { return; }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested) { return; }
+            catch (Exception ex) when (GoogleTranslator.IsOutage(ex))
+            {
+                // nothing is wrong with the lines: they wait until the site can be reached again
+                if (outage == 0) Log.Warn("google translate not reachable: " + ex.Message);
+                if (++outage >= 2 && (!_useGemini || _geminiStopped)) ReportOutage(); // with Gemini at work, its own loop knows whether the connection is gone
+                try { await Net.WaitToRetryAsync(outage - 1, ct); } catch (OperationCanceledException) { return; }
+            }
             catch (Exception ex)
             {
                 Log.Warn("google translate failed: " + ex.Message);
-                if (++failures >= 3)
+                try
                 {
-                    foreach (var u in batch) u.GoogleTried = true;
-                    if (_mode == "google") SetStatus(L.T("ترجمهٔ گوگل ممکن نشد (اینترنت یا فیلترشکن را بررسی کنید)", "Google translation failed (check the internet or your VPN)"), Progress, true);
+                    if (++failures < 3) { await Task.Delay(TimeSpan.FromSeconds(1.5 * failures * Net.TestPace), ct); continue; }
+                    // one line spoils the whole request: each on its own, so that only that one stays untranslated
                     failures = 0;
+                    await GoogleOneByOne(batch, ct);
                 }
-                await Task.Delay(1500 * failures, ct);
+                catch (OperationCanceledException) when (ct.IsCancellationRequested) { return; }
+                catch (Exception again) { Log.Warn("google translate stopped: " + again.Message); } // the connection went meanwhile: the loop waits for it
             }
         }
+    }
+
+    private void TakeGoogle(List<TranslationUnit> batch, List<string> sent, string[] tr)
+    {
+        lock (_gate)
+        {
+            for (int i = 0; i < batch.Count; i++)
+            {
+                if (batch[i].Source != sent[i]) continue; // the live line changed meanwhile: translated again
+                batch[i].GoogleTried = true;
+                if (batch[i].Fa != null && !batch[i].Draft && !batch[i].Stale) continue; // Gemini got there first
+                batch[i].Fa = TargetLanguage.Normalize(tr[i], Target);
+                batch[i].Engine = "google";
+                batch[i].Draft = _useGemini && !_geminiStopped;
+                batch[i].Stale = false;
+            }
+        }
+    }
+
+    private async Task GoogleOneByOne(List<TranslationUnit> batch, CancellationToken ct)
+    {
+        foreach (var u in batch)
+        {
+            if (u.GoogleTried) continue;
+            string source = u.Source;
+            try { TakeGoogle([u], [source], await GoogleTranslator.TranslateAsync([source.Replace('\n', ' ')], _sourceLang, Target.Code, ct)); }
+            catch (Exception ex) when (!GoogleTranslator.IsOutage(ex)) { u.GoogleTried = true; }
+        }
+        QueueSave();
+        ReportProgress();
+    }
+
+    /// <summary>Nothing can be translated until the connection is back; the message about it stays until then.</summary>
+    private volatile bool _out;
+
+    private void ReportOutage()
+    {
+        _out = true;
+        SetStatus(L.T("ترجمه‌گر در دسترس نیست (اینترنت یا فیلترشکن را بررسی کنید). بقیهٔ ترجمه بعد از وصل شدن خودکار ادامه پیدا می‌کند.",
+            "The translator can't be reached (check the internet or your VPN). The rest continues by itself once the connection is back."), Progress, true);
+    }
+
+    /// <summary>
+    /// Gemini could not be reached: is it only Gemini, or the whole connection? Asked with one of the lines that
+    /// would go to Google next anyway.
+    /// </summary>
+    private async Task<bool> GoogleOutToo(TranslationUnit line, CancellationToken ct)
+    {
+        try
+        {
+            await GoogleTranslator.TranslateAsync([line.Source.Replace('\n', ' ')], _sourceLang, Target.Code, ct);
+            return false;
+        }
+        catch (Exception ex) when (!ct.IsCancellationRequested) { return GoogleTranslator.IsOutage(ex); }
     }
 
     private async Task GeminiLoop(CancellationToken ct)
@@ -105,7 +158,7 @@ public sealed partial class TranslationSession
             _glossaryTask = Task.Run(() => BuildGlossary(ct), ct);
 
         bool first = true;
-        int consecutiveFailures = 0;
+        int consecutiveFailures = 0, outage = 0;
         while (!ct.IsCancellationRequested)
         {
             if (!first && _glossaryTask != null && !_glossaryTask.IsCompleted)
@@ -138,11 +191,12 @@ public sealed partial class TranslationSession
                         if (tr[i] != null) { batch[i].Fa = tr[i]; batch[i].Draft = false; batch[i].Engine = "gemini"; }
                     }
                 }
-                consecutiveFailures = 0;
+                consecutiveFailures = outage = 0;
+                _out = false;
                 QueueSave();
                 ReportProgress();
             }
-            catch (OperationCanceledException) { return; }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested) { return; }
             catch (GeminiException ex) when (ex.Fatal)
             {
                 Log.Warn("gemini stopped: " + ex.Message);
@@ -152,6 +206,20 @@ public sealed partial class TranslationSession
             catch (Exception ex)
             {
                 Log.Warn("gemini batch failed: " + ex.Message);
+                if (ex is GeminiException { Kind: GeminiErrorKind.Network } or HttpRequestException or OperationCanceledException)
+                {
+                    // the whole connection is down: wait for it, rather than give Gemini up for the rest of the film
+                    try
+                    {
+                        if (await GoogleOutToo(batch[0], ct))
+                        {
+                            ReportOutage();
+                            await Net.WaitToRetryAsync(outage++, ct);
+                            continue;
+                        }
+                    }
+                    catch (OperationCanceledException) { return; }
+                }
                 foreach (var u in batch) u.GeminiAttempts++;
                 if (++consecutiveFailures >= 3)
                 {
@@ -274,6 +342,7 @@ public sealed partial class TranslationSession
     private void StopGemini(string reason, CancellationToken ct)
     {
         _geminiStopped = true;
+        _out = false;
         lock (_gate) foreach (var u in _units) if (u.Draft) u.Draft = false;
         if (GeminiTranslator.TextBlocked) ReportProgress(); // used-up quota: Google carries on, nothing is wrong
         else SetStatus(reason + L.T(" — ادامه با ترجمهٔ گوگل", " — continuing with Google translation"), Progress, true);
@@ -312,8 +381,20 @@ public sealed partial class TranslationSession
     private void Finish()
     {
         bool done;
-        lock (_gate) done = _units.All(u => u.Fa != null && !u.Draft);
-        if (!done) { ReportProgress(); return; }
+        int left;
+        lock (_gate)
+        {
+            done = _units.All(u => u.Fa != null && !u.Draft);
+            left = _units.Count(u => u.Fa == null);
+        }
+        if (!done)
+        {
+            ReportProgress();
+            // nothing is under way any more: "97 %" would look as if it were still working
+            if (left > 0 && (_geminiStopped || !_useGemini))
+                SetStatus(L.T($"ترجمه آماده است، جز {Fa.Num(left)} سطر که مترجم نپذیرفت", left == 1 ? "The translation is ready, except for 1 line the translator refused" : $"The translation is ready, except for {left} lines the translator refused"), Progress, false);
+            return;
+        }
         IsComplete = true;
         bool anyGoogle;
         lock (_gate) anyGoogle = _units.Any(u => u.Engine == "google");
@@ -329,6 +410,7 @@ public sealed partial class TranslationSession
 
     private void ReportProgress(string? label = null)
     {
+        if (_out) return;
         if (_live)
         {
             bool quotaOut = _useGemini && _geminiStopped && GeminiTranslator.TextBlocked;
@@ -341,6 +423,15 @@ public sealed partial class TranslationSession
                 return;
             }
             string engine = _useGemini && !_geminiStopped ? GeminiTranslator.LastEngine : L.T("گوگل", "Google");
+            if (Hears)
+            {
+                string spoken = Speech.SpeechPacks.NameOf(_heardLanguage), count = Fa.Digits(lines.ToString());
+                SetStatus(_heardLanguage == null ? L.T("در حال گوش دادن برای شناختن زبان گفتار…", "Listening, to find out which language is spoken…")
+                    : TargetLanguage.Matches(_heardLanguage) ? L.T($"زیرنویس از روی صدا ({spoken})، {count} جمله", $"Subtitles from the sound ({spoken}) · {count} sentences")
+                    : L.T($"زیرنویس از روی صدا ({spoken})، ترجمه با {engine}، {count} جمله", $"Subtitles from the sound ({spoken}) · translated with {engine} · {count} sentences")
+                      + (quotaOut ? " — " + GeminiTranslator.QuotaNote : ""), 1, false);
+                return;
+            }
             string live = lines == 0
                 ? L.T($"ترجمهٔ زندهٔ زیرنویس با {engine} — منتظر نخستین جمله…", $"Live caption translation with {engine} — waiting for the first sentence…")
                 : L.T($"ترجمهٔ زندهٔ زیرنویس با {engine}، {Fa.Digits(lines.ToString())} جمله", $"Live caption translation with {engine} · {Fa.Digits(lines.ToString())} sentences");

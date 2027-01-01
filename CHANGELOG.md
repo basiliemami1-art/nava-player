@@ -1,5 +1,25 @@
 # Changelog
 
+## 2.6.0
+
+- **Gemini Helium translates your subtitles.** With your own free Gemini key, Google's newest free model now writes every line. When its daily allowance is used up, or it is busy, Gemini 3.8 Flash goes on with the next lines, and Helium returns when the allowance is renewed. The YouTube page does the same. In *Settings → Smart subtitles* it can also help only with difficult lines, or stay off. If you had switched the earlier model off, it stays off.
+- **Subtitles from the sound** for films, clips and live channels that have none: press `Shift+C`. Nava listens on your PC, writes down what is said and translates it into your language. A language pack (about 36 MB) is downloaded once. The sound stays on your PC. Only if you have entered a Groq or Gemini key can the sound of films go to that service; *This computer* in the settings keeps it here too. Live channels are always heard on your PC.
+- **Small window**, **bookmarks**, **saving a part of a film** and **lyrics** that follow the song. Lyrics are looked up online only after you allow it.
+- **Your own media server**: films from WebDAV and Jellyfin.
+- **Recording of live TV** goes on after a lost connection and warns you before the disk is full.
+- **Translation goes on by itself** after the internet was gone; lines that were missed are translated first.
+- **Nava opens at once** also when a network drive of your library is switched off, and says what to do when its playback engine is missing.
+- In Persian, long Latin names in the song table and file names in messages are no longer cut or shown out of order.
+- **Privacy policy.** What stays on your device, what each feature sends and to whom: [one page](https://basiliemami1-art.github.io/nava-player/privacy/) for Windows, Android and the website.
+- **Builds.** WebView2 1.0.4443.33.
+
+## Android 1.2.1
+
+- **Gemini Helium translates your subtitles** when you use your own free Gemini key. When its daily allowance is used up, or it is busy, Gemini 3.8 Flash goes on with the next lines.
+- A key that Google refuses is reported at once, without trying the second model.
+- Kotlin serialization 1.13.0.
+- Installs over 1.2.0 and 1.1.0; history, settings and lists stay.
+
 ## 2.5.2
 
 - **Films start without gaps in the sound.** While a film opened, the sound could run dry several times in its first seconds. Nava now keeps a full second ready, and goes back to a fifth of a second while you move an equalizer or sound setting, so you hear the change at once.

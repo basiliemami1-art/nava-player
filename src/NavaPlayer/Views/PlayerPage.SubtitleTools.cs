@@ -106,7 +106,7 @@ public partial class PlayerPage
         if (!video)
         {
             File.WriteAllText(dlg.FileName, built.Value.Text, new UTF8Encoding(true));
-            _vm.ShowMessage("", L.T($"{Fa.Num(built.Value.Count)} خط دوزبانه ذخیره شد: {Path.GetFileName(dlg.FileName)}", $"{Fa.Num(built.Value.Count)} bilingual lines saved: {Path.GetFileName(dlg.FileName)}"));
+            _vm.ShowMessage("", L.T($"{Fa.Num(built.Value.Count)} خط دوزبانه ذخیره شد: {Fa.Ltr(Path.GetFileName(dlg.FileName))}", $"{Fa.Num(built.Value.Count)} bilingual lines saved: {Path.GetFileName(dlg.FileName)}"));
             return;
         }
         if (burn == null) return;

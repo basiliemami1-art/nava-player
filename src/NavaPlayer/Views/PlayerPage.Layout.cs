@@ -25,6 +25,7 @@ public partial class PlayerPage
         TechnicalLine.Visibility = Visible(!simple && width >= 1040);
         TechnicalLine.MaxWidth = Math.Max(160, width - 680);
         StopButton.Visibility = Visible(!simple);
+        PipButton.Visibility = Visible(width >= 560 && !s.FocusPlayer);
         SleepButton.Visibility = PersianToggle.Visibility = AiDubToggle.Visibility = AssistantButton.Visibility = Visible(!simple);
         QueueAction.Visibility = AudioAction.Visibility = Visible(!simple);
         ShuffleButton.Visibility = RepeatButton.Visibility = Visible(!simple && !_vm.IsChannelMode);
@@ -68,6 +69,8 @@ public partial class PlayerPage
         }
         if (!SpeedButton.IsVisible)
             Option(menu, L.T("سرعت پخش", "Speed"), () => Dispatcher.BeginInvoke(() => OnSpeedButton(sender,e)));
+        AddMediaTools(menu);
+        if (_vm.HasMedia) menu.Items.Add(new Separator());
         Option(menu, L.T("اطلاعات و عملکرد", "Info and performance"), () => OpenDrawer("info"));
         Option(menu, L.T("کنترل‌های ساده", "Minimal controls"), () => Set(() => s.MinimalControls = !s.MinimalControls), s.MinimalControls);
         Option(menu, L.T("تمرکز روی فیلم", "Focus mode"), () => Set(() => s.FocusPlayer = !s.FocusPlayer), s.FocusPlayer);

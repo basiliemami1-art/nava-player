@@ -5,7 +5,7 @@
 <h1 dir="ltr">Nava Player — 好きな言語で映画を楽しむ</h1>
 <p dir="ltr">再生しながら字幕を 20 言語のいずれかに翻訳できます。訳文の読み上げや古い映画の画質補正にも対応しています。</p>
 
-<p align="center"><strong><a href="https://github.com/basiliemami1-art/nava-player/releases/download/v2.5.2/NavaPlayer-Setup-2.5.2.exe">Windows 用インストーラー (.exe)</a> · <a href="https://github.com/basiliemami1-art/nava-player/releases/download/v2.5.2/NavaPlayer-Portable-2.5.2.zip">ポータブル版 (.zip)</a> · <a href="https://github.com/basiliemami1-art/nava-player/releases/download/android-v1.2.0/Nava-Android-1.2.0-arm64-v8a.apk">Android 版 (.apk)</a></strong><br>Windows 10 (1809+) / 11 · x64 · <a href="../ANDROID.md">Android 8+ (詳細（英語）)</a> · GPL-3.0<br><sub>32 ビットの旧機種: <a href="https://github.com/basiliemami1-art/nava-player/releases/download/android-v1.2.0/Nava-Android-1.2.0-armeabi-v7a.apk">ARMv7</a> · エミュレーター: <a href="https://github.com/basiliemami1-art/nava-player/releases/download/android-v1.2.0/Nava-Android-1.2.0-x86_64.apk">x86_64</a></sub></p>
+<p align="center"><strong><a href="https://github.com/basiliemami1-art/nava-player/releases/download/v2.6.0/NavaPlayer-Setup-2.6.0.exe">Windows 用インストーラー (.exe)</a> · <a href="https://github.com/basiliemami1-art/nava-player/releases/download/v2.6.0/NavaPlayer-Portable-2.6.0.zip">ポータブル版 (.zip)</a> · <a href="https://github.com/basiliemami1-art/nava-player/releases/download/android-v1.2.1/Nava-Android-1.2.1-arm64-v8a.apk">Android 版 (.apk)</a></strong><br>Windows 10 (1809+) / 11 · x64 · <a href="../ANDROID.md">Android 8+ (詳細（英語）)</a> · GPL-3.0<br><sub>32 ビットの旧機種: <a href="https://github.com/basiliemami1-art/nava-player/releases/download/android-v1.2.1/Nava-Android-1.2.1-armeabi-v7a.apk">ARMv7</a> · エミュレーター: <a href="https://github.com/basiliemami1-art/nava-player/releases/download/android-v1.2.1/Nava-Android-1.2.1-x86_64.apk">x86_64</a></sub></p>
 
 <p align="center"><a href="../../README.md#nava-in-77-seconds">紹介動画</a> · <a href="../../README.md#code-signing-policy">ファイルの検証</a> · <a href="../FEATURES.md">機能ガイド</a></p>
 
@@ -23,6 +23,6 @@
 ![画質とライブラリ](../images/library.jpg)
 
 <h2 dir="ltr">プライバシー</h2>
-<p dir="ltr">ローカル再生はオフラインで利用できます。オンライン翻訳では字幕が翻訳サービスに、読み上げでは訳文が Microsoft に送られます。文字起こしでは音声の一部が Groq または Gemini に送られます。アシスタントは会話履歴、字幕の内容、選択したフレームを Gemini に送信する場合があります。</p>
+<p dir="ltr">ローカル再生はオフラインで利用できます。オンライン翻訳では字幕が翻訳サービスに、読み上げでは訳文が Microsoft に送られます。文字起こしは PC 上で行われ、ご自身のキーを設定した場合に限り、音声の一部が Groq または Gemini に送られることがあります。アシスタントは会話履歴、字幕の内容、選択したフレームを Gemini に送信する場合があります。</p>
 
 <p align="center"><a href="../../README.md#privacy">プライバシー</a> · <a href="https://github.com/basiliemami1-art/nava-player/releases/latest">GitHub Releases</a> · <a href="https://github.com/basiliemami1-art/nava-player/issues">GitHub Issues</a></p>

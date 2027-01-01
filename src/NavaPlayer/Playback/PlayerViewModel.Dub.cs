@@ -46,7 +46,7 @@ public sealed partial class PlayerViewModel
         OnPropertyChanged(nameof(HasDubs));
         Log.Info($"dub: added {added.Count} file(s): {string.Join(" | ", added.Select(Path.GetFileName))}");
         Osd?.Invoke(Controls.Glyphs.Speaker, added.Count == 1
-            ? L.T("دوبله روی ویدیو قرار گرفت: ", "Dub added to the video: ") + Path.GetFileNameWithoutExtension(added[0])
+            ? L.T("دوبله روی ویدیو قرار گرفت: ", "Dub added to the video: ") + Fa.Ltr(Path.GetFileNameWithoutExtension(added[0]))
             : Fa.Digits(added.Count.ToString()) + L.T(" فایل دوبله روی ویدیو قرار گرفت", " dub files added to the video"));
     }
 
@@ -121,7 +121,7 @@ public sealed partial class PlayerViewModel
                 if (item.ActiveDub == null && PersianDubName.IsMatch(Path.GetFileNameWithoutExtension(f)) && !AudioTracks.Any(t => t.IsPersian))
                 {
                     item.ActiveDub = f;
-                    _ = _ui.BeginInvoke(() => Osd?.Invoke(Controls.Glyphs.Speaker, L.T("دوبلهٔ کنار فیلم پیدا و پخش شد: ", "Found and playing the dub next to the film: ") + Path.GetFileNameWithoutExtension(f)));
+                    _ = _ui.BeginInvoke(() => Osd?.Invoke(Controls.Glyphs.Speaker, L.T("دوبلهٔ کنار فیلم پیدا و پخش شد: ", "Found and playing the dub next to the film: ") + Fa.Ltr(Path.GetFileNameWithoutExtension(f))));
                 }
                 Log.Info("dub: found beside the video: " + Path.GetFileName(f));
             }

@@ -27,24 +27,31 @@ public static unsafe class VideoBurner
         IReadOnlyDictionary<string, string>? headers, IProgress<double> progress, CancellationToken ct) =>
         Task.Run(() =>
         {
-            string? last = null;
-            foreach (var (codec, opts, label) in Encoders)
-            {
-                ct.ThrowIfCancellationRequested();
-                var r = Run(source, audioFile, subtitleFile, output, audioId, duration, headers, codec, opts, progress, ct);
-                if (r == null)
-                {
-                    Log.Info($"burn: done with {codec}");
-                    return label;
-                }
-                last = r;
-                Log.Info($"burn: {codec} failed ({r})");
-                try { File.Delete(output); } catch { }
-                if (r == "cancelled") throw new OperationCanceledException(ct);
-                if (r.StartsWith("source:")) break; // the video itself can't be read: another encoder won't help
-            }
-            throw new InvalidOperationException(last ?? "encoder");
+            SafeOutput.Refuse(output, source, audioFile);
+            return SafeOutput.Write(output, part => Burn(source, audioFile, subtitleFile, part, audioId, duration, headers, progress, ct));
         }, ct);
+
+    private static string Burn(string source, string? audioFile, string subtitleFile, string output, long? audioId, double duration,
+        IReadOnlyDictionary<string, string>? headers, IProgress<double> progress, CancellationToken ct)
+    {
+        string? last = null;
+        foreach (var (codec, opts, label) in Encoders)
+        {
+            ct.ThrowIfCancellationRequested();
+            var r = Run(source, audioFile, subtitleFile, output, audioId, duration, headers, codec, opts, progress, ct);
+            if (r == null)
+            {
+                Log.Info($"burn: done with {codec}");
+                return label;
+            }
+            last = r;
+            Log.Info($"burn: {codec} failed ({r})");
+            try { File.Delete(output); } catch { }
+            if (r == "cancelled") throw new OperationCanceledException(ct);
+            if (r.StartsWith("source:")) break; // the video itself can't be read: another encoder won't help
+        }
+        throw new InvalidOperationException(last ?? "encoder");
+    }
 
     /// <summary>Null when the file was written; otherwise why not.</summary>
     private static string? Run(string source, string? audioFile, string subtitleFile, string output, long? audioId, double duration,
@@ -81,17 +88,7 @@ public static unsafe class VideoBurner
             O("network-timeout", "30");
             if (audioFile != null) O("audio-file", audioFile);
             if (audioId != null) O("aid", audioId.Value.ToString(CultureInfo.InvariantCulture));
-            string ua = Net.ChromeUserAgent;
-            var fields = new List<string>();
-            if (headers != null)
-                foreach (var (k, v) in headers)
-                {
-                    if (k.Equals("User-Agent", StringComparison.OrdinalIgnoreCase)) ua = v;
-                    else if (!k.Equals("Cookie", StringComparison.OrdinalIgnoreCase) && !v.Contains(',')) fields.Add(k + ": " + v);
-                }
-            O("user-agent", ua);
-            if (fields.Count > 0) O("http-header-fields", string.Join(",", fields));
-            if (Net.ProxyUrl is { } proxy && proxy.StartsWith("http", StringComparison.OrdinalIgnoreCase)) O("http-proxy", proxy);
+            ClipExporter.ApplyHeaders(O, source, headers);
             if (mpv_initialize(h) < 0) return "mpv init";
 
             var args = new[] { AllocUtf8("loadfile"), AllocUtf8(source), IntPtr.Zero };

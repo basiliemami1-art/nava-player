@@ -55,14 +55,14 @@
     claudeApiKey: '', // کلید Anthropic برای ترجمه هوش مصنوعی (پولی، بالاترین کیفیت)
     claudeModel: 'claude-opus-4-8', // claude-opus-4-8 | claude-sonnet-5 | claude-haiku-4-5
     geminiApiKey: '', // کلید Google Gemini (رایگان، کیفیت حرفه‌ای)
-    // gemini-3.8-flash | gemini-3.7-flash | gemini-3.6-flash
-    geminiModel: 'gemini-3.8-flash',
+    // مدل را نوا می‌فرستد: gemini-helium، یا Flash وقتی Helium مترجم اصلی نیست
+    geminiModel: 'gemini-helium',
+    // با پایان سهمیهٔ مدل اصلی، این مدل ادامه می‌دهد
+    geminiBackup: '',
     // «low» اقتصادی است؛ «medium» اصطلاحات را بهتر درمی‌آورد ولی توکن بیشتری مصرف می‌کند
     geminiThinking: 'low',
     // وقتی سهمیهٔ روزانهٔ مدل تمام شد، با مدل بعدی (که سهمیهٔ جدا دارد) ادامه بده
     geminiFallback: true,
-    // یک‌بار: کاربرانی که پیش‌فرض قدیمی 3.7 را داشتند به 3.8 منتقل می‌شوند
-    geminiModelMigrated38: false,
     deepseekApiKey: '', // کلید DeepSeek (ارزان، باکیفیت)
     deepseekModel: 'deepseek-v4-flash', // deepseek-v4-flash | deepseek-v4-pro
     openrouterApiKey: '', // توکن OpenRouter (دسترسی به مدل‌های همهٔ شرکت‌ها)
@@ -235,6 +235,7 @@
       geminiApiKey: s.geminiApiKey,
       geminiModel: s.geminiModel,
       geminiThinking: s.geminiThinking,
+      geminiBackup: s.geminiBackup,
       geminiFallback: s.geminiFallback,
       deepseekApiKey: s.deepseekApiKey,
       deepseekModel: s.deepseekModel,
@@ -1908,24 +1909,6 @@
 
   // ------------------------------------------------- تنظیمات
 
-  /*
-   * مهاجرت یک‌باره به Gemini 3.8. فقط کسانی که هنوز پیش‌فرضِ قدیمی (3.7) را
-   * داشتند منتقل می‌شوند؛ پرچم تضمین می‌کند اگر کاربر بعداً عمداً 3.7 را
-   * برگزید، دوباره عوض نشود.
-   */
-  function migrateGeminiDefault(settings) {
-    const supported = ['gemini-3.8-flash', 'gemini-3.7-flash', 'gemini-3.6-flash'].includes(settings.geminiModel);
-    if (settings.geminiModelMigrated38 && supported) return;
-    if (!supported) settings.geminiModel = DEFAULT_SETTINGS.geminiModel;
-    if (settings.geminiModel === 'gemini-3.7-flash') settings.geminiModel = 'gemini-3.8-flash';
-    settings.geminiModelMigrated38 = true;
-    try {
-      Promise.resolve(chrome.storage.sync.set({
-        geminiModel: settings.geminiModel, geminiModelMigrated38: true
-      })).catch(() => {});
-    } catch { /* ذخیره اختیاری است */ }
-  }
-
   async function readNavaSettings() {
     try {
       return await chrome.runtime.sendMessage({ type: 'NAVA_SYNC_SETTINGS' }) || { enabled: false };
@@ -1951,7 +1934,7 @@
       state.settings[key] = change.newValue === undefined ? DEFAULT_SETTINGS[key] : change.newValue;
       if (
         ['enabled', 'engine', 'libreUrl', 'libreApiKey', 'claudeApiKey', 'claudeModel',
-          'geminiApiKey', 'geminiModel', 'geminiThinking', 'deepseekApiKey', 'deepseekModel',
+          'geminiApiKey', 'geminiModel', 'geminiBackup', 'geminiThinking', 'deepseekApiKey', 'deepseekModel',
           'openrouterApiKey', 'openrouterModel', 'huggingfaceApiKey', 'huggingfaceModel',
           'aihubmixApiKey', 'aihubmixModel',
           'aihubmixBaseUrl', 'baiApiKey', 'baiModel',

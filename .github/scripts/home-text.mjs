@@ -123,6 +123,7 @@ export const FA = {
   footChanges: 'فهرست تغییرات',
   footSigning: 'سیاست امضای کد',
   footIssue: 'گزارش مشکل',
+  footPrivacy: 'سیاست حریم خصوصی',
   footLangs: 'دربارهٔ نوا به این زبان‌ها بخوانید',
   footFine: 'YouTube، Gemini و Google Translate سرویس‌های Google LLC هستند. NVIDIA RTX Video، Intel VSR و صداهای عصبی مایکروسافت متعلق به صاحبانشان هستند. نوا پلیر پروژه‌ای مستقل است و به هیچ‌کدام وابسته نیست.',
   videoTitle: 'نوا در ۷۷ ثانیه',

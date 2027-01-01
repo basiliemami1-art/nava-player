@@ -4,6 +4,7 @@
 
     native\libmpv-2.dll      playback engine (shinchiro build, SourceForge mirror keeps every weekly build)
     native\d3dcompiler_47.dll  copied from this PC's System32
+    native\tinyasr_native.dll  speech recognition, built here from tools\speech (needs Rust)
     tools\yt-dlp.exe, tools\qjs.exe   bundled with releases (-Tools)
     ffmpeg (on PATH)          only to make the sample clips for the checks (-Ffmpeg)
     Inno Setup 6 compiler     for the installer (-Inno); its path goes to $env:ISCC
@@ -79,6 +80,20 @@ if (-not (Test-Path (Join-Path $unpack "libmpv-2.dll"))) {
 Copy-Item (Join-Path $unpack "libmpv-2.dll") $native -Force
 Copy-Item "$env:SystemRoot\System32\d3dcompiler_47.dll" $native -Force
 Write-Host "native  libmpv-2.dll, d3dcompiler_47.dll -> $native"
+
+# ---- speech recognition for "Subtitles from the sound" (its source is in the repository)
+$cargo = Get-Command cargo -ErrorAction SilentlyContinue
+if ($cargo) {
+    $speech = Join-Path $Root "tools\speech"
+    $target = Join-Path $Cache "speech-target"
+    Push-Location $speech   # .cargo\config.toml there links the C runtime in
+    try {
+        & $cargo.Source build --release --locked --target-dir $target
+        if ($LASTEXITCODE -ne 0) { throw "building tools\speech failed" }
+    } finally { Pop-Location }
+    Copy-Item (Join-Path $target "release\tinyasr_native.dll") $native -Force
+    Write-Host "native  tinyasr_native.dll -> $native"
+} else { Write-Warning "Rust (cargo) is not installed: without native\tinyasr_native.dll Nava cannot make subtitles from the sound on the PC itself." }
 
 # ---- tools bundled with releases
 if ($Tools) {

@@ -89,6 +89,14 @@ public partial class MediaLibraryPage : UserControl
         MediaList.UnloadingRow += (_, e) => { if (e.Row.Item is Row r) r.ThumbWanted = false; };
         MusicQueue.Visibility = music ? Visibility.Visible : Visibility.Collapsed;
         if (music) PosterChoice.Content = L.T("آلبوم", "Albums");
+        // on a narrow list the names of songs, artists and albums come before the small print
+        if (music) MediaList.SizeChanged += (_, e) =>
+        {
+            if (!e.WidthChanged || e.NewSize.Width <= 0) return;
+            StateColumn.Visibility = YearColumn.Visibility = e.NewSize.Width < 760 ? Visibility.Collapsed : Visibility.Visible;
+            SizeColumn.Visibility = e.NewSize.Width < 600 ? Visibility.Collapsed : Visibility.Visible;
+        };
+        InitPlaylists();
         ViewMode.SelectedIndex = Math.Clamp(music ? SettingsService.Current.MusicView : SettingsService.Current.LibraryView, 0, 2);
         _ = RefreshNowAsync();
     }
@@ -148,7 +156,8 @@ public partial class MediaLibraryPage : UserControl
         SetChoices(AlbumFilter, L.T("همهٔ آلبوم‌ها", "All albums"), built.Albums);
         SetChoices(ArtistFilter, L.T("همهٔ خوانندگان", "All artists"), built.Artists);
         RefreshButton.IsEnabled = !MediaCatalog.IsScanning;
-        _loading = false; ApplyFilter();
+        _loading = false;
+        if (_playlist != null) await LoadPlaylistRowsAsync(); else ApplyFilter();
         if (selectedPath != null) MediaList.SelectedItem = _visible.FirstOrDefault(r => r.Entry.Path == selectedPath);
         if (background + sw.ElapsedMilliseconds > 150)
             Log.Info($"library: {_all.Count} rows rebuilt in {background} ms in the background, {sw.ElapsedMilliseconds} ms on the UI thread");
@@ -182,14 +191,14 @@ public partial class MediaLibraryPage : UserControl
     {
         var q = Query.Text.Trim(); int kind = KindFilter.SelectedIndex, watch = WatchFilter.SelectedIndex;
         // the words of the query through the index (all lines while it is still being built: checked one by one)
-        IEnumerable<Row> found = _all;
+        IEnumerable<Row> found = _playlist == null ? _all : _playlistRows;
         if (q.Length > 0)
         {
-            if (_search != null && _search.Count == _all.Count) found = (_search.Find(q) ?? Enumerable.Range(0, _all.Count).ToList()).Select(i => _all[i]);
+            if (_playlist == null && _search != null && _search.Count == _all.Count) found = (_search.Find(q) ?? Enumerable.Range(0, _all.Count).ToList()).Select(i => _all[i]);
             else
             {
                 var words = SearchIndex.Words(q);
-                found = _all.Where(r => { var t = SearchIndex.Fold(r.SearchText); return words.All(w => t.Contains(w, StringComparison.Ordinal)); });
+                found = found.Where(r => { var t = SearchIndex.Fold(r.SearchText); return words.All(w => t.Contains(w, StringComparison.Ordinal)); });
             }
         }
         _visible = found.Where(r =>
@@ -206,7 +215,7 @@ public partial class MediaLibraryPage : UserControl
         FiltersButton.Content = L.T("فیلترها", "Filters") + (active == 0 ? "" : L.Sep + Fa.Num(active));
         ShowEmptyState();
         RefreshGallery();
-        StatusText.Text = MediaCatalog.Status + L.Sep + Fa.Num(_visible.Count) + L.T(" نتیجه", " results");
+        StatusText.Text = _playlist != null ? L.T($"پلی‌لیست «{_playlist.Name}»", $"Playlist “{_playlist.Name}”") + L.Sep + Songs(_visible.Count) : MediaCatalog.Status + L.Sep + Fa.Num(_visible.Count) + L.T(" نتیجه", " results");
     }
     /// <summary>Test hook: rebuild now and search, timing both.</summary>
     internal async void TestSearch(string query)
@@ -223,6 +232,7 @@ public partial class MediaLibraryPage : UserControl
         var dlg = new OpenFolderDialog { Title = L.T("پوشهٔ فیلم، سریال یا موسیقی", "Movie, series or music folder"), Multiselect = true };
         if (dlg.ShowDialog() == true) foreach (var path in dlg.FolderNames) MediaCatalog.AddFolder(path);
     }
+    private void OnServers(object sender, RoutedEventArgs e) => _window.OpenServers();
     private void OnMusicQueue(object sender, RoutedEventArgs e)
     {
         _window.ShowPage("player");
@@ -232,9 +242,16 @@ public partial class MediaLibraryPage : UserControl
     private async void OnRefresh(object sender, RoutedEventArgs e) => await MediaCatalog.RefreshAsync();
     private void OnPlayAll(object sender, RoutedEventArgs e) => Play(_visible.Select(r => r.Entry));
     private void OnAppend(object sender, RoutedEventArgs e) => Play(MediaList.SelectedItems.Count > 0 ? MediaList.SelectedItems.Cast<Row>().Select(r => r.Entry) : _visible.Select(r => r.Entry), true);
-    private void Play(IEnumerable<CatalogEntry> entries, bool append = false, string? start = null)
+    private async void Play(IEnumerable<CatalogEntry> entries, bool append = false, string? start = null)
     {
-        var paths = entries.Where(e => !e.Missing && File.Exists(e.Path)).Select(e => e.Path).ToList();
+        var paths = entries.Where(e => !e.Missing).Select(e => e.Path).ToList();
+        // one question per network drive, asked in the background: every file of a drive that is off would take as long to say no
+        foreach (var place in paths.GroupBy(p => FileProbe.NetworkPlace(p) ?? "", StringComparer.OrdinalIgnoreCase).Where(g => g.Key.Length > 0).ToList())
+        {
+            var first = place.FirstOrDefault(p => p == start) ?? place.First();
+            if (!await _window.FindFileAsync(first)) paths = paths.Except(FileProbe.IsAway(first) ? place : new[] { first }).ToList();
+        }
+        paths.RemoveAll(p => FileProbe.NetworkPlace(p) == null && !File.Exists(p));
         if (paths.Count == 0) { StatusText.Text = L.T("فایل قابل پخشی در این انتخاب نیست.", "There's no playable file in this selection."); return; }
         _window.Vm.PlayCatalog(paths, start, append);
         if (!append) _window.ShowPage("player");

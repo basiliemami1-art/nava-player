@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.Json;
 using System.Windows.Threading;
 using NavaPlayer.Services;
+using NavaPlayer.Speech;
 using NavaPlayer.Translation;
 using static NavaPlayer.Translation.GeminiTranslator;
 
@@ -12,8 +13,10 @@ namespace NavaPlayer.Playback;
 /// <summary>
 /// Subtitles for a video that has none, from its sound, 90 seconds at a time: Whisper (on Groq's servers, with
 /// the viewer's free Groq key) writes what is said and exactly when, and the translation engines put it into
-/// Persian; without a Groq key, or when its hourly allowance is used up, Gemini listens and writes both. Only on request (the Persian subtitle button on such a video), only
-/// for videos that can be read ahead (files, links, YouTube — not live channels). The part playing and the
+/// Persian; without a Groq key, or when its hourly allowance is used up, Gemini listens and writes both. Without any
+/// key (or when the viewer prefers it) <see cref="SpeechEngine"/> does the listening on this computer, with no limit.
+/// Only on request (the Persian subtitle button on such a video), only for videos that can be read ahead (files,
+/// links, YouTube; for live channels see PlayerViewModel.Hearing). The part playing and the
 /// next two are kept ready; a jump starts from there. The text is cached, so a second viewing costs nothing.
 /// The lines join the usual Persian subtitle display, the saved SRT, the voice dub and the video assistant.
 /// </summary>
@@ -24,29 +27,36 @@ public sealed partial class PlayerViewModel
     private string? _speechLanguage;
     private long? _speechTrack;
     private string _speechEngine = "";
+    private bool _speechLocal;
+    private string? _packRefused;
 
     /// <summary>Some engine can listen now: Whisper with a Groq key, or Gemini with quota left.</summary>
     private static bool CanHearSpeech => GroqSpeech.Ready || GeminiCanHear;
-    private static bool GeminiCanHear => !string.IsNullOrWhiteSpace(SettingsService.Current.GeminiApiKey) && !IsBlocked;
+    private static bool GeminiCanHear => CanListen;
 
     /// <summary>Where the sound can be read from for this item (null: a live channel, or nothing readable).</summary>
     private (string Url, IReadOnlyDictionary<string, string>? Headers)? SpeechSource(PlaylistItem item)
     {
         if (IsLive || Duration <= 0 || item.Channel != null) return null;
-        if (item.Kind == MediaKind.File) return File.Exists(item.Source) ? (item.Source, null) : null;
+        // (a playlist file on this computer may lead to a channel or film elsewhere)
+        if (item.Kind == MediaKind.File) return File.Exists(item.Source) && Mpv.GetFlag("demuxer-via-network") != true ? (item.Source, null) : null;
         if (item.Resolved is { } r)
         {
             var url = !string.IsNullOrEmpty(r.AudioUrl) ? r.AudioUrl! : r.VideoUrl;
             return string.IsNullOrEmpty(url) || url.StartsWith("edl://", StringComparison.Ordinal) ? null : (url, r.Headers);
         }
-        return Uri.TryCreate(item.Source, UriKind.Absolute, out var u) && u.Scheme is "http" or "https" ? (item.Source, null) : null;
+        return Uri.TryCreate(item.Source, UriKind.Absolute, out var u) && u.Scheme is "http" or "https" ? item.Readable : null;
     }
 
-    private void StartSpeechSubs(int gen, PlaylistItem item, (string Url, IReadOnlyDictionary<string, string>? Headers) src)
+    private static string OnThisComputer => L.T("شنیدار همین کامپیوتر", "this computer");
+
+    private void StartSpeechSubs(int gen, PlaylistItem item, (string Url, IReadOnlyDictionary<string, string>? Headers) src, bool local)
     {
-        _speechLanguage = null;
+        _speechLanguage = _spokenLanguage;
+        _speechLocal = local;
+        _packRefused = null;
         _speechTrack = SpeechAudioTrack();
-        _speechEngine = GroqSpeech.Ready ? "Whisper" : ModelCatalog.GeminiLabel;
+        _speechEngine = local ? OnThisComputer : GroqSpeech.Ready ? "Whisper" : GeminiName;
         var session = new TranslationSession(Title, null, "gemini") { FromSpeech = true };
         _session = session;
         session.Changed += () => _ui.BeginInvoke(() => { if (_session == session) UpdatePersianStatus(); }, DispatcherPriority.Background);
@@ -74,7 +84,7 @@ public sealed partial class PlayerViewModel
         int failures = 0;
         try
         {
-            var key = SpeechCacheKey(item, session.Target, track);
+            var key = SpeechCacheKey(item, session.Target, track, _speechLocal ? "local" + _spokenLanguage : null);
             var done = await Task.Run(() => LoadSpeechCache(key), ct);
             ct.ThrowIfCancellationRequested();
             foreach (var l in done.Values.SelectMany(x => x)) session.AddFinished(l.Start, l.End, l.Text, l.Fa);
@@ -98,27 +108,8 @@ public sealed partial class PlayerViewModel
                 if (done.Count == 0 || next == here)
                     session.SetSpeechStatus(L.T("ساخت زیرنویس از روی گفتار با ", "Making subtitles from the speech with ") + _speechEngine + L.Sep + Fa.Time(from, Duration >= 3600) + "…");
 
-                var clip = await AudioClipper.CutAsync(src.Url, clipStart, length, track, src.Headers, ct);
-                if (ct.IsCancellationRequested) break;
-                if (clip == null)
-                {
-                    if (++failures >= 3) { session.SetSpeechStatus(L.T("صدای این ویدیو برای ساخت زیرنویس خوانده نشد", "This video's audio couldn't be read to make subtitles"), true); break; }
-                    await Task.Delay(3000, ct);
-                    continue;
-                }
-
-                List<SpeechLine> heard;
-                try
-                {
-                    string engine;
-                    (heard, engine) = await HearAsync(clip, length, done.TryGetValue(next - 1, out var before) ? before : null, ct);
-                    ct.ThrowIfCancellationRequested();
-                    if (engine != _speechEngine)
-                    {
-                        _speechEngine = engine;
-                        if (_session == session) PersianSource = L.T("گفتار خود ویدیو (", "The video's own speech (") + engine + ")";
-                    }
-                }
+                (List<SpeechLine> Lines, string Engine)? part;
+                try { part = await HearPartAsync(session, src, track, clipStart, length, done.TryGetValue(next - 1, out var before) ? before : null, ct); }
                 catch (GeminiException ex)
                 {
                     Log.Info("speech: " + ex.Message);
@@ -134,14 +125,33 @@ public sealed partial class PlayerViewModel
                     await Task.Delay(TimeSpan.FromSeconds(8), ct);
                     continue;
                 }
+                ct.ThrowIfCancellationRequested();
+                if (_packRefused is { } missing)
+                {
+                    session.SetSpeechStatus(PackMissing(missing), true);
+                    if (_session == session) SpeechPackNeeded?.Invoke(missing);
+                    break;
+                }
+                if (part is not { } heard)
+                {
+                    if (++failures >= 3) { session.SetSpeechStatus(L.T("صدای این ویدیو برای ساخت زیرنویس خوانده نشد", "This video's audio couldn't be read to make subtitles"), true); break; }
+                    await Task.Delay(3000, ct);
+                    continue;
+                }
+
+                if (heard.Engine != _speechEngine)
+                {
+                    _speechEngine = heard.Engine;
+                    if (_session == session) PersianSource = L.T("گفتار خود ویدیو (", "The video's own speech (") + heard.Engine + ")";
+                }
                 failures = 0;
                 // the overlap at either end belongs to the neighbouring part
-                var lines = heard.Select(l => new SpeechLine(clipStart + l.Start, clipStart + l.End, l.Text, l.Fa))
+                var lines = heard.Lines.Select(l => new SpeechLine(clipStart + l.Start, clipStart + l.End, l.Text, l.Fa))
                     .Where(l => l.Start >= from - 0.01 && l.Start < from + SpeechChunk)
                     .ToList();
                 done[next] = lines;
                 foreach (var l in lines) session.AddFinished(l.Start, l.End, l.Text, l.Fa);
-                Log.Info($"speech: part {next} ({from:0}s, {clip.Length / 1024} KB) → {lines.Count} lines ({_speechEngine})");
+                Log.Info($"speech: part {next} ({from:0}s) → {lines.Count} lines ({_speechEngine})");
                 var snapshot = new Dictionary<int, List<SpeechLine>>(done);
                 await Task.Run(() => SaveSpeechCache(key, snapshot), ct);
             }
@@ -154,11 +164,70 @@ public sealed partial class PlayerViewModel
         }
     }
 
+    /// <summary>One part, by whoever listens to this video. Null: its sound could not be read.</summary>
+    private async Task<(List<SpeechLine> Lines, string Engine)?> HearPartAsync(TranslationSession session, (string Url, IReadOnlyDictionary<string, string>? Headers) src,
+        long? track, double start, double length, List<SpeechLine>? before, CancellationToken ct)
+    {
+        if (!_speechLocal)
+        {
+            var clip = await AudioClipper.CutAsync(src.Url, start, length, track, src.Headers, ct);
+            ct.ThrowIfCancellationRequested();
+            if (clip == null) return null;
+            try { return await HearAsync(session, clip, length, before, ct); }
+            catch (GeminiException ex) when (SettingsService.Current.SpeechEngine != "online" && SpeechEngine.Ready)
+            {
+                Log.Info("speech: " + ex.Message + "; this computer listens instead");
+                _speechLocal = true;
+            }
+        }
+        var pcm = await AudioClipper.SamplesAsync(src.Url, start, length, track, src.Headers, ct);
+        ct.ThrowIfCancellationRequested();
+        if (pcm == null) return null;
+        var (heard, language) = await Task.Run(() => HearHere(pcm, ct), ct);
+        ct.ThrowIfCancellationRequested();
+        return (heard.Count == 0 ? new() : await ToPersianAsync(session, heard, language, before, ct), OnThisComputer);
+    }
+
+    /// <summary>
+    /// The sentences of a part, recognized here. The language is looked at in every part: a film can change it. A
+    /// part in a language without a pack stays empty once the film's own language is known.
+    /// </summary>
+    private (List<GroqSpeech.Heard> Heard, string? Language) HearHere(float[] pcm, CancellationToken ct)
+    {
+        string? language = _spokenLanguage;
+        if (language == null)
+        {
+            (string Language, double Sure)? best = null;
+            foreach (int at in new[] { 30, 0, 60 })
+            {
+                int from = at * SpeechEngine.Rate;
+                if (from > 0 && pcm.Length - from < 5 * SpeechEngine.Rate) continue;
+                ct.ThrowIfCancellationRequested();
+                if (SpeechEngine.Language(pcm.AsSpan(from)) is { } found && (best == null || found.Sure > best.Value.Sure)) best = found;
+                if (best is { Sure: > 0.7 }) break;
+            }
+            if (best is not { } b) return (new(), null); // nobody speaks
+            string code = SpeechPacks.Plain(b.Language);
+            if (code != _speechLanguage && b.Sure < (_speechLanguage == null ? 0.6 : 0.85)) // not clear: the film's language, or one of those it knows
+                code = _speechLanguage ?? SpeechPacks.Plain(SpeechEngine.Language(pcm, SpeechPacks.Installed.SelectMany(p => p.Languages))?.Language ?? code);
+            if (SpeechPacks.InstalledFor(code) == null)
+            {
+                if (_speechLanguage == null) _packRefused = code;
+                return (new(), code);
+            }
+            if (b.Sure >= 0.6) _speechLanguage ??= code;
+            language = code;
+        }
+        else if (SpeechPacks.InstalledFor(language) == null) { _packRefused = language; return (new(), language); }
+        var lines = SpeechText.Lines(SpeechEngine.Hear(pcm, language, ct));
+        return (lines.Select(l => new GroqSpeech.Heard(l.Start, l.End, l.Text)).ToList(), language);
+    }
+
     /// <summary>
     /// What is said in a clip, with its Persian: Whisper and the translation engines when the viewer has a
     /// Groq key (and its allowance is not used up), else Gemini, which listens and translates in one go.
     /// </summary>
-    private async Task<(List<SpeechLine> Lines, string Engine)> HearAsync(byte[] clip, double length, List<SpeechLine>? before, CancellationToken ct)
+    private async Task<(List<SpeechLine> Lines, string Engine)> HearAsync(TranslationSession session, byte[] clip, double length, List<SpeechLine>? before, CancellationToken ct)
     {
         if (GroqSpeech.Ready)
             try
@@ -167,17 +236,17 @@ public sealed partial class PlayerViewModel
                 ct.ThrowIfCancellationRequested();
                 // the language of a clip with enough speech holds for the whole video
                 if (language != null && heard.Count >= 3) _speechLanguage ??= language;
-                return (await ToPersianAsync(heard, language ?? _speechLanguage, before, ct), "Whisper");
+                return (await ToPersianAsync(session, heard, language ?? _speechLanguage, before, ct), "Whisper");
             }
             catch (GeminiException ex) when (GeminiCanHear)
             {
                 Log.Info("speech: Whisper — " + ex.Message + "; Gemini listens instead");
             }
-        return (await TranscribeAsync(clip, "audio/ogg", length, Title, ct), ModelCatalog.GeminiLabel);
+        return await TranscribeAsync(clip, "audio/ogg", length, Title, ct);
     }
 
     /// <summary>Whisper's lines in the target language: as they are when the speech is in it already, else through the translation engines (Google's when none answers).</summary>
-    private async Task<List<SpeechLine>> ToPersianAsync(List<GroqSpeech.Heard> heard, string? language, List<SpeechLine>? before, CancellationToken ct)
+    private async Task<List<SpeechLine>> ToPersianAsync(TranslationSession session, List<GroqSpeech.Heard> heard, string? language, List<SpeechLine>? before, CancellationToken ct)
     {
         if (heard.Count == 0) return new();
         string?[] fa;
@@ -202,7 +271,15 @@ public sealed partial class PlayerViewModel
             var missing = Enumerable.Range(0, texts.Count).Where(i => string.IsNullOrWhiteSpace(fa[i])).ToList();
             if (missing.Count > 0)
             {
-                var google = await GoogleTranslator.TranslateAsync(missing.Select(i => texts[i]).ToList(), language ?? "auto", TargetLanguage.Code, ct);
+                string[] google;
+                for (int attempt = 0; ; attempt++)
+                    try { google = await GoogleTranslator.TranslateAsync(missing.Select(i => texts[i]).ToList(), TranslationSession.NormalizeLang(language), TargetLanguage.Code, ct); break; }
+                    catch (Exception ex) when (!ct.IsCancellationRequested && GoogleTranslator.IsOutage(ex))
+                    {
+                        // what was heard is kept: it is translated when the site can be reached again
+                        if (attempt == 1) session.SetSpeechStatus(L.T("اینترنت در دسترس نیست؛ ترجمه بعد از وصل شدن خودش ادامه می‌یابد", "No internet; the translation goes on by itself once it is back"), true);
+                        await Net.WaitToRetryAsync(attempt, ct);
+                    }
                 ct.ThrowIfCancellationRequested();
                 for (int k = 0; k < missing.Count; k++) fa[missing[k]] = google[k];
             }
@@ -219,7 +296,7 @@ public sealed partial class PlayerViewModel
     /// <summary>The sound the viewer hears, when it is one of the file's own tracks (a separate dub file is not).</summary>
     private long? SpeechAudioTrack() => AudioTracks.FirstOrDefault(t => t.IsSelected && !t.IsExternal)?.Id;
 
-    internal static string SpeechCacheKey(PlaylistItem item, TargetLang target, long? track)
+    internal static string SpeechCacheKey(PlaylistItem item, TargetLang target, long? track, string? engine = null)
     {
         string id;
         if (item.Kind == MediaKind.File && File.Exists(item.Source))
@@ -228,7 +305,7 @@ public sealed partial class PlayerViewModel
             id = $"{fi.FullName}|{fi.Length}|{fi.LastWriteTimeUtc.Ticks}";
         }
         else id = HistoryService.KeyFor(item.Source);
-        return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes($"speech-v2|{target.Code}|{track}|{SpeechChunk}|{SettingsService.Current.TranslationStyle}|{id}")))[..32];
+        return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes($"speech-v2|{target.Code}|{track}|{SpeechChunk}|{SettingsService.Current.TranslationStyle}|{id}{(engine == null ? "" : "|" + engine)}")))[..32];
     }
 
     private static string SpeechCacheFile(string key) => Path.Combine(AppPaths.SubtitleCacheDir, "speech-" + key + ".json");

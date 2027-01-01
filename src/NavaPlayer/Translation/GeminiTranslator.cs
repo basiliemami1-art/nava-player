@@ -34,7 +34,7 @@ public sealed class TranslationContext
 {
     public TargetLang Target { get; init; } = TargetLanguage.Current;
     public string Title { get; init; } = "";
-    public string SourceLangName { get; init; } = "the source language";
+    public string SourceLangName { get; set; } = "the source language";
     public string? Topic { get; set; }
     public string? Register { get; set; }
     public string Style { get; set; } = "auto";
@@ -105,8 +105,12 @@ public static class GeminiTranslator
     // ------------------------------------------------------------------ translate
 
     /// <summary>The engine that wrote the last translation ("Gemini 3.8", "Gemma", …), for the status line.</summary>
-    public static string LastEngine { get => _lastEngine ?? ModelCatalog.GeminiLabel; private set => _lastEngine = value; }
+    public static string LastEngine { get => _lastEngine ?? GeminiName; private set => _lastEngine = value; }
     private static string? _lastEngine;
+
+    /// <summary>The Gemini that answers now: Helium while it leads and has quota left, else the Flash in use.</summary>
+    public static string GeminiName => HeliumFirst ? ModelCatalog.HeliumLabel : ModelCatalog.GeminiLabel;
+    private static bool HeliumFirst => TextEngine.HeliumLeads && TextEngine.Helium.Ready;
 
     /// <summary>Some engine that writes natural Persian has a key.</summary>
     public static bool HasTextEngine => TextEngine.Chain.Any(e => e.HasKey);
@@ -116,7 +120,7 @@ public static class GeminiTranslator
 
     /// <summary>Translates one batch. Returns an array aligned to <paramref name="texts"/>; null = not translated.
     /// The engines are tried in order (<see cref="TextEngine.Chain"/>): one out of quota hands over to the next.
-    /// Lines the engine left out twice go to Hydrogen once (when it is on and has quota left).</summary>
+    /// Lines the engine left out twice go to Helium once (when it is on and has quota left).</summary>
     public static async Task<string?[]> TranslateAsync(IReadOnlyList<string> texts, TranslationContext ctx, CancellationToken ct, bool isRetry = false)
     {
         GeminiException? failure = null;
@@ -150,10 +154,10 @@ public static class GeminiTranslator
             : new GeminiException(GeminiErrorKind.MissingKey, L.T("کلید Gemini API وارد نشده است (تنظیمات ← زیرنویس فارسی)", "No Gemini API key has been entered (Settings → Smart subtitles)"));
     }
 
-    /// <summary>The hard lines: what <paramref name="engine"/> left out even when asked again, written by Hydrogen.</summary>
+    /// <summary>The hard lines: what <paramref name="engine"/> left out even when asked again, written by Helium.</summary>
     private static async Task RescueAsync(TextEngine engine, IReadOnlyList<string> texts, string?[] result, TranslationContext ctx, CancellationToken ct)
     {
-        var strong = TextEngine.Hydrogen;
+        var strong = TextEngine.Helium;
         if (engine == strong || !strong.Ready || !TextEngine.Chain.Contains(strong)) return;
         var missing = Enumerable.Range(0, texts.Count).Where(i => result[i] == null && texts[i].Trim().Length > 0).ToList();
         if (missing.Count == 0) return;
@@ -232,12 +236,12 @@ public static class GeminiTranslator
     }
 
     /// <summary>One request to the first engine that answers (the glossary, word meanings).</summary>
-    /// <param name="strong">Work done once per video that steers every line (the glossary): Hydrogen first, when it is on.</param>
+    /// <param name="strong">Work done once per video that steers every line (the glossary): Helium first, when it is on.</param>
     internal static async Task<JsonNode?> CallTextAsync(string system, string user, JsonObject schema, CancellationToken ct, bool strong = false)
     {
         GeminiException? failure = null;
         IEnumerable<TextEngine> order = TextEngine.Chain;
-        if (strong) order = order.OrderBy(e => e == TextEngine.Hydrogen ? 0 : 1); // stable: the rest keep their order
+        if (strong) order = order.OrderBy(e => e == TextEngine.Helium ? 0 : 1); // stable: the rest keep their order
         foreach (var engine in order)
         {
             if (!engine.Ready) continue;
@@ -252,13 +256,13 @@ public static class GeminiTranslator
             HasTextEngine ? QuotaNote : L.T("کلید Gemini API وارد نشده است (تنظیمات ← زیرنویس فارسی)", "No Gemini API key has been entered (Settings → Smart subtitles)"));
     }
 
-    /// <summary>Gemini itself (the first engine of the chain).</summary>
+    /// <summary>Gemini Flash.</summary>
     internal static Task<JsonNode?> CallGeminiAsync(string system, string user, JsonObject schema, CancellationToken ct) =>
         CallWithRetryAsync(system, user, schema, ct);
 
-    /// <summary>Gemini Hydrogen on the same key: its quotas are its own, so running out never stops Flash (nor the other way round).</summary>
-    internal static Task<JsonNode?> CallHydrogenAsync(string system, string user, JsonObject schema, CancellationToken ct) =>
-        CallWithRetryAsync(system, user, schema, ct, model: ModelCatalog.Hydrogen);
+    /// <summary>Gemini Helium on the same key: its quotas are its own, so running out never stops Flash (nor the other way round).</summary>
+    internal static Task<JsonNode?> CallHeliumAsync(string system, string user, JsonObject schema, CancellationToken ct) =>
+        CallWithRetryAsync(system, user, schema, ct, model: ModelCatalog.Helium);
 
     /// <summary>One request that extracts topic, register and a consistent terminology glossary.</summary>
     public static async Task BuildGlossaryAsync(string sample, TranslationContext ctx, CancellationToken ct)
@@ -340,8 +344,9 @@ public static class GeminiTranslator
 
     // ------------------------------------------------------------------ quota
 
-    /// <summary>Raised (from a worker thread) when the free quota runs out: Google covers until it resets.</summary>
-    public static event Action? QuotaExhausted;
+    /// <summary>Raised (from a worker thread) with the model's name when its free quota runs out: the next engine, or Google, covers until it resets.</summary>
+    public static event Action<string>? QuotaExhausted;
+    internal static void TellQuotaOut(string label) => QuotaExhausted?.Invoke(label);
 
     /// <summary>Today's free quota is used up for this key: no requests until <see cref="QuotaResetsAt"/>
     /// (asking again only costs every new video or channel a failed request and an error).</summary>
@@ -373,7 +378,7 @@ public static class GeminiTranslator
         SettingsService.Save(notify: false);
         if (!fresh) return;
         Log.Info($"gemini: free quota used up; Google until {until.ToLocalTime():yyyy-MM-dd HH:mm}");
-        QuotaExhausted?.Invoke();
+        TellQuotaOut(ModelCatalog.GeminiLabel);
     }
 
     private static void Unblock()
@@ -401,11 +406,22 @@ public static class GeminiTranslator
         key.Trim().Length == 0 ? "" : Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(key.Trim())))[..8];
 
     /// <summary>Lightweight check used by the settings page ("test key").</summary>
-    public static async Task<string> TestKeyAsync(CancellationToken ct)
+    /// <returns>The sample, the model that wrote it, and why it was not Helium when Helium should lead.</returns>
+    public static async Task<(string Sample, string Engine, string? Note)> TestKeyAsync(CancellationToken ct)
     {
-        var ctx = new TranslationContext { Title = "test", SourceLangName = "English" };
-        var r = await TranslateWithAsync(TextEngine.Gemini, new[] { "Hello! How are you today?" }, ctx, ct, isRetry: true);
-        return r[0] ?? "";
+        string? note = null;
+        if (TextEngine.HeliumLeads)
+            try
+            {
+                TextEngine.Helium.BlockedUntil = default;
+                return (await TestEngineAsync(TextEngine.Helium, ct), TextEngine.Helium.Label, null);
+            }
+            catch (GeminiException ex) when (ex.Kind is not (GeminiErrorKind.InvalidKey or GeminiErrorKind.MissingKey))
+            {
+                note = TextEngine.Helium.Label + ": " + ex.Message;
+                TextEngine.Helium.Rest(ex);
+            }
+        return (await TestEngineAsync(TextEngine.Gemini, ct), TextEngine.Gemini.Label, note);
     }
 
     /// <summary>The settings page's test of one backup engine.</summary>
@@ -484,11 +500,15 @@ public static class GeminiTranslator
     {
         for (int attempt = 0; ; attempt++)
         {
+            long asked = Environment.TickCount64;
             try
             {
                 return await CallAsync(system, user, schema, ct, media, model);
             }
-            catch (GeminiException ex) when (!ex.Fatal && ex.Kind is GeminiErrorKind.RateLimited or GeminiErrorKind.Network && attempt < 2)
+            // Helium has Flash behind it: a full minute or a slow answer is not waited out, only a short hiccup
+            catch (GeminiException ex) when (model != null
+                ? ex.Kind == GeminiErrorKind.Network && attempt < 1 && Environment.TickCount64 - asked < 20_000
+                : ex.Kind is GeminiErrorKind.RateLimited or GeminiErrorKind.Network && attempt < 2)
             {
                 var delay = ex.RetryAfter ?? TimeSpan.FromSeconds(1 << attempt);
                 if (delay > TimeSpan.FromSeconds(40)) delay = TimeSpan.FromSeconds(40);
@@ -498,7 +518,7 @@ public static class GeminiTranslator
     }
 
     /// <param name="media">An inline audio or image part sent before the text (a fresh copy per attempt).</param>
-    /// <param name="only">A model other than the Flash in use (Hydrogen): no stand-in model, and its quota stays its own.</param>
+    /// <param name="only">A model other than the Flash in use (Helium): no stand-in model, and its quota stays its own.</param>
     private static async Task<JsonNode?> CallAsync(string system, string user, JsonObject schema, CancellationToken ct, JsonObject? media = null, string? only = null)
     {
         var key = SettingsService.Current.GeminiApiKey.Trim();
@@ -524,7 +544,7 @@ public static class GeminiTranslator
             ["generationConfig"] = new JsonObject
             {
                 ["responseMimeType"] = "application/json",
-                ["maxOutputTokens"] = 16384,
+                ["maxOutputTokens"] = flash ? 16384 : 65536, // thinking counts too; Google advises the full length for Helium
                 ["responseSchema"] = schema.DeepClone(), // a retry sends it again: a node can't have two parents
                 ["thinkingConfig"] = new JsonObject { ["thinkingLevel"] = thinking },
             },
@@ -559,8 +579,14 @@ public static class GeminiTranslator
             {
                 var error = MapError((int)res.StatusCode, text, model, flash);
                 bool refused = (int)res.StatusCode == 404 || ((int)res.StatusCode == 400 && error.Kind == GeminiErrorKind.Other);
-                // Hydrogen gone (retired, or not offered to this key or region): it rests and the chain carries on
-                if (refused && !flash) throw new GeminiException(GeminiErrorKind.Unavailable, L.T($"مدل {model} برای این کلید در دسترس نیست (HTTP {(int)res.StatusCode})", $"Model {model} isn't available for this key (HTTP {(int)res.StatusCode})"));
+                if (refused && !flash)
+                {
+                    // Helium not offered to this key or region: Hydrogen, once; without either it rests and the chain carries on
+                    bool missing = (int)res.StatusCode == 404;
+                    if (missing && ModelCatalog.RefuseHelium(model)) return await CallAsync(system, user, schema, ct, media, ModelCatalog.Helium);
+                    throw new GeminiException(GeminiErrorKind.Unavailable, L.T($"مدل {model} برای این کلید در دسترس نیست (HTTP {(int)res.StatusCode})", $"Model {model} isn't available for this key (HTTP {(int)res.StatusCode})"),
+                        missing ? null : TimeSpan.FromMinutes(30)); // a request it did not like is no reason to rest for half a day
+                }
                 // a newer model from Google's list that this key or this request shape cannot use: the built-in one answers
                 if (refused && ModelCatalog.Refuse(model))
                     return await CallAsync(system, user, schema, ct, media);
@@ -607,8 +633,12 @@ public static class GeminiTranslator
         "- Return an empty list when nobody speaks.",
     });
 
-    /// <summary>Subtitles for an audio clip (Opus/OGG): what is said, when, and in Persian.</summary>
-    public static async Task<List<SpeechLine>> TranscribeAsync(byte[] audio, string mime, double clipLength, string title, CancellationToken ct)
+    /// <summary>Gemini can listen to a clip now: a key, and quota left in Helium (while it leads) or Flash.</summary>
+    public static bool CanListen => SettingsService.Current.GeminiApiKey.Trim().Length > 0 && (!IsBlocked || (HeliumFirst && !_heliumDeaf));
+    private static bool _heliumDeaf; // Helium refused a clip: the sound goes to Flash from now on
+
+    /// <summary>Subtitles for an audio clip (Opus/OGG): what is said, when, and in Persian, and the model that listened.</summary>
+    public static async Task<(List<SpeechLine> Lines, string Engine)> TranscribeAsync(byte[] audio, string mime, double clipLength, string title, CancellationToken ct)
     {
         var line = new JsonObject
         {
@@ -633,11 +663,30 @@ public static class GeminiTranslator
         var user = (title.Length > 0 ? "Video title: " + (title.Length > 200 ? title[..200] : title) + "\n" : "") +
                    $"The clip is {clipLength.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture)} seconds long. Write its subtitles as json: {{\"lines\": [{{\"start\": 1.2, \"end\": 3.8, \"text\": \"...\", \"fa\": \"...\"}}]}}";
         var target = TargetLanguage.Current;
-        var parsed = await CallWithRetryAsync(SpeechPrompt(target), user, schema, ct, media);
+        JsonNode? parsed = null;
+        string? heard = null;
+        if (HeliumFirst && !_heliumDeaf)
+            try
+            {
+                parsed = await CallWithRetryAsync(SpeechPrompt(target), user, schema, ct, media, ModelCatalog.Helium);
+                heard = ModelCatalog.HeliumLabel;
+            }
+            catch (GeminiException ex)
+            {
+                // a clip it does not take says nothing about text: only its listening ends
+                if (ex.Kind == GeminiErrorKind.Unavailable) _heliumDeaf = true; else TextEngine.Helium.Rest(ex);
+                Log.Info($"speech: {ModelCatalog.HeliumLabel} — {ex.Message}");
+                if (IsBlocked) throw;
+            }
+        if (heard == null)
+        {
+            parsed = await CallWithRetryAsync(SpeechPrompt(target), user, schema, ct, media);
+            heard = ModelCatalog.GeminiLabel;
+        }
         ct.ThrowIfCancellationRequested();
         var list = parsed?["lines"] as JsonArray ?? parsed as JsonArray;
         var result = new List<SpeechLine>();
-        if (list == null) return result;
+        if (list == null) return (result, heard);
         foreach (var item in list)
         {
             if (item is not JsonObject o) continue;
@@ -648,7 +697,7 @@ public static class GeminiTranslator
             if (end <= start) end = start + Math.Clamp(fa.Length / 12.0, 1.2, 6);
             result.Add(new SpeechLine(start, Math.Min(end, start + 9), text, fa));
         }
-        return result.OrderBy(l => l.Start).ToList();
+        return (result.OrderBy(l => l.Start).ToList(), heard);
     }
 
     // ------------------------------------------------------------------ chat (the video assistant)

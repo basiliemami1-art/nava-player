@@ -36,6 +36,11 @@ public sealed partial class PlayerViewModel
         if (SubtitleTracks.Any(t => (t.Codec ?? "").StartsWith("eia_", StringComparison.OrdinalIgnoreCase))) RememberCaptionChannel(channel.Key);
         var cc = SubtitleTracks.FirstOrDefault(t => t.IsText && !t.IsPersian);
         if (cc == null) return;
+        if (Hearing && !_hearSoundOnly && !SubtitleTracks.Any(t => t.IsSelected)) // listened to already: the track is watched for words
+        {
+            Mpv.SetString("sid", cc.Id.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            return;
+        }
         // only once the regular start at file load has had its go (and found nothing)
         if (!_persianTriedThisFile || _session != null || PersianOn || PersianBusy) return;
         if ((DateTime.UtcNow - _channelLoadedAt).TotalSeconds > 120) return; // a late track on a long-running channel: the viewer decides
@@ -137,6 +142,8 @@ public sealed partial class PlayerViewModel
     private void CheckCaptionSilence()
     {
         if (_ccField == null || !_liveMode || _liveSrc is not { } src || !IsJustInTime(src)) return;
+        if (_session is { Units.Count: 0 } empty && (empty.SourceLooksBroken || Environment.TickCount64 - _ccTextAt > 15000)
+            && HearInsteadOfCaptions(empty.SourceLooksBroken ? "the captions are junk" : "the caption track is empty")) return;
         if (Environment.TickCount64 - _ccTextAt < 40000) return;
         if (SubtitleTracks.FirstOrDefault(t => t.IsSelected) is not { } track || !IsJustInTime(track)) return;
         ReopenCaptions(track, "no caption text for 40 s");

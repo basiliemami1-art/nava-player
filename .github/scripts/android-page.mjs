@@ -90,7 +90,7 @@ const T = {
       ['How is it different from Nava for Windows?', 'The Windows app also plays YouTube, writes subtitles from speech, has an assistant and can be controlled from a phone. The Android app has gestures, a floating window and sound in the background.'],
     ],
     pcTitle: 'And on your PC', pcText: 'Nava began on Windows. It translates the same way on a large screen, and adds YouTube, subtitles from speech and RTX or Intel upscaling.', pcLink: 'Nava for Windows', pcAlt: 'Nava’s home page on Windows, lit by the film Moon Harbor',
-    source: 'Source code', changes: 'Changelog', issue: 'Report a problem', langHome: 'فارسی',
+    source: 'Source code', changes: 'Changelog', issue: 'Report a problem', policy: 'Privacy policy', langHome: 'فارسی',
   },
   fa: {
     home: 'نوا پلیر', skip: 'رفتن به محتوا', nav: 'بخش‌ها', navSubs: 'زیرنویس', navPicture: 'تصویر', navTv: 'تلویزیون زنده', navFiles: 'فایل‌ها', navInstall: 'نصب', navFaq: 'پرسش‌ها', get: 'دانلود', other: 'English', otherShort: 'EN',
@@ -154,7 +154,7 @@ const T = {
       ['با نسخهٔ ویندوز چه فرقی دارد؟', 'نسخهٔ ویندوز یوتیوب هم پخش می‌کند، از روی گفتار زیرنویس می‌سازد، دستیار دارد و با گوشی کنترل می‌شود. نسخهٔ اندروید حرکت‌های انگشت، پنجرهٔ شناور و پخش صدا در پس‌زمینه دارد.'],
     ],
     pcTitle: 'و روی رایانه', pcText: 'نوا از ویندوز شروع شد. آنجا هم زیرنویس را به همین شکل ترجمه می‌کند و یوتیوب، ساخت زیرنویس از روی گفتار و افزایش وضوح با RTX یا Intel را هم دارد.', pcLink: 'نوا برای ویندوز', pcAlt: 'صفحهٔ خانهٔ نوا روی ویندوز، با نور فیلم بندر ماه',
-    source: 'کد منبع', changes: 'فهرست تغییرات', issue: 'گزارش مشکل', langHome: 'English',
+    source: 'کد منبع', changes: 'فهرست تغییرات', issue: 'گزارش مشکل', policy: 'سیاست حریم خصوصی', langHome: 'English',
   },
 };
 
@@ -354,6 +354,7 @@ ${each(t.faq, ([q, a]) => `      <details name="faq"><summary>${q}</summary><p>$
   <a href="${REPO}">${t.source}</a>
   <a href="${REPO}/blob/main/CHANGELOG.md">${t.changes}</a>
   <a href="${REPO}/issues/new/choose">${t.issue}</a>
+  <a href="${home}privacy/">${t.policy}</a>
   <a href="${root}${ANDROID.paths[other]}" hreflang="${other}" lang="${other}">${t.langHome}</a>
 </div></footer>
 </body>

@@ -5,7 +5,7 @@
 <h1 dir="ltr">Nava Player — Filme in deiner Sprache</h1>
 <p dir="ltr">Übersetze Untertitel beim Abspielen in eine von 20 Sprachen, lass dir die Übersetzung vorlesen und verbessere das Bild älterer Filme.</p>
 
-<p align="center"><strong><a href="https://github.com/basiliemami1-art/nava-player/releases/download/v2.5.2/NavaPlayer-Setup-2.5.2.exe">Windows-Installer (.exe)</a> · <a href="https://github.com/basiliemami1-art/nava-player/releases/download/v2.5.2/NavaPlayer-Portable-2.5.2.zip">Portable Version (.zip)</a> · <a href="https://github.com/basiliemami1-art/nava-player/releases/download/android-v1.2.0/Nava-Android-1.2.0-arm64-v8a.apk">Android (.apk)</a></strong><br>Windows 10 (1809+) / 11 · x64 · <a href="../ANDROID.md">Android 8+ (Einzelheiten, auf Englisch)</a> · GPL-3.0<br><sub>Ältere 32-Bit-Telefone: <a href="https://github.com/basiliemami1-art/nava-player/releases/download/android-v1.2.0/Nava-Android-1.2.0-armeabi-v7a.apk">ARMv7</a> · Emulatoren: <a href="https://github.com/basiliemami1-art/nava-player/releases/download/android-v1.2.0/Nava-Android-1.2.0-x86_64.apk">x86_64</a></sub></p>
+<p align="center"><strong><a href="https://github.com/basiliemami1-art/nava-player/releases/download/v2.6.0/NavaPlayer-Setup-2.6.0.exe">Windows-Installer (.exe)</a> · <a href="https://github.com/basiliemami1-art/nava-player/releases/download/v2.6.0/NavaPlayer-Portable-2.6.0.zip">Portable Version (.zip)</a> · <a href="https://github.com/basiliemami1-art/nava-player/releases/download/android-v1.2.1/Nava-Android-1.2.1-arm64-v8a.apk">Android (.apk)</a></strong><br>Windows 10 (1809+) / 11 · x64 · <a href="../ANDROID.md">Android 8+ (Einzelheiten, auf Englisch)</a> · GPL-3.0<br><sub>Ältere 32-Bit-Telefone: <a href="https://github.com/basiliemami1-art/nava-player/releases/download/android-v1.2.1/Nava-Android-1.2.1-armeabi-v7a.apk">ARMv7</a> · Emulatoren: <a href="https://github.com/basiliemami1-art/nava-player/releases/download/android-v1.2.1/Nava-Android-1.2.1-x86_64.apk">x86_64</a></sub></p>
 
 <p align="center"><a href="../../README.md#nava-in-77-seconds">Video ansehen</a> · <a href="../../README.md#code-signing-policy">Download prüfen</a> · <a href="../FEATURES.md">Funktionsübersicht</a></p>
 
@@ -23,6 +23,6 @@
 ![Bild und Mediathek](../images/library.jpg)
 
 <h2 dir="ltr">Datenschutz</h2>
-<p dir="ltr">Lokale Medien lassen sich offline abspielen. Der Übersetzungsdienst erhält Untertitel, Microsoft den vorzulesenden Text. Zur Transkription gehen Audioclips an Groq oder Gemini. Der Assistent kann Chatverlauf, Transkript und das gewählte Einzelbild an Gemini senden.</p>
+<p dir="ltr">Lokale Medien lassen sich offline abspielen. Der Übersetzungsdienst erhält Untertitel, Microsoft den vorzulesenden Text. Gesprochenes wird auf deinem PC erkannt; nur mit eigenem Schlüssel gehen Audioclips an Groq oder Gemini. Der Assistent kann Chatverlauf, Transkript und das gewählte Einzelbild an Gemini senden.</p>
 
 <p align="center"><a href="../../README.md#privacy">Datenschutz</a> · <a href="https://github.com/basiliemami1-art/nava-player/releases/latest">GitHub Releases</a> · <a href="https://github.com/basiliemami1-art/nava-player/issues">GitHub Issues</a></p>

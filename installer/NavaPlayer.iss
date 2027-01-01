@@ -2,9 +2,12 @@
 ; Build:  ISCC.exe installer\NavaPlayer.iss   (after "dotnet publish" into dist\app)
 
 #define AppName "Nava Player"
-#define AppVersion "2.5.2"
+#define AppVersion "2.6.0"
 #define AppExe "NavaPlayer.exe"
-#define SourceDir "..\dist\app-" + AppVersion
+; A trial build comes from its own folder: ISCC /DSourceDir=... /F<name>
+#ifndef SourceDir
+  #define SourceDir "..\dist\app-" + AppVersion
+#endif
 ; Windows remembers icons by file name: after an update the desktop kept showing the icon of the old version.
 ; Shortcuts and file types therefore point to this file. Give it a new name whenever the drawing changes.
 #define IconFile "nava-echo.ico"

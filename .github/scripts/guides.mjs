@@ -38,7 +38,7 @@ export const GUIDES = [
 <p>Choose <strong>Save translated subtitles (SRT)</strong> in the same panel. The file works in other players too.</p>
 <h2>If it doesn’t work</h2>
 <ul>
-  <li><strong>The film has no subtitles.</strong> Search for some with <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>F</kbd>, or let Nava make them from the speech. That needs a Gemini or Groq key, and sends pieces of the soundtrack to that service.</li>
+  <li><strong>The film has no subtitles.</strong> Search for some with <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>F</kbd>, or press <kbd>Shift</kbd> <kbd>C</kbd> and let Nava write them from the speech. It listens on your PC, with a language pack of about 36 MB that is downloaded once.</li>
   <li><strong>The subtitle track is a picture.</strong> Tracks copied from Blu-ray (PGS) or DVD (VobSub) are images, not text. Look for a text version of the same subtitles.</li>
   <li><strong>The lines come too early or too late.</strong> Press <kbd>Z</kbd> or <kbd>X</kbd> to move them, or let Nava sync the subtitles to the audio.</li>
 </ul>
@@ -74,7 +74,7 @@ export const GUIDES = [
 <p>در همان پنل <strong>ذخیرهٔ زیرنویس ترجمه‌شده (SRT)</strong> را بزنید. این فایل در پخش‌کننده‌های دیگر هم کار می‌کند.</p>
 <h2>اگر ترجمه نشد</h2>
 <ul>
-  <li><strong>فیلم اصلاً زیرنویس ندارد:</strong> با <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>F</kbd> در اینترنت دنبال زیرنویس بگردید، یا بگذارید نوا آن را از روی گفتار بسازد. برای این کار کلید Gemini یا Groq لازم است و تکه‌هایی از صدای فیلم به آن سرویس فرستاده می‌شود.</li>
+  <li><strong>فیلم اصلاً زیرنویس ندارد:</strong> با <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>F</kbd> در اینترنت دنبال زیرنویس بگردید، یا با <kbd>Shift</kbd> <kbd>C</kbd> بگذارید نوا آن را از روی گفتار بسازد. نوا روی کامپیوتر خودتان گوش می‌دهد و فقط یک بار بستهٔ زبانی حدود ۳۶ مگابایت دریافت می‌کند.</li>
   <li><strong>زیرنویس از نوع تصویر است:</strong> زیرنویس‌های بلوری (PGS) و دی‌وی‌دی (VobSub) عکس‌اند، نه متن. نسخهٔ متنی همان زیرنویس را پیدا کنید.</li>
   <li><strong>زیرنویس جلو یا عقب است:</strong> با <kbd>Z</kbd> و <kbd>X</kbd> جابه‌جایش کنید، یا بگذارید نوا آن را با صدای فیلم هماهنگ کند.</li>
 </ul>

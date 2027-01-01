@@ -121,6 +121,12 @@ public partial class CommandPalette : Window
             "ai dub dubbing voice tts speech دوبله صدا گوینده هوش مصنوعی", () => Player(vm.ToggleAiDub), accent: true);
         Add(GSmart, L.T("فا", "CC"), vm.PersianOn ? L.T("خاموش کردن زیرنویس فارسی", "Turn off smart subtitles") : L.T("زیرنویس فارسی هوشمند", "Smart subtitles"), L.T("ترجمهٔ خودکار با ", "Automatic translation with ") + vm.PersianEngineName, "C",
             "persian farsi subtitle translate translation ترجمه زیرنویس", () => Player(vm.TogglePersian), text: true, accent: true);
+        if (vm.CanHear)
+            Add(GSmart, Glyphs.Code(0xE720), L.T("ساختن زیرنویس از روی صدا", "Make subtitles from the sound"), L.T("برای فیلم، کلیپ یا کانالی که زیرنویس ندارد", "For a film, clip or channel without subtitles"), "Shift+C",
+                "speech to text transcribe captions hear listen sound subtitle زیرنویس صدا گفتار متن تبدیل", () => Player(vm.StartFromSound), accent: true);
+        if (NavaPlayer.Speech.SpeechEngine.Available)
+            Add(GSmart, Glyphs.Code(0xF2B7), L.T("زبان گفتار و بسته‌های زبان…", "Spoken language and language packs…"), L.T("برای ساختن زیرنویس از روی صدا", "For making subtitles from the sound"), null,
+                "speech language pack download tinyasr زبان گفتار بسته دانلود", () => w.OpenSpeechPack());
         foreach (var v in NeuralVoice.Persian)
             if (v.Id != vm.AiDubVoice)
                 Add(GSmart, PlayerViewModel.DubGlyph, L.T("گویندهٔ دوبله: ", "Voice-over voice: ") + v.Name + " (" + v.Gender + ")", L.T("صدای دوبلهٔ هوشمند", "AI voice-over voice"), null, "voice speaker narrator گوینده صدا " + v.Id,
@@ -138,6 +144,20 @@ public partial class CommandPalette : Window
             Add(GNow, Glyphs.Moon, L.T("تایمر خواب", "Sleep timer"), L.T("خاموشی خودکار بعد از چند دقیقه یا پایان قسمت", "Stop automatically after some minutes or at the end of the episode"), "T", "sleep timer خواب", vm.CycleSleepTimer);
             Add(GNow, Glyphs.Code(0xE8FD), L.T("فهرست پخش", "Play queue"), null, "Ctrl+L", "playlist queue", () => Drawer("playlist"));
             Add(GNow, Glyphs.Code(0xE946), L.T("اطلاعات رسانه", "Media info"), null, "I", "info details media", () => Drawer("info"));
+            if (vm.CanBookmark)
+            {
+                Add(GNow, Glyphs.Bookmark, L.T("نشانک گذاشتن روی همین لحظه", "Bookmark this moment"), null, "Ctrl+B", "bookmark mark scene نشانه صحنه", () => vm.ToggleBookmarkAtCurrent());
+                Add(GNow, Glyphs.Bookmark, L.T("نشانک‌های این فیلم", "Bookmarks"), null, "Ctrl+Shift+B", "bookmarks scenes list نشانک", () => Player(() => w.Player.OpenBookmarks()));
+            }
+            if (vm.CanSaveClip) Add(GNow, Glyphs.Scissors, vm.IsAudioOnly ? L.T("ذخیرهٔ بخشی از آهنگ", "Save a part of the song") : L.T("ذخیرهٔ بخشی از فیلم", "Save a clip"), vm.IsAudioOnly ? null : L.T("ویدیو، GIF یا فقط صدا، با زیرنویس روی تصویر", "Video, GIF or only the sound, with subtitles on the picture"), "Ctrl+Shift+S",
+                "clip gif cut export share برش کلیپ گیف", () => Player(() => w.Player.OpenClipExport()));
+            if (vm.CanRecordLive || vm.IsRecording) Add(GNow, Glyphs.Record, vm.IsRecording ? L.T("پایان ضبط", "Stop recording") : L.T("ضبط این پخش زنده", "Record this channel"), null, "Ctrl+R", "record dvr recording ضبط", vm.ToggleLiveRecording);
+            if (!w.IsFullscreen) Add(GNow, Glyphs.SmallWindow, L.T("پنجرهٔ کوچک روی برنامه‌های دیگر", "Small window above other programs"), null, "Ctrl+M", "pip picture in picture mini floating small شناور", w.TogglePip);
+            if (vm.CanHaveLyrics)
+            {
+                Add(GNow, Glyphs.Lyrics, vm.MusicLyricsOn ? L.T("پنهان کردن متن آهنگ", "Hide the lyrics") : L.T("نمایش متن آهنگ", "Show the lyrics"), null, "Y", "lyrics words karaoke lrc شعر متن", () => Player(vm.ToggleMusicLyrics));
+                Add(GNow, Glyphs.Lyrics, L.T("افزودن فایل متن آهنگ (LRC)", "Add a lyrics file (LRC)"), null, null, "lyrics lrc file import شعر", () => Player(w.Player.AddLyricsDialog));
+            }
             Add(GNow, Glyphs.Code(0xE71A), L.T("توقف پخش", "Stop playback"), null, "Ctrl+Del", "stop", vm.Stop);
         }
 
@@ -154,12 +174,13 @@ public partial class CommandPalette : Window
         Add(GOpen, Glyphs.Code(0xE8E5), L.T("باز کردن فایل", "Open file"), null, "Ctrl+O", "open file", () => w.Player.OpenFileDialog());
         Add(GOpen, Glyphs.Code(0xE8B7), L.T("باز کردن پوشه", "Open folder"), null, "Ctrl+Shift+O", "open folder", () => w.Player.OpenFolderDialog());
         Add(GOpen, Glyphs.Code(0xE71B), L.T("پخش لینک", "Play a link"), null, "Ctrl+U", "url link stream", () => w.OpenUrlDialog());
+        Add(GOpen, Glyphs.Server, L.T("سرورهای شبکه", "Network servers"), L.T("فیلم‌ها و آهنگ‌های Jellyfin، Emby و WebDAV", "Films and songs on Jellyfin, Emby and WebDAV"), "Ctrl+Shift+N", "server network jellyfin emby webdav nas nextcloud synology dlna سرور شبکه", () => w.OpenServers());
         Add(GOpen, Glyphs.Phone, L.T("کنترل با گوشی", "Phone remote"), L.T("کد QR برای وصل شدن گوشی", "QR code to connect your phone"), null, "remote phone mobile qr ریموت", () => Player(w.Player.ShowRemote));
         Add(GOpen, Glyphs.Code(0xE718), w.Topmost ? L.T("برداشتن «همیشه رو»", "Turn off “Always on top”") : L.T("همیشه رو", "Always on top"), null, "Ctrl+T", "always on top pin topmost", w.ToggleTopmost);
 
         Add(GGo, Glyphs.Code(0xE80F), L.T("خانه", "Home"), null, null, "home library کتابخانه", () => w.ShowPage("home"));
         Add(GGo, Glyphs.Code(0xE8B9), L.T("کتابخانهٔ فیلم و سریال", "Movie & series library"), null, null, "library folders movies series کتابخانه پوشه", () => w.ShowPage("library"));
-        Add(GGo, Glyphs.Code(0xE8D6), L.T("موسیقی و آلبوم‌ها", "Music & albums"), null, null, "music albums artists موسیقی خواننده آلبوم", () => w.ShowPage("music"));
+        Add(GGo, Glyphs.Code(0xE8D6), L.T("موسیقی و آلبوم‌ها", "Music & albums"), null, null, "music albums artists playlists موسیقی خواننده آلبوم پلی لیست", () => w.ShowPage("music"));
         Add(GGo, Glyphs.Play, L.T("پخش‌کننده", "Player"), null, null, "player", () => w.ShowPage("player"));
         Add(GGo, Glyphs.Code(0xE7F4), L.T("تلویزیون آنلاین", "Live TV"), null, null, "tv live iptv channels تلویزیون", () => w.ShowPage("tv"));
         Add(GGo, Glyphs.Code(0xE787), L.T("جدول پخش برنامه‌ها", "TV guide"), L.T("راهنمای تلویزیون (EPG)", "Program schedule (EPG)"), null, "guide epg schedule برنامه", () => { w.ShowPage("tv"); w.LiveTv?.ShowTab("guide"); });
@@ -174,12 +195,11 @@ public partial class CommandPalette : Window
             double pct = h.Duration > 0 ? Math.Clamp(h.Position / h.Duration, 0, 1) : 0;
             var sub = (pct > 0.02 ? Fa.Num(Math.Round(pct * 100)) + L.T("٪ دیده شده، ", "% watched · ") : "") + When(h.LastPlayed);
             var glyph = h.Kind == "youtube" ? Glyphs.Code(0xE714) : h.Kind == "url" ? Glyphs.Globe : Glyphs.Code(0xE8B2);
-            Add(GHistory, glyph, h.ShownTitle, sub, null, h.Title + " " + Path.GetFileName(h.Source), () =>
+            Add(GHistory, glyph, h.ShownTitle, sub, null, h.Title + " " + Path.GetFileName(h.Source), async () =>
             {
                 w.ShowPage("player");
                 if (entry.Kind != "file") _ = vm.OpenUrlAsync(entry.Source);
-                else if (File.Exists(entry.Source)) vm.OpenPaths(new[] { entry.Source });
-                else vm.ShowMessage(Glyphs.Warning, L.T("این فایل دیگر پیدا نمی‌شود", "This file can no longer be found"));
+                else if (await w.FindFileAsync(entry.Source)) vm.OpenPaths(new[] { entry.Source });
             });
         }
 

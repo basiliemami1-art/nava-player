@@ -42,7 +42,7 @@ public partial class PlayerDrawer : UserControl
         LoadAppearance();
         UpdatePlaylistEmpty();
         UpdateEngineHint();
-        SettingsService.Changed += () => { LoadAppearance(); UpdateEngineHint(); };
+        SettingsService.Changed += () => { LoadAppearance(); UpdateEngineHint(); _vm?.RefreshCanHear(); };
     }
 
     // This overlay never activates. Tab follows only visible help buttons in the current pane.
@@ -107,7 +107,7 @@ public partial class PlayerDrawer : UserControl
             {
                 "nvidia" => L.T("در برنامهٔ NVIDIA گزینهٔ Super Resolution را روشن کنید.", "Enable Super Resolution in the NVIDIA app."),
                 "intel" => "Intel Video Super Resolution",
-                _ => L.T("نیازمند NVIDIA RTX یا Intel Arc/Iris Xe", "Requires NVIDIA RTX or Intel Arc/Iris Xe"),
+                _ => L.T("نیازمند NVIDIA RTX یا Intel Arc/Iris Xe؛ در کارت‌های دیگر، تصویر با روش خود نوا بزرگ می‌شود.", "Requires NVIDIA RTX or Intel Arc/Iris Xe. On other cards Nava enlarges the picture its own way."),
             };
         }
     }
@@ -276,10 +276,13 @@ public partial class PlayerDrawer : UserControl
         if (ItemOf(sender) is { } i) try { Clipboard.SetText(i.Source); } catch { }
     }
 
-    private void OnItemReveal(object sender, RoutedEventArgs e)
+    private async void OnItemReveal(object sender, RoutedEventArgs e)
     {
-        if (ItemOf(sender) is { } i && i.Kind == MediaKind.File && File.Exists(i.Source))
-            Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{i.Source}\"") { UseShellExecute = true });
+        if (ItemOf(sender) is { Kind: MediaKind.File } i)
+        {
+            if (Window.GetWindow(this) is MainWindow w ? await w.FindFileAsync(i.Source) : File.Exists(i.Source))
+                Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{i.Source}\"") { UseShellExecute = true });
+        }
         else if (ItemOf(sender) is { } u && u.Kind != MediaKind.File)
             WebLinks.Open(u.Source);
     }
@@ -383,6 +386,8 @@ public partial class PlayerDrawer : UserControl
     // ------------------------------------------------------------------ Persian
 
     private void OnPersianSwitch(object sender, RoutedEventArgs e) => _vm?.TogglePersian();
+    private void OnFromSound(object sender, RoutedEventArgs e) => _vm?.StartFromSound();
+    private void OnSpokenLanguage(object sender, RoutedEventArgs e) => _vm?.ChooseSpokenLanguage();
 
     private void OnEngine(object sender, RoutedEventArgs e)
     {
@@ -536,7 +541,7 @@ public partial class PlayerDrawer : UserControl
     /// <summary>Test hook: scroll the open pane.</summary>
     internal void TestScroll(double offset)
     {
-        foreach (var sv in new[] { PaneAudio, PaneVideo }) if (sv.Visibility == Visibility.Visible) sv.ScrollToVerticalOffset(offset);
+        foreach (var sv in new[] { PaneAudio, PaneVideo, PaneInfo }) if (sv.Visibility == Visibility.Visible) sv.ScrollToVerticalOffset(offset);
     }
     private void OnRemoveDub(object sender, RoutedEventArgs e) => _vm?.RemoveDubs();
     private void OnEqReset(object sender, RoutedEventArgs e) => _vm?.ApplyEqPreset("flat");
@@ -733,10 +738,10 @@ public partial class PlayerDrawer : UserControl
             ("Space / K", L.T("پخش و مکث", "Play / pause")), ("← / →", L.T("۵ ثانیه عقب / جلو", "Back / forward 5 seconds")), ("Ctrl + ← / →", L.T("۳۰ ثانیه عقب / جلو", "Back / forward 30 seconds")), ("J / L", L.T("۱۰ ثانیه عقب / جلو", "Back / forward 10 seconds")),
             ("↑ / ↓", L.T("بلندی صدا", "Volume")), ("M", L.T("بی‌صدا", "Mute")), (L.T("F / دوبار کلیک", "F / double-click"), L.T("تمام‌صفحه", "Full screen")), ("Esc", L.T("خروج از تمام‌صفحه", "Exit full screen")),
             ("N / P", L.T("بعدی / قبلی", "Next / previous")), ("[ / ]", L.T("کند / تند کردن", "Slower / faster")), ("Backspace", L.T("سرعت عادی", "Normal speed")), (", / .", L.T("فریم به فریم", "Frame by frame")),
-            ("C", L.T("زیرنویس ترجمه‌شده", "Smart subtitles")), ("V", L.T("ترک زیرنویس بعدی", "Next subtitle track")), ("A", L.T("ترک صدای بعدی", "Next audio track")), ("Z / X", L.T("تأخیر زیرنویس", "Subtitle delay")), ("Shift + Z / X", L.T("تأخیر صدا (با Ctrl: یک ثانیه)", "Audio delay (with Ctrl: one second)")), ("Ctrl + Shift + A", L.T("افزودن فایل دوبله", "Add dub file")), ("Ctrl + 0…4", L.T("ارتقای کارتون: خاموش / A / B / C / خودکار", "Cartoon upscaling: off / A / B / C / auto")), ("Ctrl + Shift + F", L.T("جست‌وجوی زیرنویس در اینترنت", "Search subtitles online")), (L.T("تلویزیون: ↑ / ↓", "TV: ↑ / ↓"), L.T("شبکهٔ بعد / قبل", "Next / previous channel")), (L.T("تلویزیون: عدد", "TV: number"), L.T("رفتن به شمارهٔ شبکه", "Go to channel number")), (L.T("تلویزیون: Backspace", "TV: Backspace"), L.T("شبکهٔ قبلی", "Previous channel")), (L.T("تلویزیون: Enter / I", "TV: Enter / I"), L.T("فهرست شبکه‌ها / اطلاعات برنامه", "Channel list / programme info")), (L.T("تلویزیون: Esc", "TV: Esc"), L.T("برگشت به راهنمای شبکه‌ها", "Back to the channel guide")),
-            ("S", L.T("عکس از تصویر", "Screenshot")), ("0 … 9", L.T("پرش به ۰٪ تا ۹۰٪", "Jump to 0%–90%")), ("B", L.T("تکرار A-B", "A-B repeat")), (L.T("L (با Ctrl)", "L (with Ctrl)"), L.T("فهرست پخش", "Play queue")),
+            ("C", L.T("زیرنویس ترجمه‌شده", "Smart subtitles")), ("Shift + C", L.T("زیرنویس از روی صدا", "Subtitles from the sound")), ("V", L.T("ترک زیرنویس بعدی", "Next subtitle track")), ("A", L.T("ترک صدای بعدی", "Next audio track")), ("Z / X", L.T("تأخیر زیرنویس", "Subtitle delay")), ("Shift + Z / X", L.T("تأخیر صدا (با Ctrl: یک ثانیه)", "Audio delay (with Ctrl: one second)")), ("Ctrl + Shift + A", L.T("افزودن فایل دوبله", "Add dub file")), ("Ctrl + 0…4", L.T("ارتقای کارتون: خاموش / A / B / C / خودکار", "Cartoon upscaling: off / A / B / C / auto")), ("Ctrl + Shift + F", L.T("جست‌وجوی زیرنویس در اینترنت", "Search subtitles online")), (L.T("تلویزیون: ↑ / ↓", "TV: ↑ / ↓"), L.T("شبکهٔ بعد / قبل", "Next / previous channel")), (L.T("تلویزیون: عدد", "TV: number"), L.T("رفتن به شمارهٔ شبکه", "Go to channel number")), (L.T("تلویزیون: Backspace", "TV: Backspace"), L.T("شبکهٔ قبلی", "Previous channel")), (L.T("تلویزیون: Enter / I", "TV: Enter / I"), L.T("فهرست شبکه‌ها / اطلاعات برنامه", "Channel list / programme info")), (L.T("تلویزیون: Esc", "TV: Esc"), L.T("برگشت به راهنمای شبکه‌ها", "Back to the channel guide")),
+            ("S", L.T("عکس از تصویر", "Screenshot")), ("0 … 9", L.T("پرش به ۰٪ تا ۹۰٪", "Jump to 0%–90%")), ("B", L.T("تکرار A-B", "A-B repeat")), ("Ctrl + Shift + S", L.T("ذخیرهٔ بخشی از فیلم", "Save a clip")), ("Ctrl + B", L.T("نشانک روی همین لحظه", "Bookmark this moment")), ("Ctrl + Shift + B", L.T("همهٔ نشانک‌ها", "All bookmarks")), ("Ctrl + PageUp / PageDown", L.T("نشانک قبلی / بعدی", "Previous / next bookmark")), ("Y", L.T("متن آهنگ", "Lyrics")), ("Ctrl + R", L.T("ضبط پخش زنده", "Record live TV")), (L.T("L (با Ctrl)", "L (with Ctrl)"), L.T("فهرست پخش", "Play queue")),
             ("E", L.T("تقویت دیالوگ", "Dialogue boost")), ("Q", L.T("یکسان‌سازی صدا / حالت شب", "Volume leveling / night mode")), ("T", L.T("تایمر خواب", "Sleep timer")), ("Ctrl + Delete", L.T("توقف", "Stop")),
-            ("Ctrl + O", L.T("باز کردن فایل", "Open file")), ("Ctrl + U", L.T("پخش لینک", "Play a link")), ("Ctrl + T", L.T("همیشه رو", "Always on top")), ("I", L.T("اطلاعات رسانه", "Media info")),
+            ("Ctrl + O", L.T("باز کردن فایل", "Open file")), ("Ctrl + U", L.T("پخش لینک", "Play a link")), ("Ctrl + Shift + N", L.T("سرورهای شبکه", "Network servers")), ("Ctrl + M", L.T("پنجرهٔ کوچک", "Small window")), ("Ctrl + T", L.T("همیشه رو", "Always on top")), ("I", L.T("اطلاعات رسانه", "Media info")),
         };
         foreach (var (k, d) in keys)
         {

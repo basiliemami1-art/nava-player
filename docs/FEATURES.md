@@ -9,9 +9,9 @@
 ### Real-time subtitle translation and bilingual subtitles
 - Any subtitle — a file next to the video, an embedded track, an online link or YouTube — is **translated live while you watch**.
 - Choose from **20 languages** (English, Persian, Arabic, Spanish, French, German, Italian, Portuguese, Russian, Ukrainian, Polish, Dutch, Turkish, Hindi, Urdu, Indonesian, Vietnamese, Chinese, Japanese, Korean).
-- Translation options include **Instant** (Google first, then Gemini replaces each line with a more fluent version), **Gemini** (context-aware, with an automatic glossary for every video) and **Google Translate** (free, no key).
+- Translation options include **Instant** (Google first, then Gemini replaces each line with a more fluent version), **Gemini** (context-aware, with an automatic glossary for every video; Gemini Helium first, Gemini 3.8 Flash when its free allowance is used up) and **Google Translate** (free, no key).
 - **Dual subtitles** show the original above the translation. In language learning mode, click a word to see its meaning.
-- **Automatic subtitle generation** uses Groq Whisper or Gemini to transcribe speech. [Review what these services receive](../README.md#privacy).
+- **Subtitles from the sound** for films, clips and live channels that have none (`Shift+C`). Nava listens on your PC with a language pack of about 36 MB, writes down what is said and translates it. A live channel steps back a few seconds once, so that each line is there when it is spoken. With a Groq or Gemini key, films can be transcribed online instead. [Review what these services receive](../README.md#privacy).
 
 ### AI voice-over
 Translated lines are read aloud in a natural voice (Microsoft’s neural voices — voice availability varies by language) while the film’s own sound steps back. You can also **sync a dub from another copy** of the same film — a file or a link — and Nava lines it up with the picture, even when that copy is censored or runs at another speed.
@@ -30,12 +30,16 @@ Translated lines are read aloud in a natural voice (Microsoft’s neural voices 
 ### Library, music and queue
 ![Movie and series library](images/library.jpg)
 
+- **Small window** above other programs, **bookmarks** with notes, and **saving a part** of a film or song as a file of its own.
+- **Lyrics** that follow the song, from a file next to it or, only after you allow it, from LRCLIB; with a translation if you want one.
+- **Your own media server**: folders on WebDAV and films on Jellyfin.
+
 Movies and series with seasons and **missing episodes**, watch state that follows **moved or renamed files**, posters and synopses (optional TMDB key), a music view by artist and album (ID3, FLAC and M4A tags), M3U queues and “continue watching”.
 
 ### YouTube subtitle translation and live TV (IPTV)
 - **YouTube** with your own account, translated subtitles and downloads.
 - **Web links** from supported sites (via [yt-dlp](https://github.com/yt-dlp/yt-dlp)), HLS and live streams.
-- **Live TV** from M3U and Xtream playlists, with a program guide (EPG), reminders and stream health.
+- **Live TV** from M3U and Xtream playlists, with a program guide (EPG), reminders and stream health. **Recording** goes on after a lost connection and stops before the disk is full.
 
 ### Subtitle toolkit
 ![Subtitle tools in the player drawer](images/subtitle-tools.jpg)

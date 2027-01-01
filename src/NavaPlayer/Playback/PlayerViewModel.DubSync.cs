@@ -33,8 +33,8 @@ public sealed partial class PlayerViewModel
         if (!CanTakeDub) throw new InvalidOperationException(L.T("برای این پخش نمی‌شود دوبله گذاشت", "A dub can't be added to this playback"));
         double videoDuration = Duration;
         var own = AudioTracks.Where(t => !t.IsExternal).OrderByDescending(t => t.IsSelected).FirstOrDefault();
-        string videoSource = item.Resolved?.VideoUrl is { Length: > 0 } v && item.Resolved.AudioUrl == null ? v : item.Resolved?.AudioUrl ?? item.Source;
-        var videoHeaders = item.Resolved?.Headers;
+        string videoSource = item.Resolved?.VideoUrl is { Length: > 0 } v && item.Resolved.AudioUrl == null ? v : item.Resolved?.AudioUrl ?? item.Readable.Url;
+        var videoHeaders = item.Readable.Headers;
         bool localVideo = item.Kind == MediaKind.File;
         var sw = System.Diagnostics.Stopwatch.StartNew();
         DubSyncBusy = true;

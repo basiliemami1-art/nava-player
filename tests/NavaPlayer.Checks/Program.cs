@@ -15,7 +15,7 @@ using NavaPlayer.Subtitles;
 using NavaPlayer.Views;
 using Tr = NavaPlayer.Translation;
 
-internal static class Program
+internal static partial class Program
 {
     private static int _passed;
     private static readonly List<string> UiErrors = new();
@@ -81,7 +81,8 @@ internal static class Program
                 TestFileInputs(edge.Vm, Path.Combine(Environment.GetEnvironmentVariable("NAVA_TEST_MEDIA_DIR")!, "h264_aac.mp4"));
                 edge.Close(); Wait(300);
             }
-            else TestWindows();
+            else if (Environment.GetEnvironmentVariable("NAVA_TOOLS_ONLY") is { Length: > 0 } tools) { if (tools == "none") TestWindows(); else TestMediaTools(tools); } // in parts, which can run side by side
+            else { TestWindows(); TestMediaTools("all"); }
             MediaCatalog.Shutdown();
             Check(UiErrors.Count == 0, "No unhandled UI exceptions: " + string.Join(" | ", UiErrors));
             Console.WriteLine($"RESULT {_passed} checks passed; artifacts: {_root}");
@@ -286,11 +287,14 @@ internal static class Program
         foreach (var v in new[] { "NAVA_GEMMA_BASE", "NAVA_GROQ_BASE", "NAVA_CEREBRAS_BASE" }) Environment.SetEnvironmentVariable(v, server.Base);
 
         string Ids(string mode) => string.Join(",", Tr.TextEngine.ChainFor(mode).Select(e => e.Id));
-        Check(Ids("assist") == "gemini,gemma,groq,hydrogen,cerebras" && Ids("main") == "hydrogen,gemini,gemma,groq,cerebras" && Ids("off") == "gemini,gemma,groq,cerebras",
-            "Hydrogen's place in the engine chain follows its setting; Cerebras (no longer free) comes last");
-        Check(Tr.ModelCatalog.PickHydrogen(new[] { "gemini-3.8-flash", "gemini-4-hydrogen", "gemini-4.1-hydrogen-preview-11-2026", "gemini-4-carbon" }) == "gemini-4-hydrogen"
-            && Tr.ModelCatalog.PickHydrogen(new[] { "gemini-4-hydrogen", "gemini-4.1-hydrogen" }) == "gemini-4.1-hydrogen"
-            && Tr.ModelCatalog.PickHydrogen(new[] { "gemini-3.8-flash" }) == null, "The newest stable Hydrogen is taken from Google's list (no preview)");
+        Check(Ids("main") == "helium,gemini,gemma,groq,cerebras" && Ids("") == Ids("main") && Ids("assist") == "gemini,gemma,groq,helium,cerebras" && Ids("off") == "gemini,gemma,groq,cerebras",
+            "Helium leads the engine chain with Flash behind it; its place follows the setting, and Cerebras (no longer free) comes last");
+        Check(Tr.ModelCatalog.PickHelium(new[] { "gemini-3.8-flash", "gemini-4-hydrogen", "gemini-helium", "gemini-4-neon", "gemini-4-carbon" }) == "gemini-helium"
+            && Tr.ModelCatalog.PickHelium(new[] { "gemini-helium", "gemini-5-helium", "gemini-5.1-helium-preview-03-2027" }) == "gemini-5-helium"
+            && Tr.ModelCatalog.PickHelium(new[] { "gemini-helium", "gemini-helium-2", "gemini-helium-12-2026" }) == "gemini-helium-2"
+            && Tr.ModelCatalog.PickHelium(new[] { "gemini-4-hydrogen", "gemini-4.1-hydrogen", "gemini-4-neon" }) == "gemini-4.1-hydrogen"
+            && Tr.ModelCatalog.PickHelium(new[] { "gemini-3.8-flash", "gemini-4-neon", "gemini-4-carbon" }) == null,
+            "The newest stable Helium is taken from Google's list, Hydrogen where it is missing; never a preview or a paid model");
         var groq = ((Tr.OpenAiEngine)Tr.TextEngine.Groq).Preferred;
         var listed = new[] { "canopylabs/orpheus-arabic-saudi", "canopylabs/orpheus-v1-english", "meta-llama/llama-prompt-guard-2-22m", "openai/gpt-oss-120b",
             "openai/gpt-oss-20b", "openai/gpt-oss-safeguard-20b", "qwen/qwen3.8-27b", "whisper-large-v3", "whisper-large-v3-turbo" };
@@ -309,61 +313,87 @@ internal static class Program
             }),
         }.ToJsonString();
         const string dailyQuota = "{\"error\":{\"code\":429,\"message\":\"quota\",\"status\":\"RESOURCE_EXHAUSTED\",\"details\":[{\"@type\":\"type.googleapis.com/google.rpc.QuotaFailure\",\"violations\":[{\"quotaId\":\"GenerateRequestsPerDayPerProjectPerModel-FreeTier\"}]}]}}";
-        bool hydrogenOut = true;
+        bool heliumOut = true, heliumMissing = false;
         server.Answer = (path, body) =>
         {
-            bool hydrogen = path.EndsWith("/gemini-4-hydrogen:generateContent"), flash = path.EndsWith("/" + Tr.ModelCatalog.BuiltInGemini + ":generateContent");
-            if (!hydrogen && !flash) return (404, "{}");
-            if (hydrogen && hydrogenOut) return (429, dailyQuota);
+            bool hydrogen = path.EndsWith("/gemini-4-hydrogen:generateContent") && heliumMissing;
+            bool helium = path.EndsWith("/gemini-helium:generateContent") && !heliumMissing, flash = path.EndsWith("/" + Tr.ModelCatalog.BuiltInGemini + ":generateContent");
+            if (!helium && !hydrogen && !flash) return (404, "{}");
+            if (helium && heliumOut) return (429, dailyQuota);
             var prompt = System.Text.Json.Nodes.JsonNode.Parse(body)!["contents"]![0]!["parts"]!.AsArray().Last()!["text"]!.ToString();
             if (prompt.Contains("Transcript:"))
-                return (200, Reply("{\"topic\":\"" + (hydrogen ? "hydrogen topic" : "flash topic") + "\",\"register\":\"casual\",\"glossary\":[],\"address\":\"\"}"));
+                return (200, Reply("{\"topic\":\"" + (helium ? "helium topic" : "flash topic") + "\",\"register\":\"casual\",\"glossary\":[],\"address\":\"\"}"));
             var items = new System.Text.Json.Nodes.JsonArray();
             int at = prompt.IndexOf("Lines:\n", StringComparison.Ordinal);
             foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(prompt[(at + 7)..], @"^(\d+)\. (.*)$", System.Text.RegularExpressions.RegexOptions.Multiline))
             {
                 if (flash && m.Groups[2].Value.Contains("HARD")) continue; // Flash leaves this one out, every time
-                items.Add(new System.Text.Json.Nodes.JsonObject { ["id"] = int.Parse(m.Groups[1].Value), ["text"] = (hydrogen ? "هیدروژن " : "فلش ") + m.Groups[1].Value });
+                items.Add(new System.Text.Json.Nodes.JsonObject { ["id"] = int.Parse(m.Groups[1].Value), ["text"] = (helium ? "هلیوم " : hydrogen ? "هیدروژن " : "فلش ") + m.Groups[1].Value });
             }
             return (200, Reply(new System.Text.Json.Nodes.JsonObject { ["translations"] = items }.ToJsonString()));
         };
 
         var s = SettingsService.Current;
-        var (oldProxy, oldMode, oldChecked) = (s.ProxyMode, s.HydrogenMode, s.GeminiModelsChecked);
-        s.GeminiApiKey = "stand-in-key"; s.ProxyMode = "none"; s.GeminiModelsChecked = DateTime.UtcNow; s.HydrogenModelFound = "";
+        var (oldProxy, oldMode, oldChecked) = (s.ProxyMode, s.HeliumMode, s.GeminiModelsChecked);
+        var outOf = new List<string>();
+        void NoteOut(string model) => outOf.Add(model);
+        s.GeminiApiKey = "stand-in-key"; s.ProxyMode = "none"; s.GeminiModelsChecked = DateTime.UtcNow; s.HeliumModelFound = "";
         void Rested() { foreach (var e in Tr.TextEngine.All) e.BlockedUntil = default; server.Requests.Clear(); }
         T Run<T>(Task<T> task) { Pump(task, 30000); return task.Result; }
         var ctx = new Tr.TranslationContext { Title = "stand-in", SourceLangName = "English" };
         try
         {
-            s.HydrogenMode = "main"; Rested();
-            var first = Run(Tr.GeminiTranslator.TranslateAsync(new[] { "Hello" }, ctx, default));
-            Check(server.Requests.Count >= 2 && server.Requests[0].Path.EndsWith("/gemini-4-hydrogen:generateContent")
-                && server.Requests[0].Body.Contains("\"thinkingLevel\":\"low\"") && !server.Requests[0].Body.Contains("temperature"),
-                "As the main engine, Hydrogen is asked first, at a low thinking level and without a temperature");
-            Check(first[0] == "فلش 1" && !Tr.GeminiTranslator.IsBlocked && !Tr.TextEngine.Hydrogen.Ready && Tr.TextEngine.Gemini.Ready,
-                "Hydrogen's used-up daily quota rests only Hydrogen: Flash carries on and its own quota stays open");
+            s.HeliumMode = "main"; heliumOut = false; Rested();
+            Tr.GeminiTranslator.QuotaExhausted += NoteOut;
+            var every = Run(Tr.GeminiTranslator.TranslateAsync(new[] { "Good morning", "This HARD line", "See you" }, ctx, default));
+            Check(every.SequenceEqual(new[] { "هلیوم 1", "هلیوم 2", "هلیوم 3" }) && server.Requests.Count == 1 && server.Requests[0].Path.EndsWith("/gemini-helium:generateContent")
+                && Tr.GeminiTranslator.LastEngine == "Gemini Helium" && Tr.GeminiTranslator.GeminiName == "Gemini Helium",
+                "Helium writes every line in one request, and the status line names it");
+            Check(server.Requests[0].Body.Contains("\"thinkingLevel\":\"low\"") && server.Requests[0].Body.Contains("\"maxOutputTokens\":65536") && !server.Requests[0].Body.Contains("temperature"),
+                "Helium is asked at a low thinking level, with its full output length and without a temperature");
+            var key = Run(Tr.GeminiTranslator.TestKeyAsync(default));
+            Check(key == ("هلیوم 1", "Gemini Helium", null), "The key test goes through Helium");
 
-            s.HydrogenMode = "assist"; hydrogenOut = false; Rested();
+            heliumOut = true; Rested();
+            var first = Run(Tr.GeminiTranslator.TranslateAsync(new[] { "Hello" }, ctx, default));
+            Check(first[0] == "فلش 1" && !Tr.GeminiTranslator.IsBlocked && !Tr.TextEngine.Helium.Ready && Tr.TextEngine.Gemini.Ready && (Tr.TextEngine.Helium.BlockedUntil - Tr.TextEngine.NextPacificMidnight()).Duration() < TimeSpan.FromSeconds(5)
+                && Tr.GeminiTranslator.LastEngine == Tr.ModelCatalog.GeminiLabel,
+                "Helium's used-up daily quota rests only Helium, until Google's midnight: Flash carries on and its own quota stays open");
+            server.Requests.Clear();
+            Run(Tr.GeminiTranslator.TranslateAsync(new[] { "Hello again" }, ctx, default));
+            Check(server.Requests.Count == 1 && server.Requests[0].Path.Contains("flash") && outOf.SequenceEqual(new[] { "Gemini Helium" }),
+                "The next lines go straight to Flash, and the viewer is told once that Helium's quota is used up");
+            key = Run(Tr.GeminiTranslator.TestKeyAsync(default));
+            Check(key.Sample == "فلش 1" && key.Engine == Tr.ModelCatalog.GeminiLabel && key.Note!.StartsWith("Gemini Helium: "), "With Helium used up the key test passes through Flash and says why");
+
+            heliumMissing = true; Rested();
+            var standIn = Run(Tr.GeminiTranslator.TranslateAsync(new[] { "Hello" }, ctx, default));
+            Check(standIn[0] == "هیدروژن 1" && Tr.GeminiTranslator.LastEngine == "Gemini 4 Hydrogen" && server.Requests.Count == 2, "A key that is not offered Helium gets Hydrogen");
+            heliumMissing = false;
+            Tr.ModelCatalog.KeyChanged(); s.GeminiModelsChecked = DateTime.UtcNow;
+            Check(Tr.ModelCatalog.Helium == "gemini-helium", "With another key Helium gets its chance again");
+
+            s.HeliumMode = "assist"; heliumOut = false; Rested();
             var hard = Run(Tr.GeminiTranslator.TranslateAsync(new[] { "Good morning", "This HARD line", "See you" }, ctx, default));
-            var paths = server.Requests.Select(r => r.Path.Contains("hydrogen") ? "H" : "F").ToList();
-            Check(hard[0] == "فلش 1" && hard[1] == "هیدروژن 1" && hard[2] == "فلش 3" && string.Join("", paths) == "FFH",
-                "A line Flash leaves out twice is written by Hydrogen (assist), the rest stay Flash's");
+            var paths = server.Requests.Select(r => r.Path.Contains("helium") ? "H" : "F").ToList();
+            Check(hard[0] == "فلش 1" && hard[1] == "هلیوم 1" && hard[2] == "فلش 3" && string.Join("", paths) == "FFH",
+                "A line Flash leaves out twice is written by Helium (assist), the rest stay Flash's");
 
             Rested();
             Pump(Tr.GeminiTranslator.BuildGlossaryAsync("We talk about things.", ctx, default), 30000);
-            Check(ctx.Topic == "hydrogen topic" && server.Requests.Count == 1, "The video's glossary is built by Hydrogen first (assist)");
+            Check(ctx.Topic == "helium topic" && server.Requests.Count == 1, "The video's glossary is built by Helium first (assist)");
 
-            s.HydrogenMode = "off"; Rested();
+            s.HeliumMode = "off"; Rested();
             var off = Run(Tr.GeminiTranslator.TranslateAsync(new[] { "Good morning", "This HARD line" }, ctx, default));
             var glossaryCtx = new Tr.TranslationContext { Title = "stand-in", SourceLangName = "English" };
             Pump(Tr.GeminiTranslator.BuildGlossaryAsync("We talk about things.", glossaryCtx, default), 30000);
-            Check(off[0] == "فلش 1" && off[1] == null && glossaryCtx.Topic == "flash topic" && server.Requests.All(r => !r.Path.Contains("hydrogen")),
-                "With Hydrogen off nothing is sent to it");
+            Check(off[0] == "فلش 1" && off[1] == null && glossaryCtx.Topic == "flash topic" && server.Requests.All(r => r.Path.Contains("flash")),
+                "With Helium off nothing is sent to it");
         }
         finally
         {
-            s.GeminiApiKey = ""; s.ProxyMode = oldProxy; s.HydrogenMode = oldMode; s.GeminiModelsChecked = oldChecked;
+            Tr.GeminiTranslator.QuotaExhausted -= NoteOut;
+            s.GeminiApiKey = ""; s.ProxyMode = oldProxy; s.HeliumMode = oldMode; s.GeminiModelsChecked = oldChecked;
             s.GeminiQuotaUntil = default; s.GeminiQuotaKey = null;
             foreach (var e in Tr.TextEngine.All) e.BlockedUntil = default;
         }
@@ -1112,9 +1142,10 @@ internal static class Program
             "Report a problem opens the bug form with the version filled in");
         TestWelcome(window);
         foreach (var page in new[] { "home", "settings", "library", "music" }) { window.ShowPage(page); Wait(300); CheckButtonNames(window, page); }
-        Check(settingsPage.HydrogenAssist.IsChecked == true && settingsPage.HydrogenOff.IsChecked != true && settingsPage.HydrogenMain.IsChecked != true,
-            "Settings offer Hydrogen as a helper by default");
-        settingsPage.HydrogenAssist.BringIntoView(new Rect(0, -200, 1, 400)); Wait(300); Shot(window, "settings-hydrogen");
+        Check(settingsPage.HeliumMain.IsChecked == true && settingsPage.HeliumOff.IsChecked != true && settingsPage.HeliumAssist.IsChecked != true,
+            "Settings show Helium as the main translator by default");
+        window.ShowPage("settings"); Wait(400);
+        settingsPage.HeliumAssist.BringIntoView(new Rect(0, -200, 1, 400)); Wait(300); Shot(window, "settings-helium");
         TestSettingsIndex(settingsPage, window);
         TestSkins(window);
         window.ShowPage("library"); Wait(200); Shot(window, "library-wide");
@@ -1140,6 +1171,11 @@ internal static class Program
         var music = (MediaLibraryPage)((ContentControl)window.FindName("MusicHost")).Content;
         var musicList = (DataGrid)music.FindName("MediaList");
         Check(musicList.Items.Count == 4, "Music page isolates audio files"); musicList.SelectedIndex = 1; Shot(window, "music-selected");
+        var names = new[] { "Title", "Entry.Artist", "Entry.Album" }.SelectMany(path => musicList.Items.Cast<object>().Select(song =>
+            musicList.Columns.OfType<DataGridTextColumn>().Single(c => ((System.Windows.Data.Binding)c.Binding).Path.Path == path).GetCellContent(song) as TextBlock)).ToList();
+        Check(names.Count(n => n?.Text.Length > 0) >= musicList.Items.Count && names.All(n => n is { TextTrimming: TextTrimming.CharacterEllipsis }
+                && (n.Text.Length == 0 || n.FlowDirection == (MainWindow.StartsRtl(n.Text) ? FlowDirection.RightToLeft : FlowDirection.LeftToRight))),
+            "Names in the song table are read in their own direction and end in … when too long: " + string.Join(" | ", names.Select(n => n == null ? "none" : $"{n.Text} {n.FlowDirection} {n.TextTrimming}")));
         music.ViewMode.SelectedIndex = 2; Wait(220); Shot(window, "music-albums");
         Check(music.Gallery.Items.Count > 0 && music.MusicQueue.IsVisible, "Albums and queue available on the music page");
         music.ViewMode.SelectedIndex = 0;
@@ -1720,6 +1756,14 @@ internal static class Program
         Check(window.Vm.Current?.Channel?.Key == first.Key && ReferenceEquals(existing[0], window.Vm.Playlist[0]), "Fast channel selections coalesce without rebuilding the queue");
         Wait(3200); Shot(window, "tv-wide");
         Check(((TextBlock)tv.FindName("ChannelHealthText")).Text.Length > 0, "TV exposes active stream health");
+        var record = (Button)tv.FindName("SelRecord");
+        Until(() => record.IsVisible, "TV offers to record the channel that plays", 5000);
+        string offer = System.Windows.Automation.AutomationProperties.GetName(record);
+        record.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); Wait(1200);
+        string stop = System.Windows.Automation.AutomationProperties.GetName(record);
+        Check(window.Vm.IsRecording && offer.Length > 0 && stop.Length > 0 && stop != offer, $"Its button starts the recording and then offers to stop it: {offer} / {stop}");
+        record.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); Wait(400);
+        Check(!window.Vm.IsRecording && System.Windows.Automation.AutomationProperties.GetName(record) == offer, "... and the second press ends it");
         Check(((FrameworkElement)tv.FindName("Stage")).ActualWidth > ((FrameworkElement)tv.FindName("ChannelList")).ActualWidth,
             "TV preview column is larger than the channel list on desktop");
         var fold = (Button)tv.FindName("FoldGroups");

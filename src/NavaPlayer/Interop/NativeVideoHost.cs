@@ -75,6 +75,17 @@ internal sealed class NativeVideoHost : IDisposable
 
     public bool IsShown => _visible;
 
+    /// <summary>Reparents the native child window seamlessly (e.g. between MainWindow and FloatingPipWindow).</summary>
+    public void SetParentWindow(IntPtr newParent)
+    {
+        if (Handle == IntPtr.Zero || newParent == IntPtr.Zero) return;
+        SetParent(Handle, newParent);
+        var ex = (long)GetWindowLongPtr(Handle, GWL_EXSTYLE);
+        if ((ex & WS_EX_LAYOUTRTL) != 0) SetWindowLongPtr(Handle, GWL_EXSTYLE, (IntPtr)(ex & ~WS_EX_LAYOUTRTL));
+        _placed = default;
+        _cornerRadius = -1;
+    }
+
     private static IntPtr HostProc(IntPtr hwnd, uint msg, IntPtr wParam, IntPtr lParam)
     {
         if (msg == WM_ERASEBKGND)
@@ -136,6 +147,7 @@ internal sealed class NativeVideoHost : IDisposable
     [DllImport("user32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
     private static extern IntPtr CreateWindowEx(uint exStyle, string cls, string name, uint style, int x, int y, int w, int h, IntPtr parent, IntPtr menu, IntPtr hInstance, IntPtr param);
     [DllImport("user32.dll")] private static extern bool DestroyWindow(IntPtr hwnd);
+    [DllImport("user32.dll")] private static extern IntPtr SetParent(IntPtr hWndChild, IntPtr hWndNewParent);
     [DllImport("user32.dll", EntryPoint = "GetWindowLongPtrW")] private static extern IntPtr GetWindowLongPtr(IntPtr hwnd, int index);
     [DllImport("user32.dll", EntryPoint = "SetWindowLongPtrW")] private static extern IntPtr SetWindowLongPtr(IntPtr hwnd, int index, IntPtr value);
     [DllImport("user32.dll")] private static extern IntPtr DefWindowProc(IntPtr hwnd, uint msg, IntPtr wParam, IntPtr lParam);
